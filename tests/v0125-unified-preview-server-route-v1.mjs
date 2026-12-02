@@ -234,7 +234,7 @@ test('HTTP boundary fails closed if a non-200 route tries to expose a plan', asy
   assert.equal(response.body.canonical_plan_hash, null);
 });
 
-test('LAB generation binds Auth, curriculum, provider, R5 initialization and final snapshot to LAB in order', async () => {
+test('LAB R5-off fails before plan-run preflight, initialization, provider or snapshot writes', async () => {
   const LAB = 'https://uttzuegoegquowakyfoh.supabase.co';
   const KEY = 'sb_publishable_SYNTHETIC_TEST_KEY';
   const REQUEST_ID = 'b5b69a22-04c7-4c4b-9a1d-1b9d845e1ab8';
@@ -259,13 +259,7 @@ test('LAB generation binds Auth, curriculum, provider, R5 initialization and fin
       upstream.push({ url, init });
       return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
     },
-    planRunPreflight: async args => {
-      events.push('plan_run_preflight');
-      assert.equal(args.authorization, 'Bearer user-token');
-      assert.equal(args.initializationId, REQUEST_ID);
-      assert.equal(args.supabaseUrl, LAB);
-      return { mode: 'NEW', run_id: plan.run_id };
-    },
+    planRunPreflight: async () => { events.push('unexpected_preflight'); assert.fail('R5 flag OFF must stop before a remote read or write'); },
     r5AttemptInitializer: async args => {
       events.push('r5_attempt_initialization');
       assert.equal(args.run_id, plan.run_id);
@@ -309,9 +303,8 @@ test('LAB generation binds Auth, curriculum, provider, R5 initialization and fin
   req.headers['x-multiplan-initialization-id'] = REQUEST_ID;
   const out = capture();
   await handler(req, out.res);
-  assert.equal(out.get().status, 200);
-  assert.deepEqual(events, ['plan_run_preflight', 'r5_attempt_initialization', 'curriculum_lookup', 'pipeline_runner', 'final_snapshot']);
-  assert.ok(upstream.length >= 1);
-  assert.ok(upstream.every(x => x.url.origin === LAB));
-  assert.ok(upstream.every(x => x.init.headers.authorization === 'Bearer user-token' && x.init.headers.apikey === KEY));
+  assert.equal(out.get().status, 503);
+  assert.equal(out.get().body.code, 'R5_LAB_PIPELINE_DISABLED');
+  assert.deepEqual(events, []);
+  assert.equal(upstream.length, 0);
 });

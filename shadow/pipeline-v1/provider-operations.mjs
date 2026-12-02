@@ -18,7 +18,13 @@ export async function reserveProviderOperation(id,body,family,version,{definitiv
  const manual=existing&&(authorized||!c.recoverOnly&&definitiveRetry&&existing.state==='FAILED');
  if(manual&&existing.state!=='FAILED')throw Error('UNCERTAIN_PROVIDER_OPERATION_CANNOT_RETRY');
  if(existing&&!manual){if(existing.version!==version||existing.family!==family)throw Error('PROVIDER_OPERATION_BINDING_MISMATCH');return existing.operation_id;}
- if(c.recoverOnly&&!authorized)throw Error('PROVIDER_OPERATION_MISSING_NO_RESEND');
+ // A durable PENDING stage plus absence of any SENT/UNKNOWN operation is
+ // proof that the certified adapter had not reached its network-send boundary:
+ // every outbound call first commits a provider reservation. The recovery
+ // coordinator may therefore create that first reservation while replaying
+ // the stage. Existing RESERVED rows keep their original request_id; SENT or
+ // UNKNOWN rows are reconciled before this context is entered.
+ if(c.recoverOnly&&!authorized&&!c.allowNewReservationDuringRecovery)throw Error('PROVIDER_OPERATION_MISSING_NO_RESEND');
  entries[id]={operation_id:id,request_id:id,family,version,contract:PROVIDER_OPERATION_VERSION,request_hash,input_hash:body.input_hash??hash(request),state:'RESERVED',result:null,result_hash:null,provider_id:null,...(manual?{supersedes:existing.operation_id}:{})};
  await c.save(); // Must resolve only after the store COMMIT.
  return id;

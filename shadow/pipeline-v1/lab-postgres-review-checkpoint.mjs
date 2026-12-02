@@ -43,8 +43,8 @@ export function createLabPostgresTransport({psql,database,port=55439,actor,labOn
 }
 const result=expression=>`SELECT json_build_object('lab_result',${expression});`;
 
-export function createLabPostgresReviewCheckpoint({transport,attemptId,runId,resume=false,leaseSeconds=60,retryFailedFamilies=false,labOnly=false,testHooks={},stageMode=false,leaseMode='heartbeat'}){
- if(!labOnly||!uuid(attemptId)||!uuid(runId)||typeof transport!=='function'||!Number.isInteger(leaseSeconds)||leaseSeconds<1||leaseSeconds>300||!['heartbeat','bounded'].includes(leaseMode))throw Error('LOCAL_POSTGRES_LAB_REQUIRED');
+export function createLabPostgresReviewCheckpoint({transport,attemptId,runId,resume=false,leaseSeconds=60,retryFailedFamilies=false,labOnly=false,testHooks={},stageMode=false,leaseMode='heartbeat',acquireWaitMs=0}){
+ if(!labOnly||!uuid(attemptId)||!uuid(runId)||typeof transport!=='function'||!Number.isInteger(leaseSeconds)||leaseSeconds<1||leaseSeconds>300||!['heartbeat','bounded','reacquire'].includes(leaseMode)||!Number.isSafeInteger(acquireWaitMs)||acquireWaitMs<0||acquireWaitMs>90000)throw Error('LOCAL_POSTGRES_LAB_REQUIRED');
  const holder=randomUUID(),a=`${text(attemptId)}::uuid`,h=`${text(holder)}::uuid`;
  let used=false;
  return Object.freeze({async exclusive(fn){
@@ -54,7 +54,19 @@ export function createLabPostgresReviewCheckpoint({transport,attemptId,runId,res
   const renew=async()=>{if(fence===null||finished)return;await transport(result(`multiplan_recovery.renew(${a},${h},${fence},${revision},${leaseSeconds})`));};
   const heartbeat=()=>{if(leaseMode==='heartbeat'&&!timer&&!testHooks.disableHeartbeat)timer=setInterval(()=>{serial(renew).catch(()=>{});},Math.max(200,leaseSeconds*1000/3));};
   const acquire=async(bindings,versions)=>{
-   const lease=await transport(result(`multiplan_recovery.acquire(${a},${h},${revision},${json(bindings)},${json(versions)},${leaseSeconds})`));fence=lease.fence;leaseDeadline=Date.now()+leaseSeconds*1000;heartbeat();
+   const deadline=Date.now()+acquireWaitMs;
+   for(;;){
+    try{
+     const lease=await transport(result(`multiplan_recovery.acquire(${a},${h},${revision},${json(bindings)},${json(versions)},${leaseSeconds})`));
+     fence=lease.fence;leaseDeadline=Date.now()+leaseSeconds*1000;heartbeat();return;
+    }catch(error){
+     // A lease contention is the only retryable acquire result. It proves no
+     // provider work started; wait for the existing fence to expire and ask
+     // acquire again. Transport ambiguity and all other errors remain closed.
+     if(leaseMode!=='reacquire'||error?.code!=='RECOVERY_BUSY'||Date.now()>=deadline)throw error;
+     await new Promise(resolve=>setTimeout(resolve,Math.min(250,Math.max(1,deadline-Date.now()))));
+    }
+   }
   };
   const io={
    get revision(){return revision;}, // Private coordinator compares the bundle head after acquisition.
@@ -67,7 +79,23 @@ export function createLabPostgresReviewCheckpoint({transport,attemptId,runId,res
     await acquire(state.bindings,state.versions);
     return JSON.parse(state.payload);
    }),
-   guard:()=>serial(async()=>{if(stageMode&&fence===null&&!resume&&!finished)return;if(fence===null||finished)throw Error('LAB_RECOVERY_NO_ACTIVE_LEASE');if(leaseMode==='bounded'){if(Date.now()>=leaseDeadline-1000)throw Error('LAB_RECOVERY_LEASE_DEADLINE');return;}await renew();}),
+   guard:()=>serial(async()=>{
+    if(stageMode&&fence===null&&!resume&&!finished)return;
+    if(fence===null||finished)throw Error('LAB_RECOVERY_NO_ACTIVE_LEASE');
+    if(leaseMode==='bounded'){if(Date.now()>=leaseDeadline-1000)throw Error('LAB_RECOVERY_LEASE_DEADLINE');return;}
+    if(leaseMode==='reacquire'){
+     if(Date.now()<leaseDeadline-1000)return;
+     // The restricted checkpoint executor has no renew/release RPC. Once the
+     // lease expires, reacquire with the same holder and expected revision;
+     // acquire issues a new fence. Any competitor wins atomically and makes
+     // this old worker fail before it can publish.
+     await new Promise(resolve=>setTimeout(resolve,Math.max(0,leaseDeadline-Date.now()+5)));
+     const state=await transport(result(`multiplan_recovery.read_state(${a})`));
+     if(Number(state?.revision)!==revision)throw Error('STALE_RECOVERY_REVISION');
+     await acquire(state.bindings,state.versions);return;
+    }
+    await renew();
+   }),
    write:data=>{const copy=structuredClone(data);return serial(async()=>{
     // Existing phase-1 INITIALIZING state has no graph bindings yet. No critical
     // provider may run until capture() commits the first complete snapshot.

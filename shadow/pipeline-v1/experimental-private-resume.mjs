@@ -15,8 +15,9 @@ export function createExperimentalPrivateResumer({enabled=false,ownershipBoundar
   let proof;
   try{proof=await ownershipBoundary.verify({authorization,run_id});}catch{return blocked('AUTHORIZATION_FAILED');}
   try{return await ownershipBoundary.transaction(proof,async identity=>{
-   const scope=await openPrivateScope(Object.freeze({...identity,attempt_id,authorization}));
+   const scope=await openPrivateScope(Object.freeze({...identity,attempt_id,authorization}),identity);
    if(!scope?.transport||!scope.store?.exclusive)throw Error('PRIVATE_SCOPE_REQUIRED');
+   try{
    const spec={transport:scope.transport,runId:run_id,attemptId:attempt_id,labOnly:true};
    const deliveredBundle=typeof scope.readBundle==='function'
     ? await scope.readBundle(Object.freeze({run_id,attempt_id,owner:identity.owner,authorization}))
@@ -29,7 +30,7 @@ export function createExperimentalPrivateResumer({enabled=false,ownershipBoundar
    if(bundle.context.digest!==hash(context)||bundle.checkpoint.data.bindings.code_version!==localReviewCodeVersion())throw Error('BINDING_MISMATCH');
    const receipts=new Map();
    for(const op of Object.values(bundle.checkpoint.data.provider_operations??{})){
-    if(['COMPLETED','FAILED'].includes(op.state))continue;
+    if(['COMPLETED','FAILED','RESERVED'].includes(op.state))continue;
     if(op.result&&op.result_hash!==hash(op.result))throw Error('RECEIPT_DIGEST_MISMATCH');
     const receipt=op.result?{request_id:op.request_id,family:op.family,input_hash:op.input_hash,version:op.version,committed:true,result:op.result}:await scope.readDurableResult?.(Object.freeze({request_id:op.request_id,family:op.family,input_hash:op.input_hash,version:op.version}));
     if(!receipt)return blocked('DURABLE_RESULT_UNAVAILABLE');
@@ -59,14 +60,20 @@ export function createExperimentalPrivateResumer({enabled=false,ownershipBoundar
    // The graph ID is restored only from the integrity-checked durable bundle;
    // it is part of the original execution-options binding and cannot come
    // from the caller during resume.
-   const result=await runShadowPipeline({drivers:scope.drivers,options:{...executionOptions,graphId,stageRecovery:{labOnly:true,owner:identity.owner,run_id,attempt_id,versions,store,protocol:scope.protocol,providerOperations:true,canonicalContext:{store:canonicalStore}}}});
-   return result.status==='READY_FOR_TEACHER'?{status:'LOCAL_READY',result}:blocked('PIPELINE_NOT_READY');
+   const pipelineContext=typeof scope.createPipelineContext==='function'?await scope.createPipelineContext(context.sources):null;
+   const drivers=pipelineContext?.drivers??scope.drivers;
+   const runOptions={...executionOptions,...pipelineContext?.options,graphId,...(pipelineContext?.options?.blueprintOptions?{blueprintOptions:pipelineContext.options.blueprintOptions}:{})};
+   if(!drivers)throw Error('RECOVERY_DRIVERS_UNAVAILABLE');
+   const result=await runShadowPipeline({drivers,options:{...runOptions,stageRecovery:{labOnly:true,owner:identity.owner,run_id,attempt_id,versions,store,protocol:scope.protocol,providerOperations:true,canonicalContext:{store:canonicalStore}}}});
+   return result.status==='READY_FOR_TEACHER'?{status:'LOCAL_READY',result,sources:context.sources}:blocked('PIPELINE_NOT_READY');
+   }finally{try{await scope.close?.();}catch{}}
   });}catch(error){
    // Optional server-side diagnostics contain a code only; never forward
    // exception messages, payloads, SQL or credentials to a caller/log.
    const raw=error?.code??error?.message,code=typeof raw==='string'&&/^[0-9A-Z]{5}$/.test(raw)?`SQLSTATE_${raw}`:typeof raw==='string'&&/^[A-Z][A-Z0-9_]{1,95}$/.test(raw)?raw:'UNCLASSIFIED';
    const detail=typeof error?.message==='string'&&/^(?:RECOVERY_[A-Z0-9_]+|R5_[A-Z0-9_]+|CANONICAL_CONTEXT_[A-Z0-9_]+|CHECKPOINT_[A-Z0-9_]+|PROVIDER_[A-Z0-9_]+|INVALID_[A-Z0-9_]+|STALE_[A-Z0-9_]+|IMMUTABLE_[A-Z0-9_]+|UNCERTAIN_[A-Z0-9_]+|FINAL_GATES_REQUIRED)$/.test(error.message)?error.message:undefined;
    try{diagnostic(Object.freeze({code,...(detail?{detail}:{})}));}catch{}
+   if(error?.code==='RECOVERY_BUSY'||error?.message==='RECOVERY_BUSY')return blocked('RECOVERY_BUSY');
    return blocked('PRIVATE_EVIDENCE_OR_EXECUTION_REJECTED');
   }
  };

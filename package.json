@@ -5,7 +5,8 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "dependencies": {
-    "docx": "9.7.1"
+    "docx": "9.7.1",
+    "postgres": "3.4.3"
   },
   "scripts": {
     "start": "node server-consolidation-r1.mjs",

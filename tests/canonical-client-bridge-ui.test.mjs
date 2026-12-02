@@ -9,6 +9,7 @@ import {makeProjectComposition} from '../shadow/project-composition-v1/compositi
 import {bindProjectCompositionToBlueprint,assertProjectCompositionBinding} from '../shadow/project-composition-v1/blueprint-binding.mjs';
 import {sourceBinding} from '../shadow/project-blueprint-v1/contracts.mjs';
 import {blueprintGate} from '../shadow/project-blueprint-v1/gate.mjs';
+import {randomUUID,webcrypto} from 'node:crypto';
 
 async function bridge(body){
   let sent;
@@ -87,4 +88,26 @@ test('malformed explicit decisions are preserved by bridge and rejected by adapt
   const request=await bridge(body);
   assert.equal(request.explicit_ltg_selections,null);
   assert.throws(()=>analyzeLegacyPlanRequest(request),/INVALID_EXPLICIT_LTG_SELECTIONS/);
+});
+
+test('same browser request resumes the original run id and stores only synthetic id/hash metadata',async()=>{
+  const saved=new Map(),calls=[];
+  const sandbox={
+    crypto:{subtle:webcrypto.subtle,randomUUID},
+    Headers,
+    TextEncoder,
+    sessionStorage:{getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)},
+    document:{currentScript:{getAttribute:name=>name==='data-plan-run-preflight'?'1':null},getElementById:()=>null,querySelector:()=>null},
+    window:{fetch:async(_url,init)=>{calls.push({body:JSON.parse(init.body),headers:new Headers(init.headers)});return {ok:false,status:503,clone:()=>({json:async()=>({code:'R5_RECOVERY_BLOCKED'})})};}},
+  };
+  const script=CANONICAL_CLIENT_BRIDGE_UI.replace(/^\s*<script[^>]*>/,'').replace(/<\/script>\s*$/,'');runInNewContext(script,sandbox);
+  const input={plan:{synthetic:true},grados:[5]};
+  await sandbox.window.fetch('/api/v0125/unified-plan',{body:JSON.stringify(input)});
+  await sandbox.window.fetch('/api/v0125/unified-plan',{body:JSON.stringify(input)});
+  const firstId=calls[0].headers.get('x-multiplan-initialization-id');
+  await sandbox.window.fetch('/api/v0125/unified-plan',{body:JSON.stringify({plan_run_mode:'RESUME',run_id:firstId})});
+  assert.match(firstId,/^[a-f0-9-]{36}$/i);assert.equal(calls[1].headers.get('x-multiplan-initialization-id'),firstId);
+  assert.equal(calls[0].body.plan_run_mode,undefined);assert.equal(calls[1].body.plan_run_mode,'RESUME');assert.equal(calls[1].body.run_id,firstId);
+  assert.equal(calls[2].body.plan_run_mode,'RESUME');assert.equal(calls[2].headers.get('x-multiplan-initialization-id'),firstId);
+  const record=saved.get('multiplan.planRunInitialization.v1');assert.ok(record);assert.equal(record.includes(JSON.stringify(input)),false);assert.equal(record.includes('Bearer'),false);assert.equal(record.includes('password'),false);
 });
