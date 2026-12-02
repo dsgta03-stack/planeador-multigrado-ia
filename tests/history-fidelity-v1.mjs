@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { SNAPSHOT_VERSION, applyFinalSnapshot, enrichHistoryList, persistSnapshot } from "../lib/v0124/history-fidelity.mjs";
+import { canonicalPlanHash } from "../lib/v0125/blueprint-canonical-adapter.mjs";
 
 const runId = "11111111-1111-4111-8111-111111111111";
 const snapshot = {
@@ -10,7 +11,7 @@ const snapshot = {
   products: [{ grade: 1 }, { grade: 3 }],
   methodology_engine: { methodology_primary: { id: "abp", label: "Aprendizaje Basado en Problemas" } },
 };
-const meta = { schema_version: SNAPSHOT_VERSION, hash_sha256: "abc" };
+const meta = { schema_version: SNAPSHOT_VERSION, hash_sha256: canonicalPlanHash(snapshot) };
 
 const oldRow = { run_id: runId, model_output_json: { title: "Interno" }, validator_json: {} };
 const oldDetail = applyFinalSnapshot(oldRow);
@@ -28,7 +29,7 @@ globalThis.fetch = async url => {
     return new Response(JSON.stringify([{ run_id: runId, validator_json: { final_output_snapshot: snapshot, final_output_snapshot_meta: meta } }]), { status: 200, headers: { "content-type": "application/json" } });
   }
   if (String(url).includes("persist-final-plan-snapshot-v1")) {
-    return new Response(JSON.stringify({ hash_sha256: "hash-real", snapshot_version: SNAPSHOT_VERSION }), { status: 200, headers: { "content-type": "application/json" } });
+    return new Response(JSON.stringify({ run_id: runId, hash_sha256: meta.hash_sha256, snapshot_version: SNAPSHOT_VERSION }), { status: 201, headers: { "content-type": "application/json" } });
   }
   throw new Error(`Unexpected URL ${url}`);
 };
@@ -42,7 +43,7 @@ assert.equal(items[0].base_run_id, snapshot.base_run_id);
 
 const persistence = await persistSnapshot("Bearer test", snapshot);
 assert.equal(persistence.status, "PERSISTED");
-assert.equal(persistence.hash, "hash-real");
+assert.equal(persistence.hash, meta.hash_sha256);
 
 const legacy = await enrichHistoryList([{ run_id: "33333333-3333-4333-8333-333333333333", title: "Antigua", session_count: 2 }], "");
 assert.equal(legacy[0].title, "Antigua");

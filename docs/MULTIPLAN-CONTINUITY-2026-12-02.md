@@ -20,7 +20,7 @@ The R5 V2 security migration is preserved as a **proposed** SQL artifact under `
 
 - Local work includes the canonical worker, checkpoint harness, private coordinator transport, dynamic attempt initialization/continuation, and the experimental resume coordinator. Recovery and initialization remain disabled by default.
 - The prior session reported local PostgreSQL 17.12 coverage for dynamic continuation, idempotency, concurrency and fencing, plus passing focused Node and Deno checks. Those results are historical evidence; this consolidation does not recertify remote Auth/RLS or repeat all suites.
-- The last user-confirmed LAB inventory reported canonical worker v4 and checkpoint harness v2 active with JWT verification, and `initialize-plan-run-v1` absent. The user also reported both initializer release flags absent. Confirm current remote state before any later deployment; this document is not a live inventory.
+- The latest task context reports `initialize-plan-run-v1` ACTIVE v7 in LAB; this was not independently rechecked in this local-only update. The canonical worker and checkpoint harness remain as previously user-confirmed. Confirm current remote state before any later deployment; this document is not a live inventory.
 - The LAB curriculum schema is installed, and the 23-record fifth-grade sample was reported imported as provisional test data. Its editorial/source pagination audit was explicitly deferred. Treat it as provisional, not as a fully certified catalog.
 - A local deployment ZIP for `initialize-plan-run-v1` was requested. Its existence or integrity does not imply deployment. No initializer deployment, R5 activation, real generation, or production change is authorized by this continuity note.
 - Supabase production project `dvcrwzxznuqongutnifn` remains out of scope. No production changes are part of this branch.
@@ -48,3 +48,9 @@ Historical test counts from earlier sessions are not presented as newly executed
 ## R5 application integration update — 2026-12-02
 
 The existing PR #11 branch was checked out without replacing the backup branch or rewriting history. Current LAB routing, final snapshot persistence, and acceptance blockers are recorded in `docs/r5-lab-app-integration-status-2026-12-02.md`.
+
+## Final snapshot persistence update — 2026-12-02
+
+The local `persist-final-plan-snapshot-v1` candidate now validates user identity through Supabase Auth, pins itself to the LAB project URL, and uses owner/run-scoped compare-and-set persistence. It returns 201 for first creation, 200 for the same verified snapshot, and rejects conflicting or corrupt final snapshots without overwriting them. The app only returns a generated plan when the persisted hash matches the canonical plan hash. See `docs/r5-lab-snapshot-persistence-implementation-2026-12-02.md` for changed files, tests, and remote acceptance prerequisites.
+
+The read-only audit `docs/r5-lab-snapshot-persistence-gate-2026-12-02.md` records the current LAB inventory and the absent snapshot function. This implementation was validated locally only; no remote policies, secrets, function versions, or persistence were queried or changed. Deployment remains **NO-GO** until the function is separately authorized for LAB deployment and the controlled A/B persistence and history test is completed.

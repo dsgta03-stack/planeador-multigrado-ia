@@ -123,7 +123,7 @@ test('authenticated enabled route exposes canonical plan only after canonical sn
       assert.equal(authorization, 'Bearer user-token');
       seenSnapshotPlan = snapshotPlan;
       seenSnapshotHash = canonical_plan_hash;
-      return { status: 'PERSISTED', hash: 'e'.repeat(64), canonical_plan_hash, snapshot_version: 'FINAL-PLAN-SNAPSHOT-V1' };
+      return { status: 'PERSISTED', hash: canonical_plan_hash, canonical_plan_hash, snapshot_version: 'FINAL-PLAN-SNAPSHOT-V1' };
     },
   });
   const out = capture();
@@ -302,7 +302,7 @@ test('LAB generation binds Auth, curriculum, provider, R5 initialization and fin
       assert.equal(args.supabaseUrl, LAB);
       assert.equal(args.publishableKey, KEY);
       assert.equal(args.authorization, 'Bearer user-token');
-      return { status: 'PERSISTED', hash: 'a'.repeat(64), canonical_plan_hash: planHash };
+      return { status: 'PERSISTED', hash: planHash, canonical_plan_hash: planHash };
     },
   });
   const req = request({ plan_run_mode: 'NEW' });
