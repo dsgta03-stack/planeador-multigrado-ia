@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createConsolidatedServer } from '../lib/consolidation-r1/server.mjs';
 import { canonicalPlanHash } from '../lib/v0125/blueprint-canonical-adapter.mjs';
 
@@ -28,6 +29,17 @@ async function serve(env, fetchImpl, check) {
 const jsonResponse = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { 'content-type': 'application/json' },
+});
+
+test('isolated LAB launcher verifies the publishable key against LAB before binding and keeps R5 off by default', () => {
+  const launcher = readFileSync(new URL('../scripts/stage7-r5/start-lab-isolated.ps1', import.meta.url), 'utf8');
+  assert.match(launcher, /\$expectedLabUrl\s*=\s*'https:\/\/uttzuegoegquowakyfoh\.supabase\.co'/);
+  assert.match(launcher, /\$port\s*=\s*62047/);
+  assert.match(launcher, /auth\/v1\/settings/);
+  assert.match(launcher, /Headers\s+@\{\s*apikey\s*=\s*\$appPublishable\s*\}/);
+  assert.match(launcher, /R5_LAB_PUBLISHABLE_KEY_NOT_ACCEPTED_BY_LAB/);
+  assert.match(launcher, /if\s*\(\$EnableR5ForAuthorizedLabTest\)\s*\{\s*'1'\s*\}\s*else\s*\{\s*'0'\s*\}/);
+  assert.doesNotMatch(launcher, /Write-(?:Host|Output|Error).*\$appPublishable/);
 });
 
 test('LAB Auth refuses a missing LAB URL or publishable key at startup', () => {

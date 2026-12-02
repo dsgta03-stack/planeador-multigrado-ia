@@ -25,6 +25,22 @@ if (-not [string]::IsNullOrWhiteSpace($publishableMap)) {
   if (-not [string]::IsNullOrWhiteSpace($mapped) -and $mapped -ne $appPublishable) { throw 'R5_LAB_PUBLISHABLE_KEY_CONFIG_MISMATCH' }
 }
 
+# A syntactically valid publishable key can still belong to another Supabase
+# project. Ask only LAB Auth's public settings endpoint; never print its body,
+# the key, or the exception. A non-200/network/TLS result fails before startup.
+$labAuthSettings = $null
+try {
+  $labAuthSettings = Invoke-WebRequest -Uri ($expectedLabUrl + '/auth/v1/settings') `
+    -Method Get -Headers @{ apikey = $appPublishable } -TimeoutSec 15 -UseBasicParsing -ErrorAction Stop
+  if ([int]$labAuthSettings.StatusCode -ne 200) { throw 'LAB_AUTH_SETTINGS_REJECTED' }
+}
+catch {
+  throw 'R5_LAB_PUBLISHABLE_KEY_NOT_ACCEPTED_BY_LAB'
+}
+finally {
+  $labAuthSettings = $null
+}
+
 $r5Required = @(
   'MULTIPLAN_STAGE7_R5_COORDINATOR_KEY_B64',
   'MULTIPLAN_STAGE7_R5_VERSIONS_JSON',
