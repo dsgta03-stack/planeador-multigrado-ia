@@ -26,6 +26,9 @@ test('GENERATE keeps approved Blueprint out of protected endpoint input and send
  const result=await drivers.sessionAuthor(f.ctx);
  assert.equal(result.proposal.authoring_version,'SESSION_GRAPH_AUTHORING_V1');
  assert.equal(sent.task,'GENERATE');
+ assert.match(sent.prompt.planned_worked_evidence_instruction,/PLANEACIÓN/);
+ assert.match(sent.prompt.planned_worked_evidence_instruction,/No exijas fotografías, recibos privados/);
+ assert.match(sent.prompt.planned_sequence_instruction,/No impongas un número fijo/);
  assert.equal('blueprint' in sent.input,false);
  assert.equal(sent.prompt.blueprint.blueprint_id,'bp1');
  assert.equal(sent.prompt.provider_version,'SESSION_GRAPH_PROVIDER_V1_R2');
@@ -52,6 +55,8 @@ test('REPAIR preserves Blueprint as immutable context, runs full preflight, and 
  const result=await drivers.sessionRepair({...f.ctx,previous_proposal:f.proposal,compile_error:{rule:'SGD-010',message:'bad contribution'}});
  assert.equal(result.proposal.sessions.length,1);
  assert.equal(sent.task,'REPAIR');
+ assert.match(sent.prompt.planned_worked_evidence_instruction,/cada componente sustantivo/);
+ assert.match(sent.prompt.planned_sequence_instruction,/transforma cada insumo autorizado/);
  assert.equal(sent.input.blueprint.blueprint_id,'bp1');
  assert.equal(sent.prompt.previous_proposal.authoring_version,'SESSION_GRAPH_AUTHORING_V1');
  assert.equal(sent.prompt.triggering_rules[0].rule,'SGD-010');

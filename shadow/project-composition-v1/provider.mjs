@@ -1,3 +1,4 @@
+import {compositionErrorMetadata} from './provider-error.mjs';
 import {
   hash
 } from '../project-blueprint-v1/contracts.mjs';
@@ -322,15 +323,17 @@ export function createProjectCompositionProvider({
     const raw=
       await invoke(request);
 
-    const proposal=
-      outputFromResult(raw);
-
-    const composition=
+    let proposal,composition;
+    try{proposal=outputFromResult(raw);
+    composition=
       compileProjectCompositionProposal(
         proposal,
         sources,
         pool
-      );
+      );}catch(error){
+      Object.assign(error,compositionErrorMetadata({request_id:raw?.request_id??raw?.provider?.request_id,phase:'LOCAL_VALIDATION',error_kind:'LOCAL_VALIDATION'}));
+      throw error;
+    }
 
     return {
       proposal,

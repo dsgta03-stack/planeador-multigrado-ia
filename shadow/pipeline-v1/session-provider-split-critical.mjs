@@ -1,7 +1,13 @@
 import {WORKED_APPLICABILITY_INSTRUCTION} from './worked-applicability.mjs';
+import {createDurableReadRecovery} from '../project-blueprint-v1/durable-read-recovery.mjs';
+import {traceWorkedInputs,traceWorkedResults} from './worked-critical-trace.mjs';
 import {randomUUID} from 'node:crypto';
+import {reserveProviderOperation,durableOperationFetch} from './provider-operations.mjs';
+import {hash as hashResult} from '../project-blueprint-v1/contracts.mjs';
 import {createSessionGraphDrivers,SESSION_PROVIDER_MODEL,SESSION_PROVIDER_VERSION,SHADOW_PROMPT_VERSION} from './session-provider.mjs';
 import {criticalAuditResponseShape} from './critical-audit.mjs';
+import {runWorkedV2} from '../worked-witness-v2/prototype.mjs';
+import {PLANNED_WORKED_EVIDENCE_INSTRUCTION} from '../session-graph-v1/authoring.mjs';
 
 export const SESSION_CRITICAL_REVIEW_MODE='SPLIT_LITERAL_V1';
 
@@ -12,7 +18,7 @@ const GROUPS=Object.freeze([
 ]);
 
 const FOCUS_INSTRUCTIONS=Object.freeze({
- WORKED: `Audita SOLO los claims WORKED recibidos. ${WORKED_APPLICABILITY_INSTRUCTION} No evalúes operaciones metodológicas ni requisitos funcionales.`,
+ WORKED: `Audita SOLO los claims WORKED recibidos. ${WORKED_APPLICABILITY_INSTRUCTION} ${PLANNED_WORKED_EVIDENCE_INSTRUCTION} En component_checks separa cláusulas sustantivas que pueden incumplirse independientemente. No uses una cita parcial para dar por cumplido todo el PDA. Sólo si lo exige el PDA, comprueba salud además de ambiente y la práctica planificada en cada ámbito además de acuerdos o prototipos. Marca FAIL por el componente ausente; no inventes componentes ni heredes acciones de otra actividad. No evalúes operaciones metodológicas ni requisitos funcionales.`,
  METHODOLOGY:'Audita SOLO los claims METHODOLOGY recibidos. IGNORA por completo PDA, estados WORKED/DEVELOPING y requisitos funcionales. Evalúa exclusivamente claim.semantics.required contra claim.semantics.not_enough usando la acción local de la actividad. COMPRENSION_Y_PRODUCCION es PASS cuando la misma actividad procesa o comprende información Y produce, construye o transforma un componente concreto; no exijas explicar+proponer ni ningún otro componente de un PDA salvo que aparezca literalmente en claim.semantics.required. DIFUSION requiere comunicación real a audiencia; RECONOCIMIENTO requiere reconocimiento o revisión observable; cada operación se juzga sólo por su propio contrato semántico. Para una fila PASS, exact_quote DEBE ser una subcadena literal y contigua tomada exclusivamente de claim.common_student_action o claim.grade_actions[].student_action. Nunca uses claim.output, claim.evidence, título, producto o evidencia como exact_quote metodológico.',
  FUNCTIONAL:'Audita SOLO los claims FUNCTIONAL recibidos. IGNORA PDA, estados WORKED/DEVELOPING y etiquetas metodológicas. Evalúa únicamente si la misma actividad ejecuta el requirement_id y produce evidencia local pertinente en una etapa autorizada. at_least_two_viable_spaces_or_audiences exige uso real de dos espacios o audiencias; circulation_evidence exige circulación ya realizada y registrada; movement exige desplazamiento; relocation_or_reinstallation reinstalación; mediation interacción explicativa; mounting montaje físico; piece_explanation explicación real de piezas. Para una fila PASS, action_quote DEBE ser una subcadena literal y contigua tomada exclusivamente de claim.common_student_action o claim.grade_actions[].student_action. evidence_quote DEBE ser una subcadena literal y contigua tomada de claim.output, claim.evidence o claim.grade_actions[].evidence. Nunca copies output o evidence dentro de action_quote.'
 });
@@ -70,21 +76,27 @@ function assertSplitConfig({endpoint,token,identity,model}){
 
 export function createSplitCriticalReview({endpoint,token,identity='multiplan-blueprint-shadow-test-v1',model=SESSION_PROVIDER_MODEL,durableEvidence=true,pollIntervalMs=3000,maxPolls=90,minIntervalMs=8200,fetchImpl=fetch,sleep=sleepDefault}={}){
  assertSplitConfig({endpoint,token,identity,model});
+ fetchImpl=durableOperationFetch(fetchImpl);
  let logicalCalls=0,lastStart=0;
 
- async function callGroup(group,{input,request}){
+ async function callGroup(group,{input,request,v2=null,recovery=null}){
+  if(recovery&&!durableEvidence)throw Error('LOCAL_RECOVERY_DURABLE_IDS_REQUIRED');
+  const previous=recovery?.getFamily(group.focus,request.input_hash);
+  if(previous?.status==='COMPLETED')return previous.result;
+  const recoverOnly=previous&&['PENDING','ACCEPTED'].includes(previous.status);
   const delay=lastStart+minIntervalMs-Date.now();
   if(delay>0)await sleep(delay);
   lastStart=Date.now();
   logicalCalls++;
-  const request_id=durableEvidence?`sessiongraph-review-${group.focus.toLowerCase()}-${randomUUID()}`:null;
+  let request_id=recoverOnly?previous.request_id:durableEvidence?`sessiongraph-review-${group.focus.toLowerCase()}-${randomUUID()}`:null;
+  const record=(status,extra={})=>recovery?.record(group.focus,{input_hash:request.input_hash,request_id,status,...extra});
   const claims=request?.claims?.[group.claim_key];
   if(!Array.isArray(claims))throw Error(`SESSION_CRITICAL_${group.focus}_CLAIMS_REQUIRED`);
   const body={
    task:'REVIEW',
    prompt_version:SHADOW_PROMPT_VERSION,
    model,
-   system:'Eres un auditor semántico literal y adversarial. Evalúa exclusivamente la familia de claims indicada. No repares, no infieras acciones ausentes, no compenses un vínculo falso con otra actividad y no parafrasees evidencia.',
+   system:'Eres un auditor semántico literal y adversarial de una PLANEACIÓN didáctica. Evalúa las operaciones futuras descritas y su evidencia prevista, no certifiques clases ya impartidas ni exijas trabajos históricos de alumnos. Ejecución real significa que la operación queda concretamente planificada, no sólo anunciada como intención. Evalúa exclusivamente la familia de claims indicada. No repares, no infieras acciones ausentes, no compenses un vínculo falso con otra actividad y no parafrasees evidencia.',
    prompt:{
     provider_version:SESSION_PROVIDER_VERSION,
     audit_version:request.audit_version,
@@ -96,40 +108,59 @@ export function createSplitCriticalReview({endpoint,token,identity='multiplan-bl
     output_contract:{input_hash:'repeat exact input_hash',[group.result_key]:request.output_contract?.[group.result_key]||`exactly one row per ${group.focus} claim`}
    },
    input:{constraints:input.constraints,curriculum:input.curriculum,methodology:input.methodology,blueprint:input.blueprint,graph:input.graph},
-   response_schema:partialShape(group.result_key,claims),
+   response_schema:v2?v2.output_schema:partialShape(group.result_key,claims),
    input_hash:request.input_hash,
    ...(request_id?{request_id}:{})
   };
-  const response=await fetchImpl(endpoint,{method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${token}`,'x-shadow-identity':identity},body:JSON.stringify(body),signal:AbortSignal.timeout(210000)});
-  let payload=await response.json();
+  if(v2){const {output_schema,...prompt}=v2;body.prompt=prompt;}
+  request_id=await reserveProviderOperation(request_id,body,group.focus,SESSION_PROVIDER_VERSION);
+  if(request_id)body.request_id=request_id;
+  if(group.focus==='WORKED')traceWorkedInputs({claims,input,request_id,input_hash:request.input_hash,token});
+  if(!recoverOnly)await record('PENDING'); // Persist identity BEFORE any remote execution.
+  if(recovery)await recovery.guard();
+  const response=recoverOnly?{status:202}:await fetchImpl(endpoint,{method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${token}`,'x-shadow-identity':identity},body:JSON.stringify(body),signal:AbortSignal.timeout(210000)});
+  let payload=recoverOnly?{request_id}:await response.json();
   if(response.status===202&&request_id){
    if(payload?.request_id!==request_id)throw Error('SESSION_PROVIDER_DURABLE_REQUEST_ID_MISMATCH');
+   if(!recoverOnly)await record('ACCEPTED');
    let saved=null;
+   const recoverRead=createDurableReadRecovery({maxPolls,intervalMs:pollIntervalMs,timeoutMs:20000});
    for(let i=0;i<maxPolls;i++){
     await sleep(pollIntervalMs);
+    let pollHttpStatus=null;
+    try{
+    if(recovery)await recovery.guard();
     const poll=await fetchImpl(endpoint,{method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${token}`,'x-shadow-identity':identity},body:JSON.stringify({task:'EVIDENCE_READ',request_id,part:'result'}),signal:AbortSignal.timeout(20000)});
+    pollHttpStatus=poll.status;
     if(poll.status===202)continue;
     if(!poll.ok)throw providerError(await poll.json().catch(()=>({code:'SESSION_PROVIDER_POLL_FAILED'})),poll.status);
     saved=await poll.json();
     break;
+    }catch(error){if((pollHttpStatus===null||(pollHttpStatus>=200&&pollHttpStatus<300))&&recoverRead(error,i))continue;throw error;}
    }
    if(!saved)throw Error('SESSION_PROVIDER_DURABLE_RESULT_PENDING');
-   if(!(saved.http_status>=200&&saved.http_status<300))throw providerError(saved.body,saved.http_status);
+   if(!(saved.http_status>=200&&saved.http_status<300)){
+    await record('FAILED',{durable_http_status:saved.http_status,provider_status:Number.isInteger(saved.body?.provider_status)?saved.body.provider_status:null});
+    throw providerError(saved.body,saved.http_status);
+   }
    payload=saved.body;
-  }else if(!response.ok)throw providerError(payload,response.status);
+  }else if(!response.ok){await record('FAILED',{http_status:response.status,provider_status:Number.isInteger(payload?.provider_status)?payload.provider_status:response.status});throw providerError(payload,response.status);}
   const output=outputFromPayload(payload);
   if(output.input_hash!==request.input_hash)throw Error(`SESSION_CRITICAL_${group.focus}_INPUT_HASH_MISMATCH`);
   if(!Array.isArray(output[group.result_key]))throw Error(`SESSION_CRITICAL_${group.focus}_ROWS_REQUIRED`);
-  return {
+  if(group.focus==='WORKED')traceWorkedResults({claims,rows:output[group.result_key],request_id,input_hash:request.input_hash,token});
+  const result={
    rows:output[group.result_key],
    provider:{focus:group.focus,request_id,model,finish_reason:payload.finish_reason||null,usage:payload.usage||payload.usageMetadata||null}
   };
+  await record('COMPLETED',{result,result_hash:hashResult(result)});
+  return result;
  }
 
- const sessionCriticalReview=async({input,request})=>{
+ const sessionCriticalReview=async({input,request,recovery=null})=>{
   if(!request||typeof request.input_hash!=='string'||!request.input_hash)throw Error('SESSION_CRITICAL_REQUEST_HASH_REQUIRED');
   const parts=[];
-  for(const group of GROUPS)parts.push(await callGroup(group,{input,request}));
+  for(const group of GROUPS)parts.push(await callGroup(group,{input,request,recovery}));
   const audit={
    input_hash:request.input_hash,
    worked_audits:parts[0].rows,
@@ -138,7 +169,17 @@ export function createSplitCriticalReview({endpoint,token,identity='multiplan-bl
   };
   return {audit,provider:{mode:SESSION_CRITICAL_REVIEW_MODE,model,requests:parts.map(x=>x.provider)}};
  };
- return Object.freeze({sessionCriticalReview,diagnostics:()=>({mode:SESSION_CRITICAL_REVIEW_MODE,model,logical_calls:logicalCalls,durable_evidence:durableEvidence,min_interval_ms:minIntervalMs})});
+ const workedV2Review=async({input,request})=>{
+  const calls=[];
+  const result=await runWorkedV2({input,claims:request.claims.worked,invoke:async envelope=>{
+   const group={focus:`WORKED-V2-${envelope.phase}`,claim_key:'worked',result_key:'worked_v2_results'};
+   const result=await callGroup(group,{input,request:{...request,input_hash:envelope.input_hash},v2:envelope});
+   calls.push(result.provider);return result.rows;
+  }});
+  return {...result,provider_requests:calls};
+ };
+ Object.defineProperty(sessionCriticalReview,'localRecoveryVersion',{value:'LOCAL_REVIEW_RECOVERY_V1'});
+ return Object.freeze({sessionCriticalReview,workedV2Review,diagnostics:()=>({mode:SESSION_CRITICAL_REVIEW_MODE,model,logical_calls:logicalCalls,durable_evidence:durableEvidence,min_interval_ms:minIntervalMs})});
 }
 
 export function createSessionGraphDriversSplitCritical(options={}){
@@ -149,6 +190,7 @@ export function createSessionGraphDriversSplitCritical(options={}){
   sessionRepair:base.sessionRepair,
   sessionReview:base.sessionReview,
   sessionCriticalReview:critical.sessionCriticalReview,
+  workedV2Review:critical.workedV2Review,
   diagnostics:()=>({
    ...base.diagnostics(),
    critical_review:critical.diagnostics(),

@@ -400,3 +400,13 @@ test('provider cannot replace real SUPPORT with BASE/CORE despite a justificatio
   const provider=createProjectCompositionProvider({invoke:async()=>({output:proposal()})});
   await assert.rejects(()=>provider(s,pool),/PCD-009 EXPLICIT_LTG_INTENT_MISMATCH/);
 });
+
+test('local proposal rejection preserves rule/error and safe durable request ID',async()=>{
+ const input=sources(),pool=buildProjectCandidatePool(input);
+ const id='11111111-1111-4111-8111-111111111111';
+ const driver=createProjectCompositionProvider({invoke:async()=>({output:{},request_id:id})});
+ await assert.rejects(()=>driver(input,pool),e=>{
+  assert.equal(e.request_id,id);assert.equal(e.phase,'LOCAL_VALIDATION');
+  assert.equal(e.error_kind,'LOCAL_VALIDATION');assert.ok(e.message);return true;
+ });
+});

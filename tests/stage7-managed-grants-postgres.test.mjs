@@ -1,0 +1,24 @@
+// Real disposable PostgreSQL, synthetic Auth only. NOT a Supabase acceptance.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {readFileSync,writeFileSync} from 'node:fs';
+const enabled=process.env.MULTIPLAN_STAGE7_POSTGRES==='1',db='multiplan_recovery_test_managed_grants';
+function sql(source,{database=db,user='stage7_installer'}={}){return new Promise((resolve,reject)=>{const p=spawn('artifacts/postgres-local-test-20261117/portable/pgsql/bin/psql.exe',['-X','-w','-qAt','-h','127.0.0.1','-p','55443','-U',user,'-d',database,'-v','ON_ERROR_STOP=1'],{windowsHide:true});let out='',err='';p.stdout.on('data',b=>out+=b);p.stderr.on('data',b=>err+=b);p.on('error',reject);p.on('close',c=>c?reject(Error(err)):resolve(out.trim()));p.stdin.end(source);});}
+const prefix="SET multiplan.validation.project_ref='abcdefghijklmnopqrst'; SET multiplan.validation.authorized_isolated='YES';";
+test('isolated migration package against PostgreSQL with NONSUPERUSER installer',{skip:!enabled,timeout:90000},async t=>{
+ if(process.env.MULTIPLAN_STAGE7_REUSE!=='1'){
+ await sql(`CREATE ROLE stage7_installer LOGIN NOSUPERUSER CREATEDB CREATEROLE; CREATE DATABASE ${db} OWNER stage7_installer; CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;`,{database:'postgres',user:'postgres'});
+ await sql(readFileSync('tests/fixtures/stage7-managed-auth-bootstrap.sql','utf8'),{user:'postgres'});
+ }
+ const migration=readFileSync('artifacts/recovery-stage7-managed-grants/migration.sql','utf8');
+ await t.test('missing or production target fails atomically before any recovery object',async()=>{await assert.rejects(sql(migration),/ISOLATED_TARGET_REQUIRED/);await assert.rejects(sql("SET multiplan.validation.project_ref='dvcrwzxznuqongutnifn'; SET multiplan.validation.authorized_isolated='YES';"+migration),/ISOLATED_TARGET_REQUIRED/);assert.equal(await sql("SELECT to_regnamespace('multiplan_recovery') IS NULL;"),'t');});
+ await t.test('single transaction applies successfully with NOSUPERUSER CREATEROLE',async()=>{assert.equal(await sql('SELECT rolsuper FROM pg_roles WHERE rolname=current_user;'),'f');await sql(prefix+migration);assert.equal(await sql("SELECT count(*) FROM pg_class WHERE relnamespace='multiplan_recovery'::regnamespace AND relkind='r';"),'3');});
+ await t.test('catalog audit passes and temporary owner membership is removed',async()=>{await sql(readFileSync('artifacts/recovery-stage7-managed-grants/security-audit.sql','utf8'));assert.equal(await sql("SELECT pg_has_role(current_user,'multiplan_recovery_owner','SET');"),'f');assert.equal(await sql("SELECT rolcanlogin FROM pg_roles WHERE rolname='multiplan_stage7_worker';"),'f');});
+ await t.test('export expected function digests and permissions without artifact contents',async()=>{const catalog=JSON.parse(await sql(readFileSync('docs/sql/stage7-catalog-fingerprint.sql','utf8')));assert.ok(catalog.functions.length>10);assert.ok(catalog.policies.length>=4);assert.ok(catalog.constraints.length>0);writeFileSync('artifacts/stage7-managed-grants-expected-catalog.json',JSON.stringify({...catalog,postgres:'17.12',authentication:'SYNTHETIC_ONLY'},null,2)+'\n');});
+ await t.test('reapplying fails without modifying existing schema',async()=>{await assert.rejects(sql(prefix+migration),/FRESH_ISOLATED_RECOVERY_REQUIRED/);await sql(readFileSync('artifacts/recovery-stage7-managed-grants/security-audit.sql','utf8'));});
+ await t.test('authenticated, anon and service_role cannot execute or read private artifacts',async()=>{for(const role of ['authenticated','anon','service_role']){assert.equal(await sql(`SELECT has_schema_privilege('${role}','multiplan_recovery','usage');`),'f');assert.equal(await sql(`SELECT has_function_privilege('${role}',(select p.oid from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='multiplan_recovery' and p.proname='read_state'),'execute');`),'f');}});
+ await t.test('claims helper has no Auth grant dependency and preserves Auth uid semantics',async()=>{await sql(readFileSync('tests/fixtures/stage7-managed-claims-checks.sql','utf8'),{user:'postgres'});});
+ await t.test('real RLS isolates A/B, rejects orphan and empty identities',async()=>{await sql(readFileSync('tests/fixtures/stage7-managed-owner-checks.sql','utf8'),{user:'postgres'});});
+ await t.test('worker stays NOLOGIN and application/private tables are preserved',async()=>{assert.equal(await sql("SELECT pg_has_role('multiplan_stage7_worker','multiplan_recovery_executor','MEMBER');"),'t');assert.equal(await sql("SELECT to_regclass('public.plan_runs') IS NOT NULL AND EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='multiplan_recovery' AND c.relname='checkpoints');"),'t');});
+});

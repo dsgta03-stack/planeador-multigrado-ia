@@ -217,6 +217,77 @@ test('every selected PDA must remain in composition coverage',()=>{
   );
 });
 
+test('textual PDA sets pass regardless of selection and coverage order',()=>{
+  const s=sources();
+  s.constraints.selected_pda_ids=['p3','p1'];
+  const composition=makeProjectComposition(validInput(),s);
+  assert.equal(validateProjectComposition(composition,s),composition);
+});
+
+test('real PCD-004 regression accepts the same three official IDs in different orders',()=>{
+  const s=sources(),input=validInput();
+  s.constraints.grades=[6,5];
+  s.constraints.selected_pda_ids=['F5-SPC-6-026','F5-SPC-5-040','F5-SPC-6-025'];
+  s.curriculum.pdas=[
+    {pda_id:'F5-SPC-6-026',grade:6},
+    {pda_id:'F5-SPC-5-040',grade:5},
+    {pda_id:'F5-SPC-6-025',grade:6}
+  ];
+  input.grade_coverage=[
+    {grade:5,mode:'ENRICHMENT_PDA',pda_ids:['F5-SPC-5-040']},
+    {grade:6,mode:'BASE_PDA',pda_ids:['F5-SPC-6-025','F5-SPC-6-026']}
+  ];
+  const before=structuredClone(s);
+  const composition=makeProjectComposition(input,s);
+  assert.equal(validateProjectComposition(composition,s),composition);
+  assert.deepEqual(s,before);
+});
+
+test('numeric grade sets pass regardless of order',()=>{
+  const s=sources(),input=validInput();
+  s.constraints.grades=[6,1,3];
+  input.grade_coverage.reverse();
+  assert.doesNotThrow(()=>makeProjectComposition(input,s));
+});
+
+test('extra or substituted PDA still fails membership validation',()=>{
+  for(const substitute of [false,true]){
+    const input=validInput();
+    const row=input.grade_coverage.find(row=>row.grade===1);
+    row.pda_ids=substitute?['unselected']:['p1','unselected'];
+    assert.throws(()=>makeProjectComposition(input,sources()),
+      {message:'PCD-004 UNSELECTED_PDA:unselected'});
+  }
+});
+
+test('duplicate PDA coverage still fails its existing duplicate rule',()=>{
+  const composition=structuredClone(makeProjectComposition(validInput(),sources()));
+  composition.grade_coverage.find(row=>row.grade===1).pda_ids.push('p1');
+  assert.throws(()=>validateProjectComposition(composition,sources()),
+    {message:'PROJECT_COMPOSITION_SCHEMA: $.grade_coverage[0].pda_ids: uniqueItems'});
+});
+
+test('duplicate grade coverage still fails its existing duplicate rule',()=>{
+  const composition=structuredClone(makeProjectComposition(validInput(),sources()));
+  composition.grade_coverage.push(structuredClone(composition.grade_coverage[0]));
+  assert.throws(()=>validateProjectComposition(composition,sources()),
+    {message:'PCD-003 DUPLICATE_GRADE_COVERAGE'});
+});
+
+test('existing selected ID deduplication remains unchanged',()=>{
+  const s=sources();
+  s.constraints.selected_pda_ids=['p3','p1','p3'];
+  assert.doesNotThrow(()=>makeProjectComposition(validInput(),s));
+});
+
+test('correct global PDA set assigned to wrong grades still fails',()=>{
+  const input=validInput();
+  input.grade_coverage.find(row=>row.grade===1).pda_ids=['p3'];
+  input.grade_coverage.find(row=>row.grade===3).pda_ids=['p1'];
+  assert.throws(()=>makeProjectComposition(input,sources()),
+    {message:'PCD-004 PDA_GRADE_MISMATCH:p3'});
+});
+
 test('selected PDA grade cannot become transversal',()=>{
   const s=sources();
   const input=validInput();

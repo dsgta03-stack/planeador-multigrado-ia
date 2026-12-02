@@ -8,7 +8,7 @@ const token='private-token-'.repeat(5);
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status});
 const temporary=(body={})=>({http_status:502,body:{code:'PROVIDER_ERROR',provider_status:503,provider_message:'high demand',...body}});
 
-function harness(results,{overrideFetch,maxPolls=3}={}){
+function harness(results,{overrideFetch,maxPolls=3,throwRetryLogger=false}={}){
  const f=executableSource(),jobs=[],polls=[],events=[],logs=[];
  const success={http_status:200,body:{provider:'google',output:f.proposal,finish_reason:'STOP'}};
  const ctx={sources:{constraints:f.constraints,curriculum:f.curriculum,methodology:f.methodology},blueprint:f.blueprint,approval:f.approval};
@@ -25,7 +25,8 @@ function harness(results,{overrideFetch,maxPolls=3}={}){
  };
  const drivers=createSessionGraphDrivers({endpoint,token,fetchImpl,maxPolls,sleep:async ms=>{events.push({type:'sleep',ms});}});
  const invoke=async(method='sessionAuthor',extra={})=>{
-  const old=console.error;console.error=(...args)=>logs.push(args);
+  // Retry assertions remain scoped to the pre-existing retry marker.
+  const old=console.error;console.error=(...args)=>{if(throwRetryLogger&&args[0]==='[SESSION_PROVIDER_RETRY]')throw Error('logger failed');if(args[0]!=='[SESSION_TRANSPORT_TRACE]')logs.push(args);};
   try{return await drivers[method]({...ctx,...extra});}finally{console.error=old;}
  };
  return {f,ctx,success,jobs,polls,events,logs,drivers,invoke};
@@ -133,8 +134,21 @@ test('local REPAIR validator failure is never retried',async()=>{
 test('semantic FAIL in a successful REVIEW response is returned without retry',async()=>{
  const h=harness([]),semantic={input_hash:'review-hash',findings:[{rule_id:'SGS-001',status:'FAIL',observed:'high demand is not provider evidence'}]};
  h.success.body={output:semantic};
- const old=console.error;console.error=(...args)=>h.logs.push(args);
+ const old=console.error;console.error=(...args)=>{if(args[0]!=='[SESSION_TRANSPORT_TRACE]')h.logs.push(args);};
  let result;
  try{result=await h.drivers.sessionReview({input:{...h.ctx.sources,blueprint:h.ctx.blueprint,graph:{}},request:{input_hash:'review-hash'}});}finally{console.error=old;}
  assert.deepEqual(result.semantic,semantic);assert.equal(h.jobs.length,1);assert.deepEqual(h.logs,[]);
+});
+
+test('throwing retry logger preserves successful retry, delay, model and fresh ID',async()=>{
+ const h=harness([temporary()],{throwRetryLogger:true});const r=await h.invoke();
+ assert.equal(h.jobs.length,2);assert.notEqual(h.jobs[0].request_id,h.jobs[1].request_id);
+ assert.equal(r.provider.request_id,h.jobs[1].request_id);
+ assert.ok(h.jobs.every(x=>x.model===SESSION_PROVIDER_MODEL));
+ assert.deepEqual(h.events.filter(x=>x.type==='sleep').map(x=>x.ms),[3000,8200,3000]);
+});
+test('throwing retry logger preserves final provider error without third attempt',async()=>{
+ const h=harness([temporary(),temporary({provider_message:'final error'})],{throwRetryLogger:true});
+ await assert.rejects(()=>h.invoke(),e=>e.code==='PROVIDER_ERROR'&&e.provider_status===503&&e.message==='final error');
+ assert.equal(h.jobs.length,2);assert.equal(h.events.filter(x=>x.type==='sleep'&&x.ms===8200).length,1);
 });

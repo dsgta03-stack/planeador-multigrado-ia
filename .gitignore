@@ -1,0 +1,22 @@
+# Local runtime and authentication material; keep these out of Git.
+.env
+.env.*
+!.env.example
+/MULTIPLAN_R5_accesos_LAB/
+/MULTIPLAN_R5_accesos_LAB_SESSION_IPv4/
+/SINCRONIZAR_MULTIPLAN_GITHUB*.ps1
+/supabase/.temp/
+/scripts/tmp-*
+
+# Generated evidence, database clusters, packages, and local server logs.
+/artifacts/
+/multiplan.bundle
+/plan-project-blueprint-v1-shadow.zip
+/multiplan-local*.log
+*.log
+
+# Scratch and backup copies must remain local unless reviewed explicitly.
+**/*.bak
+**/*.bak-*
+node_modules/
+coverage/

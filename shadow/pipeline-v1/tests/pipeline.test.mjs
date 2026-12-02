@@ -18,6 +18,28 @@ function fixture(){
  return {sources:{constraints,curriculum,methodology},blueprintEnvelope,proposal};
 }
 const passReview=async ({request})=>({input_hash:request.input_hash,findings:Object.keys(SGS).map(rule_id=>({rule_id,status:'PASS',scope:'fixture',observed:'ok',expected:SGS[rule_id]}))});
+
+// Synthetic transition checks; these do not assert remote pedagogical validity.
+test('experimental V2 PASS cannot override V1 critical FAIL',async()=>{
+ const f=fixture();
+ const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,
+  sessionAuthor:async()=>f.proposal,sessionReview:passReview,sessionCriticalReview:async args=>{
+   const audit=await passCriticalReview(args);audit.worked_audits[0].status='FAIL';
+   audit.worked_audits[0].component_checks=[{component:'synthetic failure',satisfied:false,exact_quote:''}];return audit;
+  },workedV2Review:async()=>({status:'PASS'})},options:{graphId:'v2-no-bypass',maxSessionRepairs:0,workedV2Experimental:true}});
+ assert.equal(result.status,'SESSION_GRAPH_REJECTED');assert.equal(result.session_critical_gate.status,'FAIL');
+});
+for(const mode of ['off','PASS','FAIL','NOT_EVALUABLE','throws'])test(`WORKED V2 experimental pipeline transition: ${mode}`,async()=>{
+ const f=fixture();let calls=0;
+ const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,
+  sessionAuthor:async()=>f.proposal,sessionReview:passReview,sessionCriticalReview:passCriticalReview,
+  workedV2Review:async()=>{calls++;if(mode==='throws')throw Error('simulated unavailable');return {status:mode,diagnostics:[]};}},
+  options:{graphId:'synthetic-v2',maxSessionRepairs:0,workedV2Experimental:mode!=='off'}});
+ assert.equal(calls,mode==='off'?0:1);
+ assert.equal(result.status,['off','PASS'].includes(mode)?'READY_FOR_TEACHER':mode==='FAIL'?'SESSION_GRAPH_REJECTED':'SESSION_REVIEW_UNAVAILABLE');
+ if(mode==='off')assert.equal(Object.hasOwn(result,'worked_v2_comparison'),false);
+ else assert.equal(result.worked_v2_comparison.graph_hash,hash(result.session_graph));
+});
 test('combined WORKED repair cannot bypass an independently failing SGS-002 after critical PASS',async()=>{
  const f=fixture();let repairs=0,criticalCalls=0;
  const review=async({input,request})=>{const out=await passReview({request}),s=input.graph.sessions[0],a=s.activities[1],g=a.grade_participation[0];Object.assign(out.findings.find(x=>x.rule_id==='SGS-002'),{status:'FAIL',scope:`session=${s.session_number} activity_id=${a.activity_id} grade=${g.grade} pda_id=${g.pda_mobilization[0].pda_id}`,observed:'An additional authentic local component is still absent.'});return out;};

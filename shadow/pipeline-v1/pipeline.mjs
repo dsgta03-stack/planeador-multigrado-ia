@@ -1,4 +1,7 @@
+import {compositionErrorMetadata} from '../project-composition-v1/provider-error.mjs';
 import {randomUUID} from 'node:crypto';
+import {openLocalReviewRecovery} from './local-review-checkpoint.mjs';
+import {withStageRecovery} from './stage-recovery.mjs';
 import {emitRepairTrace} from './session-repair-trace.mjs';
 import {deepFreeze,hash} from '../project-blueprint-v1/contracts.mjs';
 import {compileSessionGraph} from '../session-graph-v1/session-graph.mjs';
@@ -39,25 +42,43 @@ async function defaultBlueprintRunner(sources,{blueprintOptions={},blueprintProv
 function resultBase({status,stages,projectComposition=null,projectCompositionProvider=null,blueprintEnvelope=null,blueprintApproval=null,graph=null,graphGate=null,criticalGate=null,baseGraphApproval=null,graphApproval=null,repairCount=0,errors=[]}){return {pipeline_version:PIPELINE_VERSION,status,stages,...(projectComposition?{project_composition:projectComposition}:{}),...(projectCompositionProvider?{project_composition_provider:projectCompositionProvider}:{}),blueprint:blueprintEnvelope?.blueprint||null,blueprint_gate:blueprintEnvelope?.gate||null,blueprint_approval:blueprintApproval,session_graph:graph,session_gate:graphGate,session_critical_gate:criticalGate,session_graph_approval:baseGraphApproval,session_approval:graphApproval,repair_count:repairCount,errors};}
 
 export async function runShadowPipeline({sources,drivers={},options={}}){
+ if(options.stageRecovery)return withStageRecovery({sources,drivers,options},runShadowPipeline);
+ const recovery=options.localReviewRecovery;
+ if(!recovery)return runPipeline({sources,drivers,options});
  if(!exactSourceKeys(sources))throw Error('PIPELINE_REQUIRES_EXACT_SOURCE_ARTIFACTS');
- const frozenSources=freezeClone(sources),stages=[],errors=[];const blueprintRunner=drivers.blueprintRunner||defaultBlueprintRunner;let blueprintEnvelope;
+ if(options.workedV2Experimental===true)throw Error('LOCAL_RECOVERY_V2_UNSUPPORTED');
+ if(!recovery.store?.exclusive)throw Error('LOCAL_RECOVERY_STORE_REQUIRED');
+ if(drivers.sessionCriticalReview?.localRecoveryVersion!=='LOCAL_REVIEW_RECOVERY_V1')throw Error('LOCAL_RECOVERY_SPLIT_DRIVER_REQUIRED');
+ return recovery.store.exclusive(async io=>{
+  const context=await openLocalReviewRecovery(io,recovery,sources);
+  if(context.restored&&options.graphId&&options.graphId!==context.restored.graph.graph_id)throw Error('LOCAL_RECOVERY_GRAPH_ID_MISMATCH');
+  const result=await runPipeline({sources,drivers,options},context);
+  await context.finish(result);return result;
+ });
+}
+async function runPipeline({sources,drivers={},options={}},recovery=null){
+ const restored=recovery?.restored;
+ if(!exactSourceKeys(sources))throw Error('PIPELINE_REQUIRES_EXACT_SOURCE_ARTIFACTS');
+ const frozenSources=freezeClone(sources),stages=restored?structuredClone(restored.stages):[],errors=[];const blueprintRunner=drivers.blueprintRunner||defaultBlueprintRunner;let blueprintEnvelope;
 
- let projectComposition=
+ let projectComposition=restored?freezeClone(restored.projectComposition):
   options.blueprintOptions?.projectComposition
    ? freezeClone(options.blueprintOptions.projectComposition)
    : null;
 
- let projectCompositionProviderMeta=null;
+ let projectCompositionProviderMeta=restored?.projectCompositionProviderMeta||null,workedV2Comparison=null;
 
- const pipelineResult=args=>
-  resultBase({
+ const pipelineResult=args=>({
+  ...resultBase({
    ...args,
    projectComposition,
    projectCompositionProvider:
     projectCompositionProviderMeta
-  });
+  }),
+  ...(workedV2Comparison?{worked_v2_comparison:workedV2Comparison}:{})
+ });
 
- const compositionRunner=
+ const compositionRunner=restored?null:
   typeof drivers.projectCompositionProvider==='function'
    ? drivers.projectCompositionProvider
    : typeof options.projectCompositionInvoke==='function'
@@ -120,7 +141,8 @@ export async function runShadowPipeline({sources,drivers={},options={}}){
   }catch(e){
    errors.push({
     stage:'PROJECT_COMPOSITION',
-    ...errorInfo(e)
+    ...errorInfo(e),
+    ...compositionErrorMetadata(e)
    });
 
    return deepFreeze(
@@ -138,22 +160,37 @@ export async function runShadowPipeline({sources,drivers={},options={}}){
    );
   }
  }
- try{blueprintEnvelope=await blueprintRunner(freezeClone(frozenSources),{blueprintOptions:{...(options.blueprintOptions||{}),...(projectComposition?{projectComposition}:{})},blueprintProvider:options.blueprintProvider});}catch(e){errors.push({stage:'PROJECT_BLUEPRINT',...errorInfo(e)});return deepFreeze(pipelineResult({status:'BLUEPRINT_STAGE_FAILED',stages:[...stages,{stage:'PROJECT_BLUEPRINT',status:'ERROR'}],projectComposition,projectCompositionProvider:projectCompositionProviderMeta,errors}));}
- stages.push({stage:'PROJECT_BLUEPRINT',status:blueprintEnvelope?.status||'UNKNOWN'});if(blueprintEnvelope?.status!=='APPROVED'){for(const item of blueprintEnvelope?.errors||[])errors.push({stage:'PROJECT_BLUEPRINT_PROVIDER',revision:item?.revision??null,task:item?.task??null,code:item?.code||'PROVIDER_ERROR',message:String(item?.error||item?.message||'Blueprint provider failed').slice(0,1000)});return deepFreeze(pipelineResult({status:'BLUEPRINT_NOT_APPROVED',stages,blueprintEnvelope,errors}));}
+ try{blueprintEnvelope=restored?freezeClone(restored.blueprintEnvelope):await blueprintRunner(freezeClone(frozenSources),{blueprintOptions:{...(options.blueprintOptions||{}),...(projectComposition?{projectComposition}:{})},blueprintProvider:options.blueprintProvider});}catch(e){errors.push({stage:'PROJECT_BLUEPRINT',...errorInfo(e)});return deepFreeze(pipelineResult({status:'BLUEPRINT_STAGE_FAILED',stages:[...stages,{stage:'PROJECT_BLUEPRINT',status:'ERROR'}],projectComposition,projectCompositionProvider:projectCompositionProviderMeta,errors}));}
+ if(!restored)stages.push({stage:'PROJECT_BLUEPRINT',status:blueprintEnvelope?.status||'UNKNOWN'});if(blueprintEnvelope?.status!=='APPROVED'){for(const item of blueprintEnvelope?.errors||[])errors.push({stage:'PROJECT_BLUEPRINT_PROVIDER',revision:item?.revision??null,task:item?.task??null,code:item?.code||'PROVIDER_ERROR',message:String(item?.error||item?.message||'Blueprint provider failed').slice(0,1000)});return deepFreeze(pipelineResult({status:'BLUEPRINT_NOT_APPROVED',stages,blueprintEnvelope,errors}));}
  let blueprintApproval;try{blueprintApproval=blueprintApprovalFromEnvelope(blueprintEnvelope);}catch(e){errors.push({stage:'PROJECT_BLUEPRINT_APPROVAL',...errorInfo(e)});return deepFreeze(pipelineResult({status:'BLUEPRINT_STAGE_FAILED',stages:[...stages,{stage:'PROJECT_BLUEPRINT_APPROVAL',status:'ERROR'}],blueprintEnvelope,errors}));}
- stages.push({stage:'PROJECT_BLUEPRINT_APPROVAL',status:'APPROVED',hash:blueprintApproval.approved_blueprint_hash});const authoritativeBlueprint=freezeClone(blueprintEnvelope.blueprint),authoritativeBlueprintHash=hash(authoritativeBlueprint);if(authoritativeBlueprintHash!==blueprintApproval.approved_blueprint_hash)throw Error('PIPELINE_BLUEPRINT_HASH_BINDING_MISMATCH');
- if(typeof drivers.sessionAuthor!=='function')return deepFreeze(pipelineResult({status:'SESSION_AUTHOR_DRIVER_REQUIRED',stages,blueprintEnvelope,blueprintApproval,errors}));
- const source={...frozenSources,blueprint:authoritativeBlueprint,approval:blueprintApproval};const maxRepairs=options.maxSessionRepairs===0?0:1,graphId=options.graphId||randomUUID();let proposal,repairCount=0,graph=null,graphGate=null,criticalGate=null,baseGraphApproval=null,graphApproval=null;
- try{const authored=normalizeProposal(await drivers.sessionAuthor(freezeClone({sources:frozenSources,blueprint:authoritativeBlueprint,approval:blueprintApproval})));if(authored.revision_required)return deepFreeze({...pipelineResult({status:'BLUEPRINT_REVISION_REQUIRED',stages:[...stages,{stage:'SESSION_AUTHORING',status:'BLUEPRINT_REVISION_REQUIRED'}],blueprintEnvelope,blueprintApproval,errors}),reason:authored.reason});proposal=authored.proposal;stages.push({stage:'SESSION_AUTHORING',status:'PROPOSED',...(authored.ltg_eligibility_diagnostics?{ltg_eligibility_diagnostics:authored.ltg_eligibility_diagnostics}:{})});}catch(e){errors.push({stage:'SESSION_AUTHORING',...errorInfo(e)});return deepFreeze(pipelineResult({status:'SESSION_AUTHORING_FAILED',stages:[...stages,{stage:'SESSION_AUTHORING',status:'ERROR'}],blueprintEnvelope,blueprintApproval,errors}));}
+ if(!restored)stages.push({stage:'PROJECT_BLUEPRINT_APPROVAL',status:'APPROVED',hash:blueprintApproval.approved_blueprint_hash});const authoritativeBlueprint=freezeClone(blueprintEnvelope.blueprint),authoritativeBlueprintHash=hash(authoritativeBlueprint);if(authoritativeBlueprintHash!==blueprintApproval.approved_blueprint_hash)throw Error('PIPELINE_BLUEPRINT_HASH_BINDING_MISMATCH');
+ if(!restored&&typeof drivers.sessionAuthor!=='function')return deepFreeze(pipelineResult({status:'SESSION_AUTHOR_DRIVER_REQUIRED',stages,blueprintEnvelope,blueprintApproval,errors}));
+ const source={...frozenSources,blueprint:authoritativeBlueprint,approval:blueprintApproval};const maxRepairs=options.maxSessionRepairs===0?0:1,graphId=restored?.graph.graph_id||options.graphId||randomUUID();let proposal=restored?.proposal,repairCount=restored?.repairCount||0,graph=null,graphGate=null,criticalGate=null,baseGraphApproval=null,graphApproval=null;
+ if(!restored)try{const authored=normalizeProposal(await drivers.sessionAuthor(freezeClone({sources:frozenSources,blueprint:authoritativeBlueprint,approval:blueprintApproval})));if(authored.revision_required)return deepFreeze({...pipelineResult({status:'BLUEPRINT_REVISION_REQUIRED',stages:[...stages,{stage:'SESSION_AUTHORING',status:'BLUEPRINT_REVISION_REQUIRED'}],blueprintEnvelope,blueprintApproval,errors}),reason:authored.reason});proposal=authored.proposal;stages.push({stage:'SESSION_AUTHORING',status:'PROPOSED',...(authored.ltg_eligibility_diagnostics?{ltg_eligibility_diagnostics:authored.ltg_eligibility_diagnostics}:{})});}catch(e){errors.push({stage:'SESSION_AUTHORING',...errorInfo(e)});return deepFreeze(pipelineResult({status:'SESSION_AUTHORING_FAILED',stages:[...stages,{stage:'SESSION_AUTHORING',status:'ERROR'}],blueprintEnvelope,blueprintApproval,errors}));}
 
- for(let attempt=0;attempt<=maxRepairs;attempt++){
-  proposal=normalizeSessionGraphAuthoring(proposal,source);
+ for(let attempt=restored?restored.attempt-1:0;attempt<=Math.max(maxRepairs,restored?restored.attempt-1:0);attempt++){
+  if(restored)graph=freezeClone(restored.graph);
+  else {proposal=normalizeSessionGraphAuthoring(proposal,source);
   try{graph=compileSessionGraph(freezeClone(proposal),source,{graph_id:graphId,revision:attempt+1}).graph;stages.push({stage:'SESSION_COMPILE',attempt:attempt+1,status:'PASS',graph_hash:hash(graph)});}catch(e){errors.push({stage:'SESSION_COMPILE',attempt:attempt+1,...errorInfo(e)});stages.push({stage:'SESSION_COMPILE',attempt:attempt+1,status:'FAIL'});if(attempt===0&&maxRepairs&&typeof drivers.sessionRepair==='function'){try{const repaired=normalizeProposal(await drivers.sessionRepair(freezeClone({sources:frozenSources,blueprint:authoritativeBlueprint,approval:blueprintApproval,previous_proposal:proposal,compile_error:errorInfo(e)})));if(repaired.revision_required)return deepFreeze({...pipelineResult({status:'BLUEPRINT_REVISION_REQUIRED',stages:[...stages,{stage:'SESSION_REPAIR',status:'BLUEPRINT_REVISION_REQUIRED'}],blueprintEnvelope,blueprintApproval,repairCount,errors}),reason:repaired.reason});proposal=globalPostRepairPreflight(repaired.proposal,source,{graph_id:graphId,revision:attempt+2,attempt:attempt+2,ltg_repair_diagnostics:repaired.ltg_repair_diagnostics,session_repair_trace:repaired.session_repair_trace});repairCount=1;stages.push({stage:'SESSION_REPAIR',status:'REPAIRED',...(repaired.ltg_eligibility_diagnostics?{ltg_eligibility_diagnostics:repaired.ltg_eligibility_diagnostics}:{}),...(repaired.direct_repair_diagnostics?{direct_repair_diagnostics:repaired.direct_repair_diagnostics}:{}),...(repaired.ltg_repair_diagnostics?{ltg_repair_diagnostics:repaired.ltg_repair_diagnostics}:{}),reason:'DETERMINISTIC'});continue;}catch(re){errors.push({stage:'SESSION_REPAIR',...errorInfo(re)});return deepFreeze(pipelineResult({status:'SESSION_REPAIR_FAILED',stages:[...stages,{stage:'SESSION_REPAIR',status:'ERROR'}],blueprintEnvelope,blueprintApproval,repairCount,errors}));}}return deepFreeze(pipelineResult({status:'SESSION_GRAPH_CONTRACT_REJECTED',stages,blueprintEnvelope,blueprintApproval,repairCount,errors}));}
+  }
   if(hash(authoritativeBlueprint)!==authoritativeBlueprintHash)throw Error('PIPELINE_BLUEPRINT_MUTATED_DURING_SESSION_STAGE');
-  const input={...source,graph};let semantic,criticalAudit;
-  try{if(typeof drivers.sessionReview!=='function')throw Error('SESSION_REVIEW_DRIVER_REQUIRED');const request=buildSessionGraphReviewRequest(input);semantic=normalizeSemantic(await drivers.sessionReview(freezeClone({input,request})));}catch(e){errors.push({stage:'SESSION_REVIEW',attempt:attempt+1,...errorInfo(e)});return deepFreeze(pipelineResult({status:'SESSION_REVIEW_UNAVAILABLE',stages:[...stages,{stage:'SESSION_REVIEW',attempt:attempt+1,status:'UNAVAILABLE'}],blueprintEnvelope,blueprintApproval,graph,repairCount,errors}));}
-  try{if(typeof drivers.sessionCriticalReview!=='function')throw Error('SESSION_CRITICAL_REVIEW_DRIVER_REQUIRED');const request=buildCriticalClaimsReviewRequest(input);criticalAudit=normalizeSemantic(await drivers.sessionCriticalReview(freezeClone({input,request})),'SESSION_CRITICAL_REVIEW_REQUIRED');}catch(e){errors.push({stage:'SESSION_CRITICAL_REVIEW',attempt:attempt+1,...errorInfo(e)});return deepFreeze(pipelineResult({status:'SESSION_REVIEW_UNAVAILABLE',stages:[...stages,{stage:'SESSION_REVIEW',attempt:attempt+1,status:'PASS'},{stage:'SESSION_CRITICAL_REVIEW',attempt:attempt+1,status:'UNAVAILABLE'}],blueprintEnvelope,blueprintApproval,graph,repairCount,errors}));}
+  const input={...source,graph};let semantic=restored?.semantic,semanticProvider=restored?.semanticProvider||null,criticalAudit;
+  if(!restored)try{if(typeof drivers.sessionReview!=='function')throw Error('SESSION_REVIEW_DRIVER_REQUIRED');const request=buildSessionGraphReviewRequest(input);const reviewed=await drivers.sessionReview(freezeClone({input,request}));semantic=normalizeSemantic(reviewed);semanticProvider=reviewed.provider||null;}catch(e){errors.push({stage:'SESSION_REVIEW',attempt:attempt+1,...errorInfo(e)});return deepFreeze(pipelineResult({status:'SESSION_REVIEW_UNAVAILABLE',stages:[...stages,{stage:'SESSION_REVIEW',attempt:attempt+1,status:'UNAVAILABLE'}],blueprintEnvelope,blueprintApproval,graph,repairCount,errors}));}
+  if(recovery)await recovery.capture({projectComposition,projectCompositionProviderMeta,blueprintEnvelope,blueprintApproval,graph,proposal,semantic,semanticProvider,repairCount,attempt:attempt+1,stages});
+  try{if(typeof drivers.sessionCriticalReview!=='function')throw Error('SESSION_CRITICAL_REVIEW_DRIVER_REQUIRED');const request=buildCriticalClaimsReviewRequest(input);criticalAudit=normalizeSemantic(await drivers.sessionCriticalReview({...freezeClone({input,request}),...(recovery?{recovery}:{})}),'SESSION_CRITICAL_REVIEW_REQUIRED');}catch(e){errors.push({stage:'SESSION_CRITICAL_REVIEW',attempt:attempt+1,...errorInfo(e)});return deepFreeze(pipelineResult({status:'SESSION_REVIEW_UNAVAILABLE',stages:[...stages,{stage:'SESSION_REVIEW',attempt:attempt+1,status:'PASS'},{stage:'SESSION_CRITICAL_REVIEW',attempt:attempt+1,status:'UNAVAILABLE'}],blueprintEnvelope,blueprintApproval,graph,repairCount,errors}));}
   graphGate=sessionGraphGate(input,semantic);criticalGate=criticalClaimsGate(input,criticalAudit);stages.push({stage:'SESSION_GATE',attempt:attempt+1,status:graphGate.status,graph_hash:graphGate.evaluated_graph_hash},{stage:'SESSION_CRITICAL_GATE',attempt:attempt+1,status:criticalGate.status,graph_hash:criticalGate.evaluated_graph_hash});
+  if(options.workedV2Experimental===true){
+   let v2;
+   try{v2=typeof drivers.workedV2Review==='function'?await drivers.workedV2Review(freezeClone({input,request:buildCriticalClaimsReviewRequest(input)})):null;}
+   catch{v2=null;}
+   const v2Status=['PASS','FAIL','NOT_EVALUABLE'].includes(v2?.status)?v2.status:'NOT_EVALUABLE';
+   workedV2Comparison={graph_hash:hash(graph),v1_worked:criticalGate.findings.filter(f=>f.claim_type==='WORKED'),v2:v2||{status:'NOT_EVALUABLE',reason:'WORKED_V2_DRIVER_UNAVAILABLE'}};
+   stages.push({stage:'WORKED_V2_EXPERIMENTAL',attempt:attempt+1,status:v2Status,graph_hash:hash(graph)});
+   if(v2Status!=='PASS'){
+    errors.push({stage:'WORKED_V2_EXPERIMENTAL',attempt:attempt+1,code:v2Status==='FAIL'?'WORKED_V2_PLANNED_COMPONENT_INSUFFICIENT':'WORKED_V2_NOT_EVALUABLE',message:v2?.reason||'WORKED V2 assessment unavailable'});
+    return deepFreeze(pipelineResult({status:v2Status==='FAIL'?'SESSION_GRAPH_REJECTED':'SESSION_REVIEW_UNAVAILABLE',stages,blueprintEnvelope,blueprintApproval,graph,graphGate,criticalGate,repairCount,errors}));
+   }
+  }
   for(const finding of [...(graphGate.deterministic_findings||[]),...(graphGate.semantic_findings||[])].filter(x=>x.status!=='PASS')){
    errors.push({stage:'SESSION_GATE',attempt:attempt+1,rule:finding.rule_id||null,status:finding.status,scope:finding.scope||null,message:String(finding.observed||''),expected:String(finding.expected||'')});
   }
@@ -162,7 +199,7 @@ export async function runShadowPipeline({sources,drivers={},options={}}){
   }
   if(graphGate.status==='PASS'&&criticalGate.status==='PASS'){baseGraphApproval=approveSessionGraph(input,graphGate);graphApproval=approvePipelineSessionGraph(input,baseGraphApproval,criticalGate);stages.push({stage:'SESSION_APPROVAL',status:'APPROVED',hash:graphApproval.approved_graph_hash,critical_audit_hash:graphApproval.critical_audit_hash});break;}
   if(graphGate.status==='NOT_EVALUABLE'||criticalGate.status==='NOT_EVALUABLE')return deepFreeze(pipelineResult({status:'SESSION_REVIEW_UNAVAILABLE',stages,blueprintEnvelope,blueprintApproval,graph,graphGate,criticalGate,repairCount,errors}));
-  if(attempt===0&&maxRepairs&&typeof drivers.sessionRepair==='function'){
+  if(!restored&&attempt===0&&maxRepairs&&typeof drivers.sessionRepair==='function'){
    try{const triggering_rules=[...graphGate.deterministic_findings,...graphGate.semantic_findings,...criticalGate.findings].filter(x=>x.status!=='PASS');const repaired=normalizeProposal(await drivers.sessionRepair(freezeClone({sources:frozenSources,blueprint:authoritativeBlueprint,approval:blueprintApproval,previous_proposal:proposal,graph,gate:graphGate,critical_gate:criticalGate,critical_audit:criticalAudit,triggering_rules})));if(repaired.revision_required)return deepFreeze({...pipelineResult({status:'BLUEPRINT_REVISION_REQUIRED',stages:[...stages,{stage:'SESSION_REPAIR',status:'BLUEPRINT_REVISION_REQUIRED'}],blueprintEnvelope,blueprintApproval,graph,graphGate,criticalGate,repairCount,errors}),reason:repaired.reason});proposal=globalPostRepairPreflight(repaired.proposal,source,{graph_id:graphId,revision:attempt+2,attempt:attempt+2,ltg_repair_diagnostics:repaired.ltg_repair_diagnostics,session_repair_trace:repaired.session_repair_trace});repairCount=1;stages.push({stage:'SESSION_REPAIR',status:'REPAIRED',...(repaired.worked_critical_repair_diagnostics?{worked_critical_repair_diagnostics:repaired.worked_critical_repair_diagnostics}:{}),reason:criticalGate.status==='FAIL'?'CRITICAL_SEMANTIC':'SEMANTIC'});continue;}catch(e){errors.push({stage:'SESSION_REPAIR',...errorInfo(e)});return deepFreeze(pipelineResult({status:'SESSION_REPAIR_FAILED',stages:[...stages,{stage:'SESSION_REPAIR',status:'ERROR'}],blueprintEnvelope,blueprintApproval,graph,graphGate,criticalGate,repairCount,errors}));}
   }
   return deepFreeze(pipelineResult({status:'SESSION_GRAPH_REJECTED',stages,blueprintEnvelope,blueprintApproval,graph,graphGate,criticalGate,repairCount,errors}));

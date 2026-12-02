@@ -31,6 +31,14 @@ test("single-app server source cannot spawn legacy servers", () => {
   assert.doesNotMatch(source, /server-v\d/i);
 });
 
+test("npm start selects the one-process consolidated server that mounts the R5 route", () => {
+  const packageJson = JSON.parse(fs.readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"));
+  assert.equal(packageJson.scripts.start, "node server-consolidation-r1.mjs");
+  const entry = fs.readFileSync(fileURLToPath(new URL("../server-consolidation-r1.mjs", import.meta.url)), "utf8");
+  assert.match(entry, /import\s*\{\s*listenConsolidatedServer\s*\}\s*from\s*["']\.\/lib\/consolidation-r1\/server\.mjs["']/);
+  assert.equal((entry.match(/listenConsolidatedServer\s*\(/g) ?? []).length, 1);
+});
+
 test("single-app runtime modules contain no child-process or legacy-server execution", () => {
   const root = fileURLToPath(new URL("../lib/consolidation-r1/", import.meta.url));
   const stack = [root];

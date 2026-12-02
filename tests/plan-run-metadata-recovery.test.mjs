@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {createCanonicalHistoryHandlers} from '../lib/consolidation-r1/history-routes.mjs';
+import {createInitializationExecutionServer} from '../scripts/initialization-test-execution.mjs';
+import {INITIALIZATION_TEST_UI} from '../lib/consolidation-r1/ui/initialization-test-ui.mjs';
+const id='b5b69a22-04c7-4c4b-9a1d-1b9d845e1ab7',owner='20000000-0000-4000-8000-000000000001',other='20000000-0000-4000-8000-000000000002';
+const row={run_id:id,user_id:owner,status:'GENERATING',engine_version:'MULTIPLAN_SHADOW_PIPELINE_V1',retrieval_version:'PLAN_RUN_PREFLIGHT_V1',request_hash:'a'.repeat(64)};
+function fixture({authStatus=200,rows=[row],network=false,badJson=false,restStatus=200}={}){
+ const calls=[];const fetchImpl=async(url,init)=>{calls.push({url,init});assert.equal(init.method,'GET');assert.equal(init.headers.authorization,'Bearer synthetic');assert.equal(init.headers.apikey,'sb_publishable_synthetic');if(network)throw Error('PRIVATE_SENTINEL');
+ if(url.endsWith('/auth/v1/user'))return new Response(JSON.stringify(authStatus===200?{id:owner}:{message:'PRIVATE_SENTINEL'}),{status:authStatus});
+ const u=new URL(url);assert.equal(u.pathname,'/rest/v1/plan_runs');assert.equal(u.searchParams.get('run_id'),'eq.'+id);assert.equal(u.searchParams.get('user_id'),'eq.'+owner);assert.equal(u.searchParams.get('select'),'run_id,user_id,status,engine_version,retrieval_version,request_hash');
+ return new Response(badJson?'PRIVATE_SENTINEL':JSON.stringify(rows),{status:restStatus});};
+ const handlers=createCanonicalHistoryHandlers({env:{SUPABASE_PUBLISHABLE_KEY:'sb_publishable_synthetic'},fetchImpl,bearer:req=>req.auth||'',json:(_,status,body)=>({status,body})});
+ return {calls,fetchImpl,read:(auth='Bearer synthetic')=>handlers.detail({auth,url:'/api/history/'+id+'?metadata=1'},{},id)};
+}
+test('minimal owned metadata, pending initialization, two GETs and zero mutations',async()=>{const f=fixture(),r=await f.read();assert.equal(r.status,200);assert.equal(r.body.run.run_id,id);assert.equal(r.body.processing_state,'PENDING');assert.equal(r.body.pipeline_activity,'NOT_ESTABLISHED_BY_RECORD');assert.equal(r.body.initialized_by_preflight,true);assert.equal(f.calls.length,2);assert.ok(!JSON.stringify(r).includes(owner));assert.equal(r.body.run.request_hash,row.request_hash);});
+test('no JWT:401 before remote calls',async()=>{const f=fixture();assert.equal((await f.read('')).status,401);assert.equal(f.calls.length,0);});
+for(const status of [401,403])test('Auth denial '+status+' prevents row query',async()=>{const f=fixture({authStatus:status}),r=await f.read();assert.equal(r.status,status);assert.equal(f.calls.length,1);assert.ok(!JSON.stringify(r).includes('PRIVATE_SENTINEL'));});
+for(const rows of [[],[{...row,user_id:other}],[{...row,user_id:null}],[{...row,run_id:'30000000-0000-4000-8000-000000000001'}]])test('missing/RLS-hidden/foreign/orphan/mismatched row returns404 '+JSON.stringify(rows.map(r=>r.user_id)),async()=>{assert.equal((await fixture({rows}).read()).status,404);});
+for(const options of [{network:true},{badJson:true},{restStatus:500},{rows:{wrong:'shape'}},{rows:[{...row,request_hash:'PRIVATE_SENTINEL'}]}])test('communication/malformed response fails closed '+JSON.stringify(options),async()=>{const r=await fixture(options).read();assert.equal(r.status,503);assert.equal(r.body.code,'PLAN_RUN_READ_UNAVAILABLE');assert.ok(!JSON.stringify(r).includes('PRIVATE_SENTINEL'));});
+test('real isolated HTTP route accepts only GET metadata, no initialization',async()=>{const f=fixture(),server=createInitializationExecutionServer({env:{MULTIPLAN_INITIALIZATION_EXECUTION_ENABLED:'1',MULTIPLAN_PLAN_RUN_RECOVERY_ONLY:'1',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_synthetic'},fetchImpl:f.fetchImpl});await new Promise(r=>server.listen(0,'127.0.0.1',r));try{const base=`http://127.0.0.1:${server.address().port}`;const r=await fetch(base+'/api/history/'+id+'?metadata=1',{headers:{authorization:'Bearer synthetic'}});assert.equal(r.status,200);assert.equal(f.calls.length,2);assert.equal((await fetch(base+'/api/history/'+id,{headers:{authorization:'Bearer synthetic'}})).status,404);assert.equal((await fetch(base+'/api/initialization-persistence-test',{method:'POST',headers:{authorization:'Bearer synthetic'},body:JSON.stringify({initialization_id:id})})).status,423);assert.equal(f.calls.length,2);}finally{await new Promise(r=>server.close(r));}});
+test('browser recovery after reload uses unchanged UUID and GET only; no automatic send',async()=>{
+ const storage=new Map([['multiplan-initialization-test-v1',id]]),calls=[];
+ const load=()=>{const nodes=new Map(),context={document:{getElementById:id=>{if(!nodes.has(id))nodes.set(id,{});return nodes.get(id);}},sessionStorage:{getItem:k=>storage.get(k),setItem:()=>{throw Error('recovery changed UUID');}},crypto:{randomUUID:()=>{throw Error('unexpected UUID');}},window:{fetch:async(url,init)=>{calls.push({url,init});return new Response(JSON.stringify({code:'PLAN_RUN_FOUND',run:row}));}}};vm.runInNewContext(INITIALIZATION_TEST_UI.match(/<script>([\s\S]*)<\/script>/)[1],context);return nodes;};
+ const a=load();assert.equal(calls.length,0);await a.get('mp-init-recover').onclick();await load().get('mp-init-recover').onclick();assert.equal(calls.length,2);assert.ok(calls.every(c=>c.url==='/api/history/'+id+'?metadata=1'&&c.init.method==='GET'));assert.equal(storage.get('multiplan-initialization-test-v1'),id);
+});

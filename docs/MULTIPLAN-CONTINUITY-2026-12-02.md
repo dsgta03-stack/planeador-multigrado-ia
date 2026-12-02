@@ -1,0 +1,37 @@
+# MULTIPLAN continuity — 2026-12-02
+
+## Repository snapshot
+
+- Repository: `dsgta03-stack/planeador-multigrado-ia`.
+- Working branch: `respaldo/multiplan-r5-2026-12-02`.
+- Starting local HEAD: `b3c688997a54babc235a9e03e3234a1cc4b6b28b`.
+- At the start of consolidation, remote `main` resolved to `cc63bbafa9c1d580f27c3ded8d64e9c5e9945164`, which is an ancestor of the local branch. The backup branch did not yet exist on the remote.
+- `npm start` runs `node server-consolidation-r1.mjs`.
+
+## What is in this branch
+
+The consolidated working set includes the existing pipeline and shadow modules, Stage 7 checkpoint/recovery coordination, R5 authenticated LAB workers and initialization route, Deno lock/config files, focused Node/Deno/PostgreSQL tests, and the stage reports and SQL review materials under `docs/` and `docs/sql/`.
+
+The root `AGENTS.md` records the repository boundaries and safe verification practices. `.gitignore` keeps local credentials, access folders, generated artifacts, logs, database clusters, and scratch backups out of Git. Those ignored files remain on the workstation; they are not deleted by this consolidation.
+
+The R5 V2 security migration is preserved as a **proposed** SQL artifact under `docs/sql/`. The source artifact had SHA-256 `77b6c6ea44102d9b6f3516a3725128b48193eaac00df24946f490cac8e5fd18b`; the tracked copy removes one whitespace-only line and has SHA-256 `4d992dedbb2a7ff2735f0959ae6132301a0b43256d945d65b937f7ffe44c3d07`. This formatting-only cleanup does not change SQL statements. Its local PostgreSQL test result does not mean that migration has been applied remotely.
+
+## Stage 7 / R5 status at this snapshot
+
+- Local work includes the canonical worker, checkpoint harness, private coordinator transport, dynamic attempt initialization/continuation, and the experimental resume coordinator. Recovery and initialization remain disabled by default.
+- The prior session reported local PostgreSQL 17.12 coverage for dynamic continuation, idempotency, concurrency and fencing, plus passing focused Node and Deno checks. Those results are historical evidence; this consolidation does not recertify remote Auth/RLS or repeat all suites.
+- The last user-confirmed LAB inventory reported canonical worker v4 and checkpoint harness v2 active with JWT verification, and `initialize-plan-run-v1` absent. The user also reported both initializer release flags absent. Confirm current remote state before any later deployment; this document is not a live inventory.
+- The LAB curriculum schema is installed, and the 23-record fifth-grade sample was reported imported as provisional test data. Its editorial/source pagination audit was explicitly deferred. Treat it as provisional, not as a fully certified catalog.
+- A local deployment ZIP for `initialize-plan-run-v1` was requested. Its existence or integrity does not imply deployment. No initializer deployment, R5 activation, real generation, or production change is authorized by this continuity note.
+- Supabase production project `dvcrwzxznuqongutnifn` remains out of scope. No production changes are part of this branch.
+
+## Next safe work
+
+1. Review the branch diff and CI/test results; resolve only defects introduced by consolidation.
+2. Keep generated local evidence and credentials out of commits. Synthetic test fixtures may remain tracked when clearly synthetic.
+3. Before any LAB action, verify the project ref, function version, `verify_jwt`, and disabled flags through read-only checks. Remote writes, deployments, migrations, and opening test windows require separate explicit authorization.
+4. Do not call the feature production recovery or production-ready until real authenticated ownership, durable persistence, provider uncertainty handling, and curricular gates have been accepted in the intended environment.
+
+## Verification record for this consolidation
+
+This record will be updated with the exact commands and results run during branch consolidation. Historical test counts from earlier sessions are not presented as newly executed results.

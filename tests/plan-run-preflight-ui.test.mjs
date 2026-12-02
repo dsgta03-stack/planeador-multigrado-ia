@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {webcrypto} from 'node:crypto';
+import {CANONICAL_CLIENT_BRIDGE_UI} from '../lib/consolidation-r1/ui/canonical-client-bridge-ui.mjs';
+import {buildConsolidatedUi,CONSOLIDATED_UI_HTML} from '../lib/consolidation-r1/ui/assembled-ui.mjs';
+import {createUnifiedPreviewServerRoute} from '../lib/v0125/unified-preview-server-route.mjs';
+import {initializePlanRun} from '../supabase/functions/initialize-plan-run-v1/contract.mjs';
+import {createConsolidatedServer} from '../lib/consolidation-r1/server.mjs';
+const user='20000000-0000-4000-8000-000000000001',foreign='20000000-0000-4000-8000-000000000002';
+const jwt='Bearer SYNTHETIC_USER_TOKEN',key='sb_publishable_synthetic';
+function browser({enabled=true,storage=new Map(),transport=async()=>new Response('{}',{status:503}),storageFails=false}={}){
+ const controls=[],calls=[];
+ const context=vm.createContext({TextEncoder,Uint8Array,Headers,crypto:webcrypto,
+  sessionStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>{if(storageFails)throw Error('synthetic storage failure');storage.set(k,v);}},
+  state:{grades:[1,2,3,4,5,6],selected:{p5:{pda_id:'p5',grade:5},p6:{pda_id:'p6',grade:6}},students:{}},
+  document:{currentScript:{getAttribute:()=>enabled?'1':null},querySelector:()=>null,getElementById:id=>id==='rebuild'?{parentElement:{appendChild:x=>controls.push(x)}}:{value:'synthetic'},createElement:()=>({})},
+  window:{fetch:async(url,init)=>{calls.push({url,init});return transport(url,init);}}
+ });
+ vm.runInContext(CANONICAL_CLIENT_BRIDGE_UI.replace(/<script[^>]*>|<\/script>/g,''),context);
+ const send=(extra={})=>{context.requestBody={grados:[1,2,3,4,5,6],contexto:'Synthetic classroom context',...extra};return vm.runInContext(`window.fetch('/api/gemini-plan',{method:'POST',body:JSON.stringify(requestBody)})`,context);};
+ return {context,storage,controls,calls,send,newAttempt:()=>vm.runInContext('window.MultiplanPlanRunInitialization.newAttempt()',context),diagnostics:()=>JSON.parse(vm.runInContext('JSON.stringify(window.MultiplanPlanRunInitialization.diagnostics())',context))};
+}
+function service(){
+ const s={rows:new Map(),authValid:true,writeFails:false,loseAfterCommit:false,pipeline:0,inserts:0,dispatches:0,headers:[]};
+ const db={auth:{getUser:async token=>{assert.equal(token,jwt.slice(7));return s.authValid?{data:{user:{id:user}}}:{error:{status:401}};}},from:()=>{
+  const filters={};let inserted;
+  const q={select:()=>q,eq:(k,v)=>{filters[k]=v;return q;},limit:()=>q,maybeSingle:async()=>{const r=s.rows.get(filters.run_id);return {data:r&&r.user_id===filters.user_id?r:null};},insert:row=>{inserted=row;return q;},single:async()=>{s.inserts++;if(s.writeFails)return {error:{code:'23502'}};if(s.rows.has(inserted.run_id))return {error:{code:'23505'}};s.rows.set(inserted.run_id,inserted);if(s.loseAfterCommit){s.loseAfterCommit=false;throw Error('synthetic lost response');}return {data:inserted};}};return q;
+ }};
+ const handler=createUnifiedPreviewServerRoute({env:{MULTIPLAN_V0125_UNIFIED_PREVIEW_ENABLED:'1',MULTIPLAN_PLAN_RUN_PREFLIGHT_EXPERIMENTAL:'1',SUPABASE_PUBLISHABLE_KEY:key},readBody:async req=>req.raw,bearer:req=>req.headers.authorization,json:(res,status,body)=>Object.assign(res,{status,body}),
+  fetchImpl:async(url,init)=>{s.dispatches++;const r=await initializePlanRun({db,authorization:init.headers.authorization,body:JSON.parse(init.body)});return new Response(JSON.stringify(r.body),{status:r.http_status});},
+  runtimeFactory:()=>{s.pipeline++;return async()=>{};},curriculumLookupFactory:()=>async()=>{},routeFactory:()=>async()=>({http_status:503,body:{status:'UNAVAILABLE',code:'SYNTHETIC_STOP_NO_GENERATION',renderable:false,plan:null,canonical_plan_hash:null}})});
+ const transport=async(url,init)=>{const h=Object.fromEntries(new Headers(init.headers));h.authorization=jwt;s.headers.push(h);const res={};await handler({method:'POST',headers:h,raw:init.body},res);return new Response(JSON.stringify(res.body),{status:res.status});};
+ return {s,transport};
+}
+test('server UI flag selects opt-in markup; default assembly is unchanged',()=>{
+ assert.equal(buildConsolidatedUi(),CONSOLIDATED_UI_HTML);
+ assert.ok(!CONSOLIDATED_UI_HTML.includes('data-plan-run-preflight="1"'));
+ assert.ok(buildConsolidatedUi({planRunPreflightExperimental:true}).includes('data-plan-run-preflight="1"'));
+});
+test('real local GET UI receives only the opt-in marker, no upstream calls',async()=>{
+ const server=createConsolidatedServer({env:{MULTIPLAN_PLAN_RUN_PREFLIGHT_EXPERIMENTAL:'1'},fetchImpl:async()=>{assert.fail('upstream forbidden');}});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ try{const r=await fetch(`http://127.0.0.1:${server.address().port}/`);assert.equal(r.status,200);assert.ok((await r.text()).includes('data-plan-run-preflight="1"'));}
+ finally{await new Promise(resolve=>server.close(resolve));}
+});
+test('flag OFF: no UUID/header/storage/control and same request/response behavior',async()=>{
+ const response=new Response('{}',{status:409});const b=browser({enabled:false,storageFails:true,transport:async()=>response});assert.equal(await b.send(),response);assert.equal(b.controls.length,0);assert.equal(b.storage.size,0);assert.equal(new Headers(b.calls[0].init.headers).has('x-multiplan-initialization-id'),false);
+});
+test('full simulated NEW then retry: one owned row, stable browser UUID, no repeated pipeline',async()=>{
+ const x=service(),b=browser({transport:x.transport});await b.send();const id=x.s.headers[0]['x-multiplan-initialization-id'];assert.equal(x.s.rows.get(id).user_id,user);assert.equal(x.s.pipeline,1);
+ const retry=await b.send();assert.equal(retry.status,409);assert.equal(x.s.headers[1]['x-multiplan-initialization-id'],id);assert.equal(x.s.inserts,1);assert.equal(x.s.pipeline,1);
+ assert.equal(b.diagnostics().attempts[0].state,'INITIALIZED_PIPELINE_NOT_CONFIRMED');assert.equal(b.controls.length,1);
+ const persisted=[...b.storage.values()].join('');assert.equal(persisted.includes(jwt),false);assert.equal(persisted.includes('Synthetic classroom'),false);assert.equal(persisted.includes(user),false);
+});
+test('ambiguous persisted creation: reload keeps UUID and initialized row, zero provider starts',async()=>{
+ const x=service();x.s.loseAfterCommit=true;const b=browser({transport:x.transport});assert.equal((await b.send()).status,503);const id=b.diagnostics().active;
+ const afterReload=browser({transport:x.transport,storage:b.storage});assert.equal((await afterReload.send()).status,409);assert.equal(afterReload.diagnostics().active,id);assert.equal(x.s.rows.size,1);assert.equal(x.s.inserts,1);assert.equal(x.s.pipeline,0);
+ assert.equal(afterReload.diagnostics().attempts[0].state,'INITIALIZED_PIPELINE_NOT_CONFIRMED');
+});
+test('browser fetch failure conserves UUID; no automatic retry',async()=>{
+ const b=browser({transport:async()=>{throw Error('synthetic network failure');}});await assert.rejects(b.send());const id=b.diagnostics().active;await assert.rejects(b.send());assert.equal(b.calls.length,2);assert.equal(b.diagnostics().active,id);assert.equal(b.diagnostics().attempts[0].state,'UNCONFIRMED');
+});
+test('foreign attempt UUID is not an ownership credential',async()=>{
+ const x=service(),b=browser({transport:x.transport});await b.send();const id=b.diagnostics().active;x.s.rows.get(id).user_id=foreign;const r=await b.send();assert.equal(r.status,404);assert.equal(x.s.rows.get(id).user_id,foreign);assert.equal(x.s.pipeline,1);
+});
+test('invalid JWT: zero INSERT and zero pipeline starts; key remains available',async()=>{
+ const x=service();x.s.authValid=false;const b=browser({transport:x.transport});assert.equal((await b.send()).status,401);assert.equal(x.s.inserts,0);assert.equal(x.s.pipeline,0);assert.ok(b.diagnostics().active);
+});
+test('persistence failure: no pipeline, explicit retry retains UUID',async()=>{
+ const x=service();x.s.writeFails=true;const b=browser({transport:x.transport});assert.equal((await b.send()).status,503);const id=b.diagnostics().active;x.s.writeFails=false;await b.send();assert.equal(b.diagnostics().active,id);assert.equal(x.s.rows.size,1);assert.equal(x.s.pipeline,1);
+});
+test('new-attempt button changes UUID only on next send and preserves prior diagnostics',async()=>{
+ const b=browser();await b.send();const id=b.diagnostics().active;b.controls[0].onclick();assert.equal(b.calls.length,1);await b.send();assert.notEqual(b.diagnostics().active,id);assert.equal(b.diagnostics().attempts.length,2);
+});
+test('changed input creates a distinct attempt; blocked storage prevents any send',async()=>{
+ const b=browser();await b.send();const id=b.diagnostics().active;await b.send({contexto:'another synthetic problem'});assert.notEqual(b.diagnostics().active,id);
+ const blocked=browser({storageFails:true});await assert.rejects(blocked.send(),/BROWSER_STATE_UNAVAILABLE/);assert.equal(blocked.calls.length,0);
+});

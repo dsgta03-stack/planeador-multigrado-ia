@@ -18,9 +18,9 @@ const SCHEMA=JSON.parse(
 );
 
 const sameSet=(a,b)=>{
-  const aa=[...new Set(a)].sort((x,y)=>x-y);
-  const bb=[...new Set(b)].sort((x,y)=>x-y);
-  return aa.length===bb.length&&aa.every((x,i)=>x===bb[i]);
+  const aa=new Set(a);
+  const bb=new Set(b);
+  return aa.size===bb.size&&[...aa].every(value=>bb.has(value));
 };
 
 export function compositionSourceBinding(sources){

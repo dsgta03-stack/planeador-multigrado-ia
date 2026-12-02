@@ -1,0 +1,10 @@
+{
+  "description": "Structural evidence only; original full provider payloads are not available locally.",
+  "correlation_id": "09e8e1bd-a192-450c-babd-a8e03c7fda7d",
+  "composition_id": "722c1b0e-7f6f-4648-9792-ae3a321cca78",
+  "expected_grades": [1, 2, 3, 4, 5, 6],
+  "revisions": [
+    {"revision": 1, "task": "GENERATE", "request_id": "99ad93a8-00b5-4a74-ada5-856b4cc77abf", "durable_http_status": 200, "received_grades": [5, 6]},
+    {"revision": 2, "task": "REPAIR", "request_id": "1d08cee6-7302-4951-b76a-5f1ca6d45b70", "durable_http_status": 200, "received_grades": [5, 6]}
+  ]
+}

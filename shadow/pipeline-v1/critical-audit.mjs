@@ -1,6 +1,7 @@
 import {deepFreeze,hash} from '../project-blueprint-v1/contracts.mjs';
 import {workedApplicability,WORKED_APPLICABILITY_INSTRUCTION} from './worked-applicability.mjs';
 import {METHODOLOGY_OPERATION_SEMANTICS} from '../session-graph-v1/catalog.mjs';
+import {PLANNED_WORKED_EVIDENCE_INSTRUCTION} from '../session-graph-v1/authoring.mjs';
 
 export const SESSION_CRITICAL_AUDIT_VERSION='SESSION_CRITICAL_CLAIMS_AUDIT_V1';
 export const SESSION_CRITICAL_GATE_VERSION='SESSION_CRITICAL_GATE_V1';
@@ -28,6 +29,8 @@ export function buildCriticalClaimsInput({blueprint,graph,curriculum}){
 export const SESSION_CRITICAL_AUDIT_INSTRUCTION=`Audita únicamente afirmaciones semánticas críticas del SessionGraph y hazlo vínculo por vínculo. No repares ni reescribas. No infieras acciones ausentes, no uses título/rationale/status como evidencia y no permitas heredar una acción de otra actividad.
 
 WORKED. ${WORKED_APPLICABILITY_INSTRUCTION}
+${PLANNED_WORKED_EVIDENCE_INSTRUCTION}
+Para component_checks separa las cláusulas sustantivas del PDA que puedan incumplirse de forma independiente, sin inventar IDs curriculares ni atomizar ejemplos o alternativas. No marques satisfecho el PDA entero con una cita que sólo acredita una parte. Explica y marca FAIL por la cláusula omitida cuando corresponda: una razón ambiental no demuestra efectos sobre salud; acuerdos de ahorro o un prototipo no describen por sí solos práctica planificada en dos ámbitos. Estos contrastes sólo aplican si el PDA oficial contiene esas exigencias. Una actividad suficiente puede describir acciones futuras y evidencias previstas; no necesita productos ya elaborados.
 
 METODOLOGÍA. Evalúa cada vínculo activity_id→operation localmente usando claim.semantics como contrato. PASS exige evidencia literal de que la acción satisface semantics.required y NO se limita a semantics.not_enough. Una cita que sólo demuestra not_enough obliga a FAIL. En particular, COMPRENSION_Y_PRODUCCION requiere comprensión/procesamiento Y producción/construcción real en la misma actividad; sólo revisar, analizar o comprender es FAIL. DIFUSION requiere comunicar, presentar o explicar a una audiencia real en la misma actividad; montar piezas, trasladarlas, diseñar una ruta, ensayar o preparar una presentación es FAIL. CONSIDERACIONES requiere considerar resultados/comentarios/dificultades o efectos; AVANCES requiere comparar, registrar o explicar avances/cambios/pendientes con evidencia. No concedas PASS porque la etiqueta de la operación sea correcta.
 

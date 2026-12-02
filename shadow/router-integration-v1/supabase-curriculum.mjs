@@ -6,7 +6,7 @@ const safeIds=ids=>unique(ids).map(id=>String(id)).filter(Boolean).map(id=>{if(!
 const filterIn=ids=>`in.(${safeIds(ids).join(',')})`;
 function pageNumber(value){const n=Number.parseInt(String(value??''),10);return Number.isInteger(n)&&n>0?n:null}
 
-export function createSupabaseCurriculumLookup({url,publishableKey,authorization,fetchImpl=fetch}={}){
+export function createSupabaseCurriculumLookup({url,publishableKey,authorization,fetchImpl=fetch,corpusProvenance='SUPABASE public.pda + project_pda + projects_ltg + ltg_project_activities; active verified rows'}={}){
   if(typeof url!=='string'||!url.startsWith('https://'))throw Error('SUPABASE_URL_REQUIRED');
   if(typeof publishableKey!=='string'||!publishableKey)throw Error('SUPABASE_PUBLISHABLE_KEY_REQUIRED');
   if(typeof authorization!=='string'||!authorization.startsWith('Bearer '))throw Error('USER_AUTHORIZATION_REQUIRED');
@@ -29,7 +29,7 @@ export function createSupabaseCurriculumLookup({url,publishableKey,authorization
     const links=await get('project_pda',{select:'project_id,pda_id,verification_type,active',pda_id:filterIn(ids),active:'eq.true'});
     const verifiedLinks=links.filter(x=>String(x.verification_type||'').toLowerCase()==='verificado');
     const projectIds=safeIds(verifiedLinks.map(x=>x.project_id));
-    if(!projectIds.length)return {provenance:'SUPABASE public.pda + project_pda + projects_ltg + ltg_project_activities; active verified rows',pdas,ltg:[]};
+    if(!projectIds.length)return {provenance:corpusProvenance,pdas,ltg:[]};
     const projects=await get('projects_ltg',{select:'project_id,grade,book,scenario,name,start_page,end_page,related_contents,purpose,central_product,verification_status,active',project_id:filterIn(projectIds),active:'eq.true'});
     const activities=await get('ltg_project_activities',{select:'id,project_id,activity_order,page_start,page_end,activity_type,title,activity_summary,organization,materials,guiding_questions,evidence_or_record,product_contribution,semantic_tags,verification_status',project_id:filterIn(projectIds),order:'project_id.asc,activity_order.asc'});
     const linksByProject=new Map();
@@ -69,6 +69,6 @@ export function createSupabaseCurriculumLookup({url,publishableKey,authorization
       verified_pda_links:unique((linksByProject.get(row.project_id)||[]).filter(id=>ids.includes(id))),
       verified_activities:actsByProject.get(row.project_id)||[]
     })).filter(x=>x.book&&x.scenario&&x.name&&x.pages.start&&x.pages.end&&x.pages.end>=x.pages.start);
-    return {provenance:'SUPABASE public.pda + project_pda + projects_ltg + ltg_project_activities; active verified rows',pdas,ltg};
+    return {provenance:corpusProvenance,pdas,ltg};
   };
 }

@@ -1,0 +1,34 @@
+{
+  "manifest_version": "MULTIPLAN_STAGE7_R5_CANDIDATE_V2",
+  "candidate": "canonical-worker-r5",
+  "project_ref": "uttzuegoegquowakyfoh",
+  "schema": "multiplan_recovery_isolated",
+  "sql_final6_version": "stage7_isolated_schema_r4_final6",
+  "sql_final6_sha256": "de3b0043c0da8acca43afe79d2ca44058f06982b041e93ab5b5ecc09a2f71255",
+  "sql_security_v2_version": "R5_SECURITY_V2",
+  "sql_security_v2_sha256": "77b6c6ea44102d9b6f3516a3725128b48193eaac00df24946f490cac8e5fd18b",
+  "source_digest": "d476f3deeda3321340dc6840e639f040f8b54b13d4fe46a969a394e4fe0762db",
+  "files": {
+    "deno.json": "ad96607dc85ece9dedbce04676fa0cc7ac3904ba6672f2aed09ef0e2ea635f5b",
+    "deno.lock": "475839abde8d36e71051f3ece56a709ea5e67950672c5249d775345cf9fed220",
+    "index.ts": "97c19cbabde28a520a13b7c1b62a7431bbdf0845fc527482c413cd7de2531845",
+    "v18-adapter.mjs": "12a853ddf5f629fba0e6ec68f435736e48f85ba2529452589c0a051524275f07",
+    "v18-primitives.mjs": "8475d2e5315cb26f7353626a174de5114809ae33ff23f457f98b29ea567369f4",
+    "vendor/canonical-store.mjs": "65d77bc9df363a2185abb8b60a29402924747d27a95a4189d10d7729d343a36a",
+    "vendor/catalog.mjs": "10b53ede16dc3eb6178266f04fb4565e113f6daaadfdc2452f84e25f05d894c1",
+    "vendor/contracts.mjs": "51070f0133fb300e7dcfc79e67550bc8bd170c6e9b30bf3c7e08e556d447a467",
+    "vendor/ownership-boundary.mjs": "56155de2d09875b09709fdb771cf144f8302400dc2975db54ac17c9bad88687f",
+    "vendor/plan-run-contract.mjs": "7094843823c3c356c622e913bf5db53436388a621c365b650a29b4492ea2dbd0",
+    "vendor/recovery-ownership.mjs": "c521e64a396ac814333c8c38af6cbcdba55b332772eedc6aa9338dcc1af6660e",
+    "vendor/schemas/BlueprintGateV1.json": "a725a0e4e7223b044ec7bba5824cb26acb857edb3ff5cb8a9150788ff722104a",
+    "vendor/schemas/CurriculumSnapshotV1.json": "de8ece40b9fde3410aa52031505c5b0d14f0597a7338d2ef4b62da72b8606e9f",
+    "vendor/schemas/MethodologyDecisionV1.json": "4faf4ab5fade62097315b5153faefee459cc0a365e83c36522675e5941b70d39",
+    "vendor/schemas/ProjectBlueprintV1.json": "c90621b7f116245f2218a124bce3b138d4722ea1e6cc481f93687def10d69910",
+    "vendor/schemas/TeacherConstraintsV1.json": "ffeab0143f06cd49247041d640962de917b8f7261f51b25756403511860ab94c",
+    "vendor/worker-core.mjs": "d274eb73bd5f60ef598c29dd5b3eb80394ea1498d9e790cbeab7e8b50ef962ec"
+  },
+  "shared_dependencies": {
+    "supabase/functions/_shared/r5-coordinator-auth.mjs": "9b672c7c00575b6fbfe720e4ec0be8fbdf6ae68ef8b0cbe3ac912526dffa5f91",
+    "supabase/functions/_shared/r5-identity-assertion.mjs": "ed9c073b94febe9156dfb517cf50de35a63378a042dccf795509eaa0961c1e9b"
+  }
+}

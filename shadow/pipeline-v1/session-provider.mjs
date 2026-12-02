@@ -1,12 +1,15 @@
+import {createDurableReadRecovery} from '../project-blueprint-v1/durable-read-recovery.mjs';
 import {ltgSessionEligibility,assertCoreLtgEligibility,ltgEligibilityDiagnostics,LTG_SESSION_ELIGIBILITY_INSTRUCTION,ltgDecisionAuthority,assembleLtgDecisions,providerLtgRowSchema} from './ltg-session-eligibility.mjs';
 import {structuredLtgTarget,ltgRepairDiagnostics} from './ltg-repair-diagnostics.mjs';
 import {workedCriticalTarget,validateWorkedCriticalTarget,WORKED_COMPLETE_ACTION_POLICY,groupWorkedRepairTargets} from './worked-critical-repair.mjs';
 import {randomUUID} from 'node:crypto';
+import {reserveProviderOperation,durableOperationFetch} from './provider-operations.mjs';
 import {startRepairTrace,emitRepairTrace} from './session-repair-trace.mjs';
+import {createSessionTransportTrace} from './session-transport-trace.mjs';
 import {lockedLtgRepair,lockedLtgRepairSchema,preserveLockedLtgRepair,assertLockedLtgPreserved,LOCKED_LTG_REPAIR_INSTRUCTION} from './ltg-repair-authority.mjs';
 import {contributionRepairPreflight,validateContributionRepair,DIRECT_REPAIR_INSTRUCTION,directRepairDiagnostics,validateDirectRepair} from './session-contribution-repair.mjs';
 import {hash} from '../project-blueprint-v1/contracts.mjs';
-import {SESSION_GRAPH_AUTHORING_INSTRUCTION,SESSION_GRAPH_AUTHORING_PREFLIGHT,methodologyOperationPolicy,providerAuthoringShapeSchema,validateSessionGraphAuthoring,normalizeSessionGraphAuthoring} from '../session-graph-v1/authoring.mjs';
+import {SESSION_GRAPH_AUTHORING_INSTRUCTION,SESSION_GRAPH_AUTHORING_PREFLIGHT,methodologyOperationPolicy,providerAuthoringShapeSchema,validateSessionGraphAuthoring,normalizeSessionGraphAuthoring,PLANNED_WORKED_EVIDENCE_INSTRUCTION,PLANNED_SEQUENCE_INSTRUCTION} from '../session-graph-v1/authoring.mjs';
 import {SESSION_GRAPH_REVIEW_INSTRUCTION} from '../session-graph-v1/reviewer.mjs';
 import {criticalAuditResponseShape} from './critical-audit.mjs';
 import {workedSemanticMissing,teacherExecutabilityMissing,directArtifactErrors} from '../session-graph-v1/authoring.mjs';
@@ -50,6 +53,8 @@ const authoringGuardrails=ctx=>{
  const ltg_session_eligibility=ltgSessionEligibility(sessionSource(ctx));assertCoreLtgEligibility(sessionSource(ctx),ltg_session_eligibility);
  const selected=selectedPdaPolicy(ctx),pdas=(ctx.sources.curriculum.pdas||[]).filter(p=>selected.has(p.pda_id));
  return {
+  planned_worked_evidence_instruction:PLANNED_WORKED_EVIDENCE_INSTRUCTION,
+  planned_sequence_instruction:PLANNED_SEQUENCE_INSTRUCTION,
   ltg_session_eligibility,ltg_decision_authority:ltgDecisionAuthority(ltg_session_eligibility),ltg_session_eligibility_instruction:LTG_SESSION_ELIGIBILITY_INSTRUCTION,worked_complete_action_policy:WORKED_COMPLETE_ACTION_POLICY,
   preflight_checklist:SESSION_GRAPH_AUTHORING_PREFLIGHT,
   scalar_text_policy:{fields:[...SCALAR_TEXT_FIELDS],rule:'Cada campo indicado es una cadena JSON escalar. Nunca devuelvas un objeto ni un arreglo en esos campos. Si necesitas expresar varios componentes, intégralos dentro de una sola cadena usando oraciones o punto y coma. assessment_criteria es un arreglo, pero CADA elemento individual debe ser una cadena.'},
@@ -243,28 +248,44 @@ export function validateRepairTargets(proposal,source,targets){
 
 export function createSessionGraphDrivers({endpoint,token,identity='multiplan-blueprint-shadow-test-v1',model=SESSION_PROVIDER_MODEL,durableEvidence=true,pollIntervalMs=3000,maxPolls=90,fetchImpl=fetch,sleep=sleepDefault}={}){
  assertConfig({endpoint,token,identity,model});let logicalCalls=0;
+ fetchImpl=durableOperationFetch(fetchImpl);
  async function call(task,{system,prompt,input,response_schema,input_hash=null}){
   const logical_call=++logicalCalls;
   for(let attempt=1;attempt<=2;attempt++){
-   const request_id=durableEvidence?`sessiongraph-${task.toLowerCase()}-${randomUUID()}`:null;
+   const request_id=await reserveProviderOperation(durableEvidence?`sessiongraph-${task.toLowerCase()}-${randomUUID()}`:null,{task,prompt_version:SHADOW_PROMPT_VERSION,model,system,prompt,input,response_schema,input_hash},{GENERATE:'SESSION_AUTHORING',REPAIR:'SESSION_REPAIR',REVIEW:'SESSION_REVIEW'}[task],SESSION_PROVIDER_VERSION,{definitiveRetry:attempt>1});
    const body={task,prompt_version:SHADOW_PROMPT_VERSION,model,system,prompt,input,response_schema,input_hash,...(request_id?{request_id}:{})};
+   const trace=createSessionTransportTrace({task,request_id,attempt,logical_call,blueprint_id:prompt?.blueprint?.blueprint_id??input?.blueprint?.blueprint_id});
+   try{
+   trace.start();
    const response=await fetchImpl(endpoint,{method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${token}`,'x-shadow-identity':identity},body:JSON.stringify(body),signal:AbortSignal.timeout(210000)});
+   trace.response(response);trace.step('RESPONSE_JSON');
    let payload=await response.json();
+   trace.step('POSTPROCESS');
+   if(response.status!==202||!request_id)trace.final(payload);
    if(response.status===202&&request_id){
     if(payload?.request_id!==request_id)throw Error('SESSION_PROVIDER_DURABLE_REQUEST_ID_MISMATCH');
     let saved=null;
+    const recoverRead=createDurableReadRecovery({maxPolls,intervalMs:pollIntervalMs,timeoutMs:20000});
     for(let i=0;i<maxPolls;i++){
+     trace.step('WAIT');
      await sleep(pollIntervalMs);
+     trace.start(i);
+     let pollHttpStatus=null;
+     try{
      const poll=await fetchImpl(endpoint,{method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${token}`,'x-shadow-identity':identity},body:JSON.stringify({task:'EVIDENCE_READ',request_id,part:'result'}),signal:AbortSignal.timeout(20000)});
+     pollHttpStatus=poll.status;
+     trace.response(poll);trace.step('POSTPROCESS');
      if(poll.status===202)continue;
-     if(!poll.ok)throw providerError(await poll.json().catch(()=>({code:'SESSION_PROVIDER_POLL_FAILED'})),poll.status);
-     saved=await poll.json();break;
+     if(!poll.ok){trace.step('RESPONSE_JSON');const failure=await poll.json().catch(()=>({code:'SESSION_PROVIDER_POLL_FAILED'}));trace.step('POSTPROCESS');throw providerError(failure,poll.status);}
+     trace.step('RESPONSE_JSON');saved=await poll.json();trace.step('POSTPROCESS');break;
+     }catch(error){if((pollHttpStatus===null||(pollHttpStatus>=200&&pollHttpStatus<300))&&recoverRead(error,i)){trace.error(error);continue;}throw error;}
     }
     if(!saved)throw Error('SESSION_PROVIDER_DURABLE_RESULT_PENDING');
+    trace.final(saved,true);
     if(!(saved.http_status>=200&&saved.http_status<300)){
      const reason=temporaryProviderReason(saved.body,saved.http_status);
      if(attempt===1&&reason){
-      console.error('[SESSION_PROVIDER_RETRY]',{task,attempt:2,reason,provider_status:Number.isInteger(saved.body?.provider_status)?saved.body.provider_status:null});
+      try{console.error('[SESSION_PROVIDER_RETRY]',{task,attempt:2,reason,provider_status:Number.isInteger(saved.body?.provider_status)?saved.body.provider_status:null});}catch{} // Diagnostics must not cancel the authorized retry.
       await sleep(8200);
       continue;
      }
@@ -273,6 +294,7 @@ export function createSessionGraphDrivers({endpoint,token,identity='multiplan-bl
     payload=saved.body;
    }else if(!response.ok)throw providerError(payload,response.status);
    return {payload,request_id,logical_call};
+   }catch(error){trace.error(error);throw error;}
   }
  }
  const sessionAuthor=async ctx=>{const source=sessionSource(ctx),guardrails=authoringGuardrails(ctx);const {payload,request_id}=await call('GENERATE',{system:'Eres un diseñador experto de secuencias didácticas multigrado de la Nueva Escuela Mexicana. El ProjectBlueprint aprobado es inmutable. Tu autoridad termina en la microarquitectura de actividades. Respeta estrictamente scalar_text_policy: los campos de texto escalares nunca se convierten en objetos ni arreglos. Aplica dependency_policy de forma mecánica: cada input_ref es un input_artifact_id autorizado para esa sesión o un activity_key anterior de esa misma sesión; nunca enlaces activity_key entre sesiones. Aplica pda_status_policy de forma mecánica: TODA movilización empieza como DEVELOPING y sólo puede ascender a WORKED si la misma student_action satisface todos los required_local_signals del PDA; nunca heredes componentes desde otra actividad. Antes de devolver el JSON realiza una verificación completa de grado→PDA, estados WORKED/DEVELOPING, requisitos funcionales, DIRECT/COMPLEMENTARY, operaciones metodológicas, dependencias y presupuesto; no cambies el Blueprint para hacer que la propuesta pase.',prompt:{provider_version:SESSION_PROVIDER_VERSION,authoring_version:'SESSION_GRAPH_AUTHORING_V1',instruction:SESSION_GRAPH_AUTHORING_INSTRUCTION,...guardrails,approved_blueprint_hash:ctx.approval.approved_blueprint_hash,blueprint:ctx.blueprint,constraints:ctx.sources.constraints,curriculum:ctx.sources.curriculum,methodology:ctx.sources.methodology},input:sourcesOnly(ctx),response_schema:providerLtgRowSchema(providerAuthoringShapeSchema(source)),input_hash:hash({blueprint:ctx.blueprint,approval:ctx.approval,sources:ctx.sources})});const proposal=assembleLtgDecisions(outputFromPayload(payload),guardrails.ltg_session_eligibility);return {proposal,ltg_eligibility_diagnostics:ltgEligibilityDiagnostics(proposal,source,guardrails.ltg_session_eligibility),provider:{request_id,model,finish_reason:payload.finish_reason||null,usage:payload.usage||payload.usageMetadata||null}};};

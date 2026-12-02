@@ -1,0 +1,180 @@
+{
+  "manifest_version": "R5_CURRICULUM_LAB_CONTRACT_V1",
+  "purpose": "Compare metadata recovered from the explicitly authorized source with the existing producer projection before preparing a LAB schema migration.",
+  "source_project_ref": "dvcrwzxznuqongutnifn",
+  "lab_project_ref": "uttzuegoegquowakyfoh",
+  "remote_access_performed_by_this-preparation": false,
+  "schema_migration_status": "GO_EMPTY_STRUCTURE_ONLY_SUBJECT_TO_EXPLICIT_LAB_TARGET_PREFLIGHT",
+  "reference_structure_sql": "artifacts/multiplan-curriculum-schema-reference-20261201.sql",
+  "reference_structure_sql_sha256": "583b387403dd9b93344286893dd1123367fc68a799f17f2760bba76cc819b675",
+  "candidate_structure_sql": "artifacts/multiplan-curriculum-lab-empty-schema-20261201.sql",
+  "candidate_structure_sql_sha256": "b788858667a92c4fbe43fa246acf2a881be4aca810ca3ca1211fa35d09b3c713",
+  "candidate_is_installable_migration": true,
+  "candidate_scope": "Create four empty curriculum tables, their internal constraints/indexes, RLS policies and restricted authenticated SELECT grants in LAB only; no sequence or rows.",
+  "target_safety": "The target project_ref is documented in the artifact header, not cryptographically enforced by SQL. Any later application must use an explicit Supabase CLI project-ref/connection preflight for uttzuegoegquowakyfoh and human review.",
+  "candidate_dependency_review": {
+    "external_application_objects_required": [],
+    "internal_relations": [
+      "project_pda.pda_id -> pda.pda_id ON DELETE CASCADE",
+      "project_pda.project_id -> projects_ltg.project_id ON DELETE CASCADE",
+      "ltg_project_activities.project_id -> projects_ltg.project_id ON DELETE CASCADE"
+    ],
+    "built_in_postgresql_dependencies": ["text", "smallint", "boolean", "tsvector", "text[]", "now()", "lower()", "btree", "gin"],
+    "preexisting_supabase_roles_required": ["anon", "authenticated"],
+    "owner": "CREATE TABLE owner is the role executing the migration; use the authorized LAB migration identity, and do not grant ownership to the runtime.",
+    "assessment": "The candidate DDL has no external custom function, type, relation or trigger dependency."
+  },
+  "sequence_decision": {
+    "name": "public.ltg_project_activities_id_seq",
+    "needed_for_producer_reads": false,
+    "needed_for_import_with_explicit_id": false,
+    "candidate_id_column": "bigint NOT NULL with no default",
+    "needed_for_future_generated_ids": "YES, if inserts omit id; then exact sequence definition, ownership/default and grants must be recovered before enabling that write path.",
+    "candidate_action": "Omitted; no guessed sequence DDL or sequence grants."
+  },
+  "local_postgresql_validation": {
+    "status": "PASS",
+    "engine": "PostgreSQL 17.12",
+    "scope": "Disposable local cluster only; exact reference SQL was executed and rolled back, then a temporary assertion copy checked catalog counts and grants before rollback.",
+    "assertions": {
+      "tables": 4,
+      "constraints": 15,
+      "indexes_including_constraint_indexes": 14,
+      "select_policies": 4,
+      "rls_enabled_tables": 4,
+      "anon_select": false,
+      "authenticated_select_only": true,
+      "sequence_ddl": "INTENTIONALLY_OMITTED",
+      "objects_after_rollback": 0
+    },
+    "temporary_cluster_stopped_and_removed": true,
+    "candidate_migration": "PASS",
+    "explicit_id_insert_without_sequence": "PASS with synthetic local rows in a rolled-back transaction",
+    "postgres_client_in_current_process_path": false
+  },
+  "data_package_status": "SEPARATE_AND_NOT_PREPARED",
+  "producer_contract": {
+    "lookup_module": "shadow/router-integration-v1/supabase-curriculum.mjs:createSupabaseCurriculumLookup",
+    "source_builder": "shadow/router-integration-v1/source-adapter.mjs:buildPipelineSourcesFromProductionRequest",
+    "source_artifacts_builder": "shadow/integration-v1/legacy-request-adapter.mjs:buildPipelineSourceArtifacts",
+    "tables": {
+      "pda": {
+        "selected_columns": ["pda_id", "grade", "field", "content_official", "pda_official", "verification_status", "active"],
+        "filters": ["pda_id IN selected IDs", "active = true"],
+        "application_acceptance": ["grade in requested grades", "verification_status case-insensitive equals Verificado"],
+        "target_artifact": "CurriculumSnapshotV1.pdas"
+      },
+      "project_pda": {
+        "selected_columns": ["project_id", "pda_id", "verification_type", "active"],
+        "filters": ["pda_id IN selected IDs", "active = true"],
+        "application_acceptance": ["verification_type case-insensitive equals Verificado"],
+        "target_artifact": "CurriculumSnapshotV1.ltg[].verified_pda_links"
+      },
+      "projects_ltg": {
+        "selected_columns": ["project_id", "grade", "book", "scenario", "name", "start_page", "end_page", "related_contents", "purpose", "central_product", "verification_status", "active"],
+        "filters": ["project_id in IDs from accepted project_pda", "active = true"],
+        "application_acceptance": ["grade in requested grades", "verification_status case-insensitive equals Verificado", "nonempty book/scenario/name", "valid page range"],
+        "target_artifact": "CurriculumSnapshotV1.ltg[]"
+      },
+      "ltg_project_activities": {
+        "selected_columns": ["id", "project_id", "activity_order", "page_start", "page_end", "activity_type", "title", "activity_summary", "organization", "materials", "guiding_questions", "evidence_or_record", "product_contribution", "semantic_tags", "verification_status"],
+        "filters": ["project_id in accepted projects"],
+        "application_acceptance": ["verification_status case-insensitive equals verified"],
+        "target_artifact": "CurriculumSnapshotV1.ltg[].verified_activities"
+      }
+    },
+    "runtime_source_authority": "Supabase REST lookup under the authenticated request authorization and publishable key; producer only accepts server-resolved rows and checks selected PDA IDs and grade agreement.",
+    "provenance_label_currently_emitted": "SUPABASE public.pda + project_pda + projects_ltg + ltg_project_activities; active verified rows"
+  },
+  "reported_source_facts_from_read_only_production_catalog_queries": {
+    "source_project_ref": "dvcrwzxznuqongutnifn",
+    "table_owners": {
+      "pda": "postgres",
+      "project_pda": "postgres",
+      "projects_ltg": "postgres",
+      "ltg_project_activities": "postgres"
+    },
+    "rls_enabled": {
+      "pda": true,
+      "project_pda": true,
+      "projects_ltg": true,
+      "ltg_project_activities": true
+    },
+    "select_policy_count_per_table": {
+      "pda": 1,
+      "project_pda": 1,
+      "projects_ltg": 1,
+      "ltg_project_activities": 1
+    },
+    "custom_triggers": false,
+    "sequence": {
+      "name": "public.ltg_project_activities_id_seq",
+      "linked_table": "public.ltg_project_activities",
+      "column_and_generation_default": "NOT_PROVIDED"
+    },
+    "table_comments": "NONE",
+    "table_grants": "DIFFER_BY_TABLE; ltg_project_activities has broader anon/authenticated grants; exact ACL rows not supplied",
+    "evidence_origin": "User-reported results of read-only PostgreSQL catalog inspection; not re-queried in this preparation."
+  },
+  "reference_sql_comparison": {
+    "tables": ["public.pda", "public.project_pda", "public.projects_ltg", "public.ltg_project_activities"],
+    "producer_projection_columns_present": true,
+    "constraint_definitions_in_reference": 15,
+    "explicit_indexes": 9,
+    "constraint_backing_indexes": 5,
+    "total_indexes": 14,
+    "policies": 4,
+    "policy_scope": "One SELECT policy per table, TO authenticated; filters active/verified rows as specified in SQL.",
+    "rls": "ENABLE ROW LEVEL SECURITY on all four tables; FORCE is not asserted by this reference.",
+    "permissions": "REVOKE ALL from anon and authenticated, then GRANT SELECT to authenticated; no production grants copied.",
+    "table_comments": "NONE",
+    "sequence": "Not created; definition/default/ACL remain unresolved.",
+    "dependency_closure": "Not fully demonstrated by this reference."
+  },
+  "reported_source_facts_not_independently_requeried_here": {
+    "structure_reported_retrieved": [
+      "Columns, types, nullability and defaults for all four tables.",
+      "Exact definitions of 15 constraints, 14 indexes and 4 RLS policies."
+    ],
+    "reproducible_source_metadata_artifact_in_repository": false,
+    "relation_counts": {"pda": 1333, "projects_ltg": 427, "project_pda": 1418, "ltg_project_activities": 2364},
+    "reported_verified_counts": {"pda": 1333, "projects_ltg": 425, "project_pda": 1418, "ltg_project_activities": 2364},
+    "reported_constraints": 15,
+    "reported_indexes": 14,
+    "reported_rls_policies": 4,
+    "reported_rls_enabled_on_all_four": true,
+    "reported_custom_triggers": false
+  },
+  "required_source_metadata_not_yet_included_in_repository_or_user_receipt": [
+    "Reproducible raw source ACLs and expanded grants for schema, each table, columns, the linked sequence, and dependency routines: grantee, grantor, privilege, grant option. The reference SQL contains proposed restricted LAB table grants, not a reconstruction of source ACLs.",
+    "Role membership/inheritance facts needed to map source grants to LAB roles without copying production identities blindly.",
+    "Exact external dependency closure in both directions, including referenced types, functions/operators, sequences, views, and objects that depend on these relations.",
+    "Sequence owner, owning column, default expression, identity/serial behavior, type, start/increment/min/max/cache/cycle, ACL and sequence comment; only its name and linked table are confirmed, and the reference SQL deliberately omits it.",
+    "Comments on schema, columns, sequence and dependency routines; table comments are confirmed absent.",
+    "Default privileges for relevant creator roles and schemas, including raw default ACLs and expanded grants.",
+    "Exact role names and policy role targets in the source, plus an explicit LAB role mapping; production role names must not be assumed to exist or be suitable in LAB."
+  ],
+  "recovered_schema_values_needed_as_review_input": [
+    "The actual catalog output or exact DDL for the already-reported columns/defaults, 15 constraints, 14 indexes and 4 policies must be supplied as a reproducible schema-only artifact; this preparation does not claim those definitions are unknown, only that their exact values are not present in the repository files inspected."
+  ],
+  "proposed_lab_permission_mapping_not_yet_authorized": {
+    "curriculum_read_path": "GRANT SELECT only to authenticated, and only where the exact recovered SELECT policies preserve intended row visibility; no anon access.",
+    "application_writes": "No INSERT/UPDATE/DELETE or sequence privileges for the curriculum lookup runtime; it only reads these relations.",
+    "migration_or_data_loader": "Use a separately controlled installation/import identity only if required by the verified DDL; do not transfer production postgres ownership or broad grants to runtime roles.",
+    "status": "PROPOSAL_ONLY; exact policy expressions and ACL rows must be reviewed against LAB role availability before generating executable grants."
+  },
+  "data_provenance_requirements_before_any_future_data_package": [
+    "Identify the authoritative curriculum publication/edition and source files or official publisher/government references for each imported PDA and LTG project set.",
+    "Provide import or curation batch identifiers, source version/date, verification actor/process class, verification timestamp, and the rule that produced each verified status.",
+    "Distinguish verified rows from the reported 2 unverified projects; exclude them unless separately justified and explicitly approved.",
+    "Resolve whether project_pda verification and activity verification are supported by source evidence or only operational review status.",
+    "Create a separate row-data export with stable primary keys and FK-consistent order only after provenance review; record per-table row counts and canonical SHA-256 without putting data into the schema package.",
+    "Validate the data package against the final LAB schema and approved provenance policy before any copy authorization."
+  ],
+  "package_separation": {
+    "schema_package": "DDL and exact schema metadata only; no INSERT/COPY payloads or curricular text.",
+    "future_data_package": "Separate, access-controlled export with provenance evidence, stable identifiers, exact counts and content hashes; not created by this preparation."
+  },
+  "read_only_metadata_query": "docs/sql/r5-curriculum-metadata-missing-readonly.sql",
+  "previous_read_only_query": "docs/sql/r5-curriculum-source-readonly.sql"
+}

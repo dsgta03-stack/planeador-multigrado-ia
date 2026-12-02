@@ -1,0 +1,163 @@
+[
+  {
+    "version": "WORKED_CURRICULAR_PILOT_V1",
+    "status": "PENDING",
+    "inventory_hash": "69119e117c59ce8f93193fcf1d5c04d5b6c6bcaca90ad774fff16255a7e2ba90",
+    "official_text_hash": "021f805acde5c23889086bfd332a44160c2e277117cae0c4dcf234d2a7830937",
+    "source_check": {
+      "status": "PENDING",
+      "reference": null
+    },
+    "reviewer": {
+      "name_or_local_identifier": null,
+      "role": null,
+      "date": null
+    },
+    "decisions": [
+      {
+        "component_id": "fragment_1",
+        "decision": "PENDING",
+        "allowed_decisions": [
+          "KEEP",
+          "REVISE",
+          "REMOVE"
+        ],
+        "official_reference": null,
+        "justification": null,
+        "false_requirement_check": null,
+        "evidence_stage_check": null
+      },
+      {
+        "component_id": "fragment_2",
+        "decision": "PENDING",
+        "allowed_decisions": [
+          "KEEP",
+          "REVISE",
+          "REMOVE"
+        ],
+        "official_reference": null,
+        "justification": null,
+        "false_requirement_check": null,
+        "evidence_stage_check": null
+      },
+      {
+        "component_id": "fragment_3",
+        "decision": "PENDING",
+        "allowed_decisions": [
+          "KEEP",
+          "REVISE",
+          "REMOVE"
+        ],
+        "official_reference": null,
+        "justification": null,
+        "false_requirement_check": null,
+        "evidence_stage_check": null
+      },
+      {
+        "component_id": "fragment_4",
+        "decision": "PENDING",
+        "allowed_decisions": [
+          "KEEP",
+          "REVISE",
+          "REMOVE"
+        ],
+        "official_reference": null,
+        "justification": null,
+        "false_requirement_check": null,
+        "evidence_stage_check": null
+      }
+    ],
+    "relations": {
+      "mandatory_alternative_conditional": "PENDING",
+      "scope_of_conjunctions": "PENDING"
+    },
+    "decision_effect": "DOCUMENTATION_ONLY_NO_AUTOMATIC_AUTHORITY"
+  },
+  {
+    "version": "WORKED_CURRICULAR_PILOT_V1",
+    "status": "PENDING",
+    "inventory_hash": "3abf3d4e9f0d62918f8fd51e9b75e61b860c4c715fd125011dfec5d3fe11b289",
+    "official_text_hash": "a1f2fa0938c23047ce9c4bbbf92d5e19a208b0e878b8972ebd36d299ffc470c3",
+    "source_check": {
+      "status": "PENDING",
+      "reference": null
+    },
+    "reviewer": {
+      "name_or_local_identifier": null,
+      "role": null,
+      "date": null
+    },
+    "decisions": [
+      {
+        "component_id": "fragment_1",
+        "decision": "PENDING",
+        "allowed_decisions": [
+          "KEEP",
+          "REVISE",
+          "REMOVE"
+        ],
+        "official_reference": null,
+        "justification": null,
+        "false_requirement_check": null,
+        "evidence_stage_check": null
+      },
+      {
+        "component_id": "fragment_2",
+        "decision": "PENDING",
+        "allowed_decisions": [
+          "KEEP",
+          "REVISE",
+          "REMOVE"
+        ],
+        "official_reference": null,
+        "justification": null,
+        "false_requirement_check": null,
+        "evidence_stage_check": null
+      },
+      {
+        "component_id": "fragment_3",
+        "decision": "PENDING",
+        "allowed_decisions": [
+          "KEEP",
+          "REVISE",
+          "REMOVE"
+        ],
+        "official_reference": null,
+        "justification": null,
+        "false_requirement_check": null,
+        "evidence_stage_check": null
+      },
+      {
+        "component_id": "fragment_4",
+        "decision": "PENDING",
+        "allowed_decisions": [
+          "KEEP",
+          "REVISE",
+          "REMOVE"
+        ],
+        "official_reference": null,
+        "justification": null,
+        "false_requirement_check": null,
+        "evidence_stage_check": null
+      },
+      {
+        "component_id": "fragment_5",
+        "decision": "PENDING",
+        "allowed_decisions": [
+          "KEEP",
+          "REVISE",
+          "REMOVE"
+        ],
+        "official_reference": null,
+        "justification": null,
+        "false_requirement_check": null,
+        "evidence_stage_check": null
+      }
+    ],
+    "relations": {
+      "mandatory_alternative_conditional": "PENDING",
+      "scope_of_conjunctions": "PENDING"
+    },
+    "decision_effect": "DOCUMENTATION_ONLY_NO_AUTOMATIC_AUTHORITY"
+  }
+]

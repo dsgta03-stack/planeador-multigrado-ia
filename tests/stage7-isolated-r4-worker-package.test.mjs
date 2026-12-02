@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync,statSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+const root=process.env.MULTIPLAN_STAGE7_WORKER_PACKAGE??'artifacts/recovery-stage7-isolated-r4-canonical-worker-final2';
+const manifest=JSON.parse(readFileSync(`${root}/manifest.json`,'utf8'));
+const candidateDir=process.env.MULTIPLAN_STAGE7_CANDIDATE??(root.endsWith('final3')?'artifacts/stage7-isolated-schema-candidate-20261124-r4-final6':'artifacts/stage7-isolated-schema-candidate-20261124-r4-final5');
+const candidate=JSON.parse(readFileSync(`${candidateDir}/manifest.json`,'utf8'));
+const sha=x=>createHash('sha256').update(x).digest('hex');
+test('isolated r4 worker package hashes match and remain a separate profile',()=>{
+ assert.equal(manifest.profile,'isolated-r4');
+ assert.equal(manifest.schema,'multiplan_recovery_isolated');
+ assert.equal(manifest.executor_role,'multiplan_recovery_isolated_executor');
+ assert.equal(manifest.worker_login,'multiplan_stage7_isolated_login');
+ assert.equal(manifest.schema_source_digest,candidate.source_digest);
+ assert.equal(manifest.schema_sql_sha256,candidate.sql_sha256);
+ for(const [rel,digest]of Object.entries(manifest.files))assert.equal(sha(readFileSync(rel)),digest,rel);
+ assert.equal(manifest.original_source_sha256,'27ea64740e420b65ce30bfa740157de3a87f2bf1a2189913f9a8b43e83198ef9');
+ assert.match(manifest.tls,/certificate validation enabled/);
+});
+test('isolated worker routes SQL only to the new schema and has no generation action',()=>{
+ const files=['v18-primitives.mjs','v18-adapter.mjs','index.ts','vendor/worker-core.mjs','vendor/canonical-store.mjs'].map(x=>readFileSync(`${root}/${x}`,'utf8')).join('\n');
+ assert.match(files,/multiplan_recovery_isolated/);
+ assert.doesNotMatch(files,/SET LOCAL ROLE multiplan_recovery_executor|SET LOCAL ROLE multiplan_recovery_owner/);
+ assert.doesNotMatch(files,/multiplan_recovery\.(?:put_canonical_context|read_canonical_context|read_bundle)/);
+ assert.match(files,/MULTIPLAN_STAGE7_CANONICAL_ENABLED/);
+ assert.match(files,/asIsolatedWorker/);
+ assert.match(files,/installation\s*!==/);
+ assert.match(files,/rejectUnauthorized\s*:\s*true/);
+ const walk=(dir,base='')=>readdirSync(dir).flatMap(name=>{const full=`${dir}/${name}`,rel=base?`${base}/${name}`:name;return statSync(full).isDirectory()?walk(full,rel):[rel.replaceAll('\\','/')];});
+ const actual=walk(root).filter(x=>x!=='manifest.json').sort(),manifestFiles=Object.keys(manifest.files).map(x=>x.slice(root.length+1).replaceAll('\\','/')).sort();
+ assert.deepEqual(actual,manifestFiles);
+});
