@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+const root='artifacts/recovery-stage7-canonical-worker-final';
+const m=JSON.parse(readFileSync(root+'/manifest.json'));
+const base='supabase/functions/'+m.function_name+'/';
+const read=p=>readFileSync(root+'/'+p,'utf8');
+test('final package hashes and independent function identity preserve original bytes',()=>{assert.equal(m.function_name,'multiplan-stage7-canonical-worker-lab');assert.equal(m.project_ref,'uttzuegoegquowakyfoh');for(const [p,h]of Object.entries(m.files)){assert.ok(!p.includes('..'));assert.equal(createHash('sha256').update(readFileSync(root+'/'+p)).digest('hex'),h);if(p.startsWith(base))assert.deepEqual(readFileSync(root+'/'+p),readFileSync('artifacts/recovery-stage7-v18-canonical-worker/'+p.slice(base.length)));}});
+test('JWT stays enabled, disabled flag precedes credentials, and no generation dispatch is added',()=>{assert.match(read('supabase/config.toml'),/verify_jwt = true/);assert.ok(!read('supabase/config.toml').includes('[functions.multiplan-stage7-worker-lab]'));const entry=read(base+'index.ts');assert.ok(entry.indexOf("CANONICAL_ENABLED')!=='1'")<entry.indexOf('const env='));const core=read(base+'vendor/worker-core.mjs');assert.match(core,/new Set\(\['put_canonical_context','read_canonical_context','read_bundle'\]\)/);for(const k of ['recovery_authorized','generation_authorized','publication_authorized'])assert.ok(core.includes(k+':false'));});
+test('real driver strict TLS and local transaction security remain packaged',()=>{const s=read(base+'v18-primitives.mjs');assert.match(s,/ssl: \{rejectUnauthorized:true\}/);assert.ok(!s.includes('rejectUnauthorized:false'));assert.match(s,/client.begin/);assert.match(s,/SET LOCAL ROLE multiplan_recovery_executor/);assert.match(s,/set_config\('request.jwt.claim.sub'/);assert.match(s,/auth\/v1\/user/);assert.match(read(base+'index.ts'),/npm:postgres@3\.4\.3/);});
+test('archive allowlist excludes env, private keys, logs, fixtures and credentials',()=>{for(const p of Object.keys(m.files)){assert.ok(!/(?:^|\/)\.env|\.pem$|\.log$|fixture|credentials/i.test(p));assert.match(p,/\.(?:ts|mjs|json|lock|toml)$/);assert.ok(!/-----BEGIN .*PRIVATE KEY-----|sb_secret_[a-zA-Z0-9]+|service_role\s*[:=]\s*['"]eyJ/.test(read(p)));}});

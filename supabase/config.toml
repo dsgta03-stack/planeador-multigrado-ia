@@ -1,0 +1,12 @@
+# Local preparation only. No deployment or remote configuration has been run.
+[functions.initialize-plan-run-v1]
+verify_jwt = true
+
+[functions.multiplan-stage7-worker-isolated-r4-lab]
+verify_jwt = true
+
+[functions.multiplan-stage7-worker-canonical-r5-lab]
+verify_jwt = true
+
+[functions.multiplan-stage7-checkpoint-harness-r5-lab]
+verify_jwt = true

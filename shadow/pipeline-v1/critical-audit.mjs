@@ -1,5 +1,7 @@
 import {deepFreeze,hash} from '../project-blueprint-v1/contracts.mjs';
+import {workedApplicability,WORKED_APPLICABILITY_INSTRUCTION} from './worked-applicability.mjs';
 import {METHODOLOGY_OPERATION_SEMANTICS} from '../session-graph-v1/catalog.mjs';
+import {PLANNED_WORKED_EVIDENCE_INSTRUCTION} from '../session-graph-v1/authoring.mjs';
 
 export const SESSION_CRITICAL_AUDIT_VERSION='SESSION_CRITICAL_CLAIMS_AUDIT_V1';
 export const SESSION_CRITICAL_GATE_VERSION='SESSION_CRITICAL_GATE_V1';
@@ -13,7 +15,7 @@ export function buildCriticalClaimsInput({blueprint,graph,curriculum}){
  for(const {session,activity} of activityRows(graph)){
   for(const g of activity.grade_participation||[])for(const m of g.pda_mobilization||[])if(m.status==='WORKED'){
    const p=pdaById.get(m.pda_id);
-   worked.push({activity_id:activity.activity_id,session_number:session.session_number,grade:g.grade,pda_id:m.pda_id,official_pda:p?.pda_official||'',student_action:g.student_action,evidence:g.evidence,activity_evidence:activity.evidence,assessment_criteria:[...activity.assessment_criteria]});
+   worked.push({activity_id:activity.activity_id,session_number:session.session_number,grade:g.grade,pda_id:m.pda_id,official_pda:p?.pda_official||'',applicability:workedApplicability(p?.pda_official),student_action:g.student_action,evidence:g.evidence,activity_evidence:activity.evidence,assessment_criteria:[...activity.assessment_criteria]});
   }
   for(const operation of activity.methodology_operations||[])methodology_links.push({operation,semantics:METHODOLOGY_OPERATION_SEMANTICS[operation]||null,activity_id:activity.activity_id,session_number:session.session_number,title:activity.title,common_student_action:activity.common_student_action,grade_actions:(activity.grade_participation||[]).map(g=>({grade:g.grade,student_action:g.student_action})),output:activity.output,evidence:activity.evidence});
   for(const requirement_id of activity.functional_requirement_ids||[]){
@@ -26,7 +28,9 @@ export function buildCriticalClaimsInput({blueprint,graph,curriculum}){
 
 export const SESSION_CRITICAL_AUDIT_INSTRUCTION=`Audita únicamente afirmaciones semánticas críticas del SessionGraph y hazlo vínculo por vínculo. No repares ni reescribas. No infieras acciones ausentes, no uses título/rationale/status como evidencia y no permitas heredar una acción de otra actividad.
 
-WORKED. Trata el PDA oficial como conjunción de todos sus componentes sustantivos. Una fila WORKED es PASS sólo si student_action DE ESA MISMA ACTIVIDAD ejecuta todos. Repetir o conjugar verbos del PDA no basta. Para explicar+proponer debe existir una acción explícita de explicar una situación y otra de proponer un acuerdo concreto; frases como “con intención de proponer”, “acuerdos acordados” o “acuerdos prioritarios” sin propuesta ejecutada son FAIL. Para indagar+compartir importancia debe existir en la misma actividad: fuente/observación/consulta concreta, procesamiento o contraste de información, registro trazable y una acción explícita de compartir/explicar/comunicar la importancia. Decir sólo “indaga”, “consulta fuentes”, “organiza información” o “comparte su importancia” sin esas operaciones observables es FAIL. Copia fragmentos literales de student_action para cada componente satisfecho.
+WORKED. ${WORKED_APPLICABILITY_INSTRUCTION}
+${PLANNED_WORKED_EVIDENCE_INSTRUCTION}
+Para component_checks separa las cláusulas sustantivas del PDA que puedan incumplirse de forma independiente, sin inventar IDs curriculares ni atomizar ejemplos o alternativas. No marques satisfecho el PDA entero con una cita que sólo acredita una parte. Explica y marca FAIL por la cláusula omitida cuando corresponda: una razón ambiental no demuestra efectos sobre salud; acuerdos de ahorro o un prototipo no describen por sí solos práctica planificada en dos ámbitos. Estos contrastes sólo aplican si el PDA oficial contiene esas exigencias. Una actividad suficiente puede describir acciones futuras y evidencias previstas; no necesita productos ya elaborados.
 
 METODOLOGÍA. Evalúa cada vínculo activity_id→operation localmente usando claim.semantics como contrato. PASS exige evidencia literal de que la acción satisface semantics.required y NO se limita a semantics.not_enough. Una cita que sólo demuestra not_enough obliga a FAIL. En particular, COMPRENSION_Y_PRODUCCION requiere comprensión/procesamiento Y producción/construcción real en la misma actividad; sólo revisar, analizar o comprender es FAIL. DIFUSION requiere comunicar, presentar o explicar a una audiencia real en la misma actividad; montar piezas, trasladarlas, diseñar una ruta, ensayar o preparar una presentación es FAIL. CONSIDERACIONES requiere considerar resultados/comentarios/dificultades o efectos; AVANCES requiere comparar, registrar o explicar avances/cambios/pendientes con evidencia. No concedas PASS porque la etiqueta de la operación sea correcta.
 
@@ -94,7 +98,9 @@ export function criticalClaimsGate(input,audit=null){
  for(const group of groups){
   if(!exactRows(group.expected,group.actual,group.key)){add(group.type,'coverage','NOT_EVALUABLE','Missing, duplicated or foreign audit rows','Exactly one audit row per critical claim');continue;}
   const expectedByKey=new Map(group.expected.map(row=>[group.key(row),row]));
-  for(const row of group.actual){const key=group.key(row),claim=expectedByKey.get(key);const valid=group.valid(row,claim);const status=!valid?'NOT_EVALUABLE':row.status;const reason=valid?(row.reason||'Critical claim evaluated'):'Audit row is malformed or its claimed literal evidence is not present in the local claim';add(group.type,key,status,reason,'Critical semantic claim must be locally true and any PASS quote must be literal evidence from this exact claim');}
+  for(const row of group.actual){const key=group.key(row),claim=expectedByKey.get(key);const valid=group.valid(row,claim);const status=!valid?'NOT_EVALUABLE':row.status;const reason=valid?(row.reason||'Critical claim evaluated'):'Audit row is malformed or its claimed literal evidence is not present in the local claim';add(group.type,key,status,reason,'Critical semantic claim must be locally true and any PASS quote must be literal evidence from this exact claim');
+   if(group.type==='WORKED'&&valid&&status==='FAIL')Object.assign(findings[findings.length-1],{session:claim.session_number,grade:claim.grade,pda_id:claim.pda_id,component_checks:row.component_checks.map(c=>({component:c.component,satisfied:c.satisfied}))});
+  }
  }
  const failed=findings.some(x=>x.status==='FAIL'),incomplete=findings.some(x=>x.status==='NOT_EVALUABLE');
  return deepFreeze({gate_version:SESSION_CRITICAL_GATE_VERSION,status:failed?'FAIL':incomplete?'NOT_EVALUABLE':'PASS',critical_count:findings.filter(x=>x.status==='FAIL').length,input_hash:request.input_hash,evaluated_graph_hash:hash(input.graph),findings});

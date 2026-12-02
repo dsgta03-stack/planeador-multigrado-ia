@@ -1,0 +1,44 @@
+// Offline assembly from the authorized exact CLI download. No remote action.
+import {readFileSync,writeFileSync,mkdirSync,readdirSync,copyFileSync,existsSync} from 'node:fs';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+const sha=x=>createHash('sha256').update(x).digest('hex');
+const temp=readFileSync('artifacts/stage7-v18-download-location.txt','utf8').replace(/^\uFEFF/,'').trim();
+const originalPath=join(temp,'supabase/functions/multiplan-stage7-worker-lab/index.ts');
+const original=readFileSync(originalPath,'utf8'),expected='27ea64740e420b65ce30bfa740157de3a87f2bf1a2189913f9a8b43e83198ef9';
+if(sha(original)!==expected)throw Error('V18_SOURCE_DIGEST_CHANGED_REVIEW_REQUIRED');
+const isolatedR4=process.argv.includes('--isolated-r4');
+const candidateManifestPath='artifacts/stage7-isolated-schema-candidate-20261124-r4-final6/manifest.json';
+const candidateManifest=isolatedR4?JSON.parse(readFileSync(candidateManifestPath,'utf8')):null;
+if(isolatedR4&&sha(readFileSync('artifacts/stage7-isolated-schema-candidate-20261124-r4-final6/migration.sql'))!==candidateManifest.sql_sha256)throw Error('R4_MIGRATION_DIGEST_MISMATCH');
+const profile=isolatedR4?{name:'isolated-r4',schema:candidateManifest.schema,owner:candidateManifest.owner_role,executor:candidateManifest.executor_role,login:'multiplan_stage7_isolated_login',sourceDigest:candidateManifest.source_digest}:{name:'legacy',schema:'multiplan_recovery',owner:'multiplan_recovery_owner',executor:'multiplan_recovery_executor',login:'multiplan_stage7_lab_login',sourceDigest:null};
+const directory=process.env.MULTIPLAN_STAGE7_WORKER_OUT??(isolatedR4?'artifacts/recovery-stage7-isolated-r4-canonical-worker':'artifacts/recovery-stage7-v18-canonical-worker'),vendor=directory+'/vendor';
+if(existsSync(directory))throw Error('OUTPUT_ALREADY_EXISTS');
+mkdirSync(vendor,{recursive:true});
+const extract=(start,end)=>original.slice(original.indexOf(start),original.indexOf(end));
+const primitives=[extract('function dbUrl()','// Diagnostics'),extract('async function verifyTeacher','async function digest'),extract('async function asWorker','function makeSnapshot')].join('\n');
+let adapted=primitives.replaceAll('Deno.env.get','env.get').replace('await fetch(', 'await fetchImpl(').replace("ssl: 'require'","ssl: {rejectUnauthorized:true}");
+if(isolatedR4)adapted=adapted.replaceAll('multiplan_recovery_executor',profile.executor).replaceAll('multiplan_recovery_owner',profile.owner).replaceAll("'multiplan_recovery'::regnamespace",`'${profile.schema}'::regnamespace`);
+if(isolatedR4){const from='!state[0]?.installation?.startsWith(`MULTIPLAN_STAGE7_ISOLATED:${REF}:`)';const to=`state[0]?.installation !== \`MULTIPLAN_STAGE7_ISOLATED:\${REF}:${profile.sourceDigest}\``;const n=adapted.split(from).length-1;if(n!==1)throw Error('R4_INSTALLATION_MARKER_CHECK_SHAPE_CHANGED');adapted=adapted.replace(from,to);}
+const header=`const REF='uttzuegoegquowakyfoh',EXPECTED_API=\`https://\${REF}.supabase.co\`,DB_ENV='MULTIPLAN_STAGE7_LAB_DB_URL',DB_LOGIN='${profile.login}';\nconst uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;const isUuid=v=>typeof v==='string'&&uuid.test(v);\n`;
+writeFileSync(directory+'/v18-primitives.mjs',`// Generated from exact downloaded v18; env/fetch injection and explicit TLS certificate validation.\n// Isolated namespace profile: ${profile.name}.\nexport function createV18Primitives({env,fetchImpl,postgres}){\n${header}${adapted}\nreturn {dbUrl,verifyTeacher,${isolatedR4?'asIsolatedWorker:asWorker':'asWorker'}};\n}\n`);
+const copies=[['scripts/stage7-authenticated-canonical-worker.mjs','vendor/worker-core.mjs',s=>s.replace("'./stage7-validation-contract.mjs'","'./ownership-boundary.mjs'").replace("'../shadow/project-blueprint-v1/contracts.mjs'","'./contracts.mjs'").replace("'../shadow/pipeline-v1/lab-postgres-canonical-context.mjs'","'./canonical-store.mjs'")],['scripts/stage7-validation-contract.mjs','vendor/ownership-boundary.mjs',s=>s.replace("'../lib/v0125/recovery-ownership.mjs'","'./recovery-ownership.mjs'")],['lib/v0125/recovery-ownership.mjs','vendor/recovery-ownership.mjs',s=>s.replace("'../../supabase/functions/initialize-plan-run-v1/contract.mjs'","'./plan-run-contract.mjs'")],['supabase/functions/initialize-plan-run-v1/contract.mjs','vendor/plan-run-contract.mjs',s=>s],['shadow/pipeline-v1/lab-postgres-canonical-context.mjs','vendor/canonical-store.mjs',s=>s.replace("'../project-blueprint-v1/contracts.mjs'","'./contracts.mjs'")],['shadow/project-blueprint-v1/catalog.mjs','vendor/catalog.mjs',s=>s],['scripts/stage7-v18-canonical-adapter.mjs','v18-adapter.mjs',s=>s.replace("'./stage7-authenticated-canonical-worker.mjs'","'./vendor/worker-core.mjs'").replace("'../shadow/project-blueprint-v1/contracts.mjs'","'./vendor/contracts.mjs'")]];
+for(const [source,dest,transform]of copies){
+ let content=transform(readFileSync(source,'utf8'));
+ if(isolatedR4){content=content.replaceAll('multiplan_recovery_executor',profile.executor).replaceAll('multiplan_recovery_owner',profile.owner).replaceAll('multiplan_recovery.',profile.schema+'.').replaceAll("'multiplan_recovery'::regnamespace",`'${profile.schema}'::regnamespace`).replaceAll("multiplan_stage7_lab_login",profile.login);
+  if(dest==='vendor/worker-core.mjs')content=content.replace('v18.asWorker(identity.owner','v18.asIsolatedWorker(identity.owner').replace('createIsolatedOwnershipBoundary({target,publishableKey,fetchImpl})',`createIsolatedOwnershipBoundary({target,publishableKey,fetchImpl,executorRole:'${profile.executor}'})`);
+  if(dest==='v18-adapter.mjs')content=content.replace('v18.asWorker(identity.owner','v18.asIsolatedWorker(identity.owner');
+ }
+ writeFileSync(directory+'/'+dest,content);
+}
+const schemaDir='shadow/project-blueprint-v1/schemas',names=readdirSync(schemaDir).filter(x=>x.endsWith('.json')).sort();
+mkdirSync(vendor+'/schemas',{recursive:true});let imports='';names.forEach((name,i)=>{copyFileSync(schemaDir+'/'+name,vendor+'/schemas/'+name);imports+=`import s${i} from './schemas/${name}' with {type:'json'};\n`;});
+let contracts=readFileSync('shadow/project-blueprint-v1/contracts.mjs','utf8').replace("import {readFileSync} from 'node:fs';",imports+`const schemas={${names.map((n,i)=>JSON.stringify(n.slice(0,-5))+':s'+i).join(',')}};`);
+const old="export const schemaFor=name=>JSON.parse(readFileSync(new URL(`./schemas/${name}.json`,import.meta.url),'utf8'));";
+if(!contracts.includes(old))throw Error('SCHEMA_ASSET_LOADER_REVIEW_REQUIRED');
+writeFileSync(vendor+'/contracts.mjs',contracts.replace(old,'export const schemaFor=name=>structuredClone(schemas[name]);'));
+writeFileSync(directory+'/index.ts',`import postgres from 'npm:postgres@3.4.3';\nimport {createV18Primitives} from './v18-primitives.mjs';\nimport {createV18CanonicalHandler,configuredOriginalSources} from './v18-adapter.mjs';\nDeno.serve(async(req)=>{\n if(Deno.env.get('MULTIPLAN_STAGE7_CANONICAL_ENABLED')!=='1')return Response.json({code:'LAB_CANONICAL_WORKER_DISABLED'},{status:404});\n try {const env={get:(key:string)=>Deno.env.get(key)};const fetchImpl=fetch;const v18=createV18Primitives({env,fetchImpl,postgres});\n const handler=createV18CanonicalHandler({v18,env,fetchImpl,enabled:true,versions:JSON.parse(env.get('MULTIPLAN_STAGE7_CANONICAL_VERSIONS_JSON')??'null'),codeVersion:env.get('MULTIPLAN_STAGE7_CANONICAL_CODE_VERSION'),loadOriginalSources:async identity=>configuredOriginalSources(env,identity)});return await handler(req);\n }catch{return Response.json({code:'LAB_CONFIGURATION_REQUIRED'},{status:503});}\n});\n`);
+writeFileSync(directory+'/deno.json',JSON.stringify({compilerOptions:{strict:false,checkJs:false,types:['npm:@types/node@22.5.4']}},null,2));
+const files={};const walk=p=>{for(const e of readdirSync(p,{withFileTypes:true})){if(e.name==='manifest.json')continue;let path=join(p,e.name);if(e.isDirectory())walk(path);else files[path.replaceAll('\\','/')]=sha(readFileSync(path));}};walk(directory);
+writeFileSync(directory+'/manifest.json',JSON.stringify({project_ref:'uttzuegoegquowakyfoh',profile:profile.name,schema:profile.schema,owner_role:profile.owner,executor_role:profile.executor,worker_login:profile.login,schema_source_digest:profile.sourceDigest,schema_sql_sha256:candidateManifest?.sql_sha256??null,version_reported:18,original_source_sha256:expected,original_path:originalPath,driver:'npm:postgres@3.4.3',tls:'certificate validation enabled; ssl rejectUnauthorized true',injection_only_source_sha256:sha(adapted),schema_loader:'Static imports of exact certified schemas; validator body unchanged',source_modules:Object.fromEntries(copies.map(([p])=>[p,sha(readFileSync(p))])),files},null,2));
+console.log(JSON.stringify({directory,profile:profile.name,schema:profile.schema,executor_role:profile.executor,login:profile.login,original_sha256:expected,files:Object.keys(files).length}));

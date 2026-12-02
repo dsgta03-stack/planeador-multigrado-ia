@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "strict": false,
+    "checkJs": false,
+    "types": [
+      "npm:@types/node@22.5.4"
+    ]
+  }
+}

@@ -2,6 +2,8 @@
 
 Aplicación para construir planeaciones de primaria alineadas con la Nueva Escuela Mexicana, usando PDA oficiales y proyectos de los Libros de Texto Gratuitos (LTG) verificados en Supabase.
 
+La arquitectura y el estado de continuidad de Stage 7/R5 están documentados en [docs/MULTIPLAN-CONTINUITY-2026-12-02.md](docs/MULTIPLAN-CONTINUITY-2026-12-02.md). R5 sigue siendo experimental y desactivado por defecto.
+
 ## Estado actual
 
 - Interfaz/Router productivo: **V0.9.5** en Railway.

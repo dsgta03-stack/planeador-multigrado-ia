@@ -1,0 +1,185 @@
+{
+  "provenance": {
+    "log": "multiplan-local-20261116-202908-855-activation2-reserved.stderr.log",
+    "blueprint_id": "2108f54d-7f1b-445c-8da8-a71421ba7e75",
+    "graph_hash": "77edcffce4d55ed8750a745141cc579b9ef54f728312ba75ad5b9391545643ea",
+    "note": "Exact log records. Not a complete graph checkpoint. Diagnostic tests only."
+  },
+  "records": [
+    {
+      "line": 109,
+      "kind": "INPUT",
+      "record": {
+        "request_id": "sessiongraph-review-worked-8e170ffe-284c-4a0d-b422-f0b294e56bb5",
+        "input_hash": "d0970a7cc92cf277ec2a54f335c4911b7b26f350817ca7fc0a8e891dffcd06de",
+        "pda_id": "F5-SPC-6-026",
+        "session_number": 4,
+        "activity_id": "session_4_activity_1",
+        "grade": 6,
+        "official_pda_text": "Indaga y calcula el consumo de energía eléctrica, de gas o carbón que se utiliza en cada actividad; reconoce y practica acciones concretas para disminuir su consumo en casa y escuela.",
+        "repaired_student_action": "Indagan consultando directamente fuentes documentales y recibos en el aula para registrar y contrastar los consumos de electricidad, gas o carbón en cada actividad, y construyen prototipos funcionales de ahorro energético, definiendo la ruta de circulación y explicando el funcionamiento y cálculos a la comunidad, cumpliendo plenamente con la indagación, cálculo y práctica de acciones concretas.",
+        "evidence_text": "Prototipos construidos, tablas de cálculo expuestas y notas de mediación.",
+        "artifact_ids": [
+          "artifact_session_4"
+        ],
+        "deterministic_required_fragments": [
+          "Indaga y calcula el consumo de energía eléctrica, de gas o carbón que se utiliza en cada actividad; reconoce y practica acciones concretas para disminuir su consumo en casa y escuela."
+        ],
+        "worked_applicability": {
+          "official_components": [
+            "Indaga y calcula el consumo de energía eléctrica, de gas o carbón que se utiliza en cada actividad; reconoce y practica acciones concretas para disminuir su consumo en casa y escuela."
+          ],
+          "engine_requirements": [
+            "INDAGA_SOURCE_OR_OBSERVATION",
+            "INDAGA_PROCESS_OR_CONTRAST",
+            "INDAGA_TRACEABLE_RECORD",
+            "INDAGA_OFFICIAL_SCOPE"
+          ]
+        },
+        "reviewer_claim": {
+          "pda_id": "F5-SPC-6-026",
+          "session_number": 4,
+          "activity_id": "session_4_activity_1",
+          "grade": 6,
+          "official_pda": "Indaga y calcula el consumo de energía eléctrica, de gas o carbón que se utiliza en cada actividad; reconoce y practica acciones concretas para disminuir su consumo en casa y escuela.",
+          "student_action": "Indagan consultando directamente fuentes documentales y recibos en el aula para registrar y contrastar los consumos de electricidad, gas o carbón en cada actividad, y construyen prototipos funcionales de ahorro energético, definiendo la ruta de circulación y explicando el funcionamiento y cálculos a la comunidad, cumpliendo plenamente con la indagación, cálculo y práctica de acciones concretas.",
+          "evidence": "Prototipos construidos, tablas de cálculo expuestas y notas de mediación.",
+          "activity_evidence": "Prototipos físicos, exposición montada y registros de explicación a la comunidad.",
+          "assessment_criteria": [
+            "Los prototipos funcionan adecuadamente con materiales básicos.",
+            "La exposición cuenta con estaciones ordenadas y explicación clara a los visitantes."
+          ],
+          "applicability": {
+            "official_components": [
+              "Indaga y calcula el consumo de energía eléctrica, de gas o carbón que se utiliza en cada actividad; reconoce y practica acciones concretas para disminuir su consumo en casa y escuela."
+            ],
+            "engine_requirements": [
+              "INDAGA_SOURCE_OR_OBSERVATION",
+              "INDAGA_PROCESS_OR_CONTRAST",
+              "INDAGA_TRACEABLE_RECORD",
+              "INDAGA_OFFICIAL_SCOPE"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "line": 110,
+      "kind": "INPUT",
+      "record": {
+        "request_id": "sessiongraph-review-worked-8e170ffe-284c-4a0d-b422-f0b294e56bb5",
+        "input_hash": "d0970a7cc92cf277ec2a54f335c4911b7b26f350817ca7fc0a8e891dffcd06de",
+        "pda_id": "F5-SPC-5-040",
+        "session_number": 5,
+        "activity_id": "session_5_activity_1",
+        "grade": 5,
+        "official_pda_text": "Analiza los beneficios y riesgos generados en el medio ambiente y en la salud por la generación y consumo de energía térmica.",
+        "repaired_student_action": "Analizan los beneficios y riesgos ambientales de la energía térmica evaluando los resultados de los prototipos y proponiendo mejoras orientadas a la sustentabilidad.",
+        "evidence_text": "Cuadro de evaluación y propuestas de mejora ambiental.",
+        "artifact_ids": [
+          "artifact_session_5"
+        ],
+        "deterministic_required_fragments": [
+          "Analiza los beneficios y riesgos generados en el medio ambiente y en la salud por la generación y consumo de energía térmica."
+        ],
+        "worked_applicability": {
+          "official_components": [
+            "Analiza los beneficios y riesgos generados en el medio ambiente y en la salud por la generación y consumo de energía térmica."
+          ],
+          "engine_requirements": []
+        },
+        "reviewer_claim": {
+          "pda_id": "F5-SPC-5-040",
+          "session_number": 5,
+          "activity_id": "session_5_activity_1",
+          "grade": 5,
+          "official_pda": "Analiza los beneficios y riesgos generados en el medio ambiente y en la salud por la generación y consumo de energía térmica.",
+          "student_action": "Analizan los beneficios y riesgos ambientales de la energía térmica evaluando los resultados de los prototipos y proponiendo mejoras orientadas a la sustentabilidad.",
+          "evidence": "Cuadro de evaluación y propuestas de mejora ambiental.",
+          "activity_evidence": "Cuaderno con evaluación final y acuerdos asamblearios de ahorro energético.",
+          "assessment_criteria": [
+            "Se responde de forma reflexiva a las preguntas sobre el proceso de indagación.",
+            "Se redactan acuerdos claros y aplicables para el ahorro de energía."
+          ],
+          "applicability": {
+            "official_components": [
+              "Analiza los beneficios y riesgos generados en el medio ambiente y en la salud por la generación y consumo de energía térmica."
+            ],
+            "engine_requirements": []
+          }
+        }
+      }
+    },
+    {
+      "line": 111,
+      "kind": "RESULT",
+      "record": {
+        "request_id": "sessiongraph-review-worked-8e170ffe-284c-4a0d-b422-f0b294e56bb5",
+        "input_hash": "d0970a7cc92cf277ec2a54f335c4911b7b26f350817ca7fc0a8e891dffcd06de",
+        "pda_id": "F5-SPC-6-026",
+        "session_number": 4,
+        "activity_id": "session_4_activity_1",
+        "grade": 6,
+        "status": "PASS",
+        "reason": "El estudiante cumple de manera literal con la indagación, cálculo, consulta de fuentes, contraste y acciones prácticas requeridas por el PDA y los motores de exigencia.",
+        "component_checks": [
+          {
+            "component": "Indaga y calcula el consumo de energía eléctrica, de gas o carbón que se utiliza en cada actividad",
+            "satisfied": true,
+            "exact_quote": "Indagan consultando directamente fuentes documentales y recibos en el aula para registrar y contrastar los consumos de electricidad, gas o carbón en cada actividad"
+          },
+          {
+            "component": "reconoce y practica acciones concretas para disminuir su consumo en casa y escuela",
+            "satisfied": true,
+            "exact_quote": "construyen prototipos funcionales de ahorro energético, definiendo la ruta de circulación y explicando el funcionamiento y cálculos a la comunidad, cumpliendo plenamente con la indagación, cálculo y práctica de acciones concretas."
+          },
+          {
+            "component": "INDAGA_SOURCE_OR_OBSERVATION",
+            "satisfied": true,
+            "exact_quote": "Indagan consultando directamente fuentes documentales y recibos en el aula"
+          },
+          {
+            "component": "INDAGA_PROCESS_OR_CONTRAST",
+            "satisfied": true,
+            "exact_quote": "para registrar y contrastar los consumos de electricidad, gas o carbón en cada actividad"
+          },
+          {
+            "component": "INDAGA_TRACEABLE_RECORD",
+            "satisfied": true,
+            "exact_quote": "para registrar y contrastar"
+          },
+          {
+            "component": "INDAGA_OFFICIAL_SCOPE",
+            "satisfied": true,
+            "exact_quote": "los consumos de electricidad, gas o carbón en cada actividad"
+          }
+        ],
+        "missing_components": [],
+        "extra_requirements_if_detectable": null
+      }
+    },
+    {
+      "line": 112,
+      "kind": "RESULT",
+      "record": {
+        "request_id": "sessiongraph-review-worked-8e170ffe-284c-4a0d-b422-f0b294e56bb5",
+        "input_hash": "d0970a7cc92cf277ec2a54f335c4911b7b26f350817ca7fc0a8e891dffcd06de",
+        "pda_id": "F5-SPC-5-040",
+        "session_number": 5,
+        "activity_id": "session_5_activity_1",
+        "grade": 5,
+        "status": "PASS",
+        "reason": "El estudiante realiza el análisis explícito de los beneficios y riesgos ambientales de la energía térmica según el componente del PDA.",
+        "component_checks": [
+          {
+            "component": "Analiza los beneficios y riesgos generados en el medio ambiente y en la salud por la generación y consumo de energía térmica.",
+            "satisfied": true,
+            "exact_quote": "Analizan los beneficios y riesgos ambientales de la energía térmica evaluando los resultados de los prototipos y proponiendo mejoras orientadas a la sustentabilidad."
+          }
+        ],
+        "missing_components": [],
+        "extra_requirements_if_detectable": null
+      }
+    }
+  ]
+}

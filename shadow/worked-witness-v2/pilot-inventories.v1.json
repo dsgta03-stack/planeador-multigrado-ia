@@ -1,0 +1,290 @@
+[
+  {
+    "version": "WORKED_CURRICULAR_PILOT_V1",
+    "witness_version": "WORKED_WITNESS_V2",
+    "pda_id": "F5-SPC-5-040",
+    "grade": 5,
+    "official_pda_text": "Analiza los beneficios y riesgos generados en el medio ambiente y en la salud por la generación y consumo de energía térmica.",
+    "official_text_hash": "021f805acde5c23889086bfd332a44160c2e277117cae0c4dcf234d2a7830937",
+    "inventory": {
+      "version": "WORKED_WITNESS_V2",
+      "authority": "PROPOSED_NOT_CANONICAL",
+      "official_pda_text": "Analiza los beneficios y riesgos generados en el medio ambiente y en la salud por la generación y consumo de energía térmica.",
+      "official_text_hash": "021f805acde5c23889086bfd332a44160c2e277117cae0c4dcf234d2a7830937",
+      "components": [
+        {
+          "component_id": "fragment_1",
+          "span": {
+            "start": 0,
+            "end": 42,
+            "quote": "Analiza los beneficios y riesgos generados"
+          }
+        },
+        {
+          "component_id": "fragment_2",
+          "span": {
+            "start": 43,
+            "end": 63,
+            "quote": "en el medio ambiente"
+          }
+        },
+        {
+          "component_id": "fragment_3",
+          "span": {
+            "start": 66,
+            "end": 77,
+            "quote": "en la salud"
+          }
+        },
+        {
+          "component_id": "fragment_4",
+          "span": {
+            "start": 78,
+            "end": 125,
+            "quote": "por la generación y consumo de energía térmica."
+          }
+        }
+      ]
+    },
+    "obligations": [
+      {
+        "component_id": "fragment_1",
+        "official_span": {
+          "start": 0,
+          "end": 42,
+          "quote": "Analiza los beneficios y riesgos generados"
+        },
+        "observable_action": "Analizar beneficios y riesgos mediante razones y relaciones, no sólo enumerar términos.",
+        "required_evidence": "Análisis justificativo con efectos diferenciados y su relación con generación y consumo de energía térmica.",
+        "minimum_conditions": "El conjunto debe desarrollar beneficios y riesgos; no imponer una matriz exhaustiva de todas las combinaciones.",
+        "insufficiency": [
+          "Sólo describe calor o aparatos.",
+          "Afirma que analizó sin desarrollar razones."
+        ]
+      },
+      {
+        "component_id": "fragment_2",
+        "official_span": {
+          "start": 43,
+          "end": 63,
+          "quote": "en el medio ambiente"
+        },
+        "observable_action": "Examinar efectos ambientales vinculados al proceso energético analizado.",
+        "required_evidence": "Efectos ambientales identificados y explicados en el análisis, con su vínculo al proceso.",
+        "minimum_conditions": "La mención de sustentabilidad sin efecto ni relación no demuestra análisis.",
+        "insufficiency": [
+          "Sólo usa la palabra ambiente.",
+          "Describe un prototipo sin analizar efectos."
+        ]
+      },
+      {
+        "component_id": "fragment_3",
+        "official_span": {
+          "start": 66,
+          "end": 77,
+          "quote": "en la salud"
+        },
+        "observable_action": "Examinar efectos sobre la salud, distinguiéndolos de los ambientales.",
+        "required_evidence": "Análisis de efectos sobre salud y su vínculo con generación o consumo, dentro del análisis integral.",
+        "minimum_conditions": "No heredar salud de una conclusión exclusivamente ambiental.",
+        "insufficiency": [
+          "Omite salud.",
+          "Añade salud como etiqueta sin explicar efectos."
+        ]
+      },
+      {
+        "component_id": "fragment_4",
+        "official_span": {
+          "start": 78,
+          "end": 125,
+          "quote": "por la generación y consumo de energía térmica."
+        },
+        "observable_action": "Vincular el análisis de beneficios y riesgos con generación y consumo de energía térmica.",
+        "required_evidence": "Relaciones explicadas que permitan ubicar generación y consumo en el análisis.",
+        "minimum_conditions": "Revisar ambos procesos en conjunto, sin exigir experimentos o cálculos no indicados por este PDA.",
+        "insufficiency": [
+          "Habla sólo de electricidad sin vínculo térmico.",
+          "Repite generación y consumo sin desarrollar la relación."
+        ]
+      }
+    ],
+    "source": {
+      "status": "EXECUTION_TEXT_PENDING_CORPUS_VERIFICATION",
+      "local_export": "shadow/project-blueprint-v1/fixtures/official-corpus.json",
+      "local_export_provenance": "Supabase official PDA, read-only export 2026-09-23; no user records",
+      "execution_log": "multiplan-local-20261116-202908-855-activation2-reserved.stderr.log",
+      "line": 110,
+      "request_id": "sessiongraph-review-worked-8e170ffe-284c-4a0d-b422-f0b294e56bb5",
+      "critical_input_hash": "d0970a7cc92cf277ec2a54f335c4911b7b26f350817ca7fc0a8e891dffcd06de"
+    },
+    "review": {
+      "status": "PENDING_TEACHER_REVIEW",
+      "canonical": false,
+      "reviewer": null,
+      "reviewed_inventory_hash": null
+    },
+    "evidence_stage_policy": {
+      "intent": "Declaración o acuerdo: no demuestra ejecución.",
+      "design": "Acción ejecutable y evidencia prevista: se evalúa el diseño, no se afirma que ya ocurrió.",
+      "execution": "Registro auténtico de la práctica o análisis realizado, con procedencia y contexto.",
+      "result": "Resultado observado: no se infiere de intención ni se exige una mejora cuantificada inexistente en el PDA."
+    },
+    "inventory_hash": "69119e117c59ce8f93193fcf1d5c04d5b6c6bcaca90ad774fff16255a7e2ba90"
+  },
+  {
+    "version": "WORKED_CURRICULAR_PILOT_V1",
+    "witness_version": "WORKED_WITNESS_V2",
+    "pda_id": "F5-SPC-6-026",
+    "grade": 6,
+    "official_pda_text": "Indaga y calcula el consumo de energía eléctrica, de gas o carbón que se utiliza en cada actividad; reconoce y practica acciones concretas para disminuir su consumo en casa y escuela.",
+    "official_text_hash": "a1f2fa0938c23047ce9c4bbbf92d5e19a208b0e878b8972ebd36d299ffc470c3",
+    "inventory": {
+      "version": "WORKED_WITNESS_V2",
+      "authority": "PROPOSED_NOT_CANONICAL",
+      "official_pda_text": "Indaga y calcula el consumo de energía eléctrica, de gas o carbón que se utiliza en cada actividad; reconoce y practica acciones concretas para disminuir su consumo en casa y escuela.",
+      "official_text_hash": "a1f2fa0938c23047ce9c4bbbf92d5e19a208b0e878b8972ebd36d299ffc470c3",
+      "components": [
+        {
+          "component_id": "fragment_1",
+          "span": {
+            "start": 0,
+            "end": 6,
+            "quote": "Indaga"
+          }
+        },
+        {
+          "component_id": "fragment_2",
+          "span": {
+            "start": 9,
+            "end": 99,
+            "quote": "calcula el consumo de energía eléctrica, de gas o carbón que se utiliza en cada actividad;"
+          }
+        },
+        {
+          "component_id": "fragment_3",
+          "span": {
+            "start": 100,
+            "end": 164,
+            "quote": "reconoce y practica acciones concretas para disminuir su consumo"
+          }
+        },
+        {
+          "component_id": "fragment_4",
+          "span": {
+            "start": 165,
+            "end": 172,
+            "quote": "en casa"
+          }
+        },
+        {
+          "component_id": "fragment_5",
+          "span": {
+            "start": 175,
+            "end": 183,
+            "quote": "escuela."
+          }
+        }
+      ]
+    },
+    "obligations": [
+      {
+        "component_id": "fragment_1",
+        "official_span": {
+          "start": 0,
+          "end": 6,
+          "quote": "Indaga"
+        },
+        "observable_action": "Indagar el consumo de energía por actividad mediante fuentes u observaciones concretas.",
+        "required_evidence": "Registro trazable de datos/fuentes y procesamiento o contraste conforme a las reglas locales existentes.",
+        "minimum_conditions": "Conservar la autoridad del PDA completo y las reglas de indagación ya vigentes; no imponer un tipo único de fuente.",
+        "insufficiency": [
+          "Sólo afirma investiga.",
+          "No identifica fuentes, proceso ni registro."
+        ]
+      },
+      {
+        "component_id": "fragment_2",
+        "official_span": {
+          "start": 9,
+          "end": 99,
+          "quote": "calcula el consumo de energía eléctrica, de gas o carbón que se utiliza en cada actividad;"
+        },
+        "observable_action": "Calcular el consumo por actividad usando datos y un procedimiento identificable.",
+        "required_evidence": "Datos, procedimiento y consumo obtenido por actividad, con magnitudes/unidades cuando correspondan.",
+        "minimum_conditions": "No inventar exigencia de exactitud absoluta ni exigir gas y carbón como combustibles acumulativamente obligatorios; revisar el alcance de eléctrica y de gas o carbón con el docente.",
+        "insufficiency": [
+          "Sólo identifica aparatos.",
+          "Menciona cálculos sin datos ni procedimiento."
+        ]
+      },
+      {
+        "component_id": "fragment_3",
+        "official_span": {
+          "start": 100,
+          "end": 164,
+          "quote": "reconoce y practica acciones concretas para disminuir su consumo"
+        },
+        "observable_action": "Reconocer y realizar acciones identificables de disminución del consumo.",
+        "required_evidence": "Acción identificable de ahorro y evidencia pertinente de su práctica; diferenciar reconocimiento, intención y realización.",
+        "minimum_conditions": "Un acuerdo o un prototipo no acredita por sí solo la práctica en los dos ámbitos. No exigir un porcentaje medido de reducción: el PDA no lo fija.",
+        "insufficiency": [
+          "Sólo redacta acuerdos.",
+          "Declara cumplimiento pleno.",
+          "No describe qué se practica."
+        ]
+      },
+      {
+        "component_id": "fragment_4",
+        "official_span": {
+          "start": 165,
+          "end": 172,
+          "quote": "en casa"
+        },
+        "observable_action": "Situar la práctica concreta de ahorro en el ámbito de casa.",
+        "required_evidence": "Descripción específica de qué se practica en casa y registro pertinente a esa práctica.",
+        "minimum_conditions": "No exigir fotografías, recibos privados ni datos familiares: admitir evidencia no invasiva y alternativas docentes.",
+        "insufficiency": [
+          "Sólo propone actuar en casa.",
+          "Traslada automáticamente al hogar una práctica escolar."
+        ]
+      },
+      {
+        "component_id": "fragment_5",
+        "official_span": {
+          "start": 175,
+          "end": 183,
+          "quote": "escuela."
+        },
+        "observable_action": "Situar la práctica concreta de ahorro en el ámbito escolar.",
+        "required_evidence": "Descripción específica de qué se practica en la escuela y registro pertinente.",
+        "minimum_conditions": "El fragmento hereda la preposición y la acción coordinada del texto completo; no es un requisito aislado de vocabulario.",
+        "insufficiency": [
+          "Menciona escuela sin acción.",
+          "Sólo expone a la comunidad sin acreditar práctica escolar."
+        ]
+      }
+    ],
+    "source": {
+      "status": "EXECUTION_TEXT_PENDING_CORPUS_VERIFICATION",
+      "local_export": "shadow/project-blueprint-v1/fixtures/official-corpus.json",
+      "local_export_provenance": "Supabase official PDA, read-only export 2026-09-23; no user records",
+      "execution_log": "multiplan-local-20261116-202908-855-activation2-reserved.stderr.log",
+      "line": 109,
+      "request_id": "sessiongraph-review-worked-8e170ffe-284c-4a0d-b422-f0b294e56bb5",
+      "critical_input_hash": "d0970a7cc92cf277ec2a54f335c4911b7b26f350817ca7fc0a8e891dffcd06de"
+    },
+    "review": {
+      "status": "PENDING_TEACHER_REVIEW",
+      "canonical": false,
+      "reviewer": null,
+      "reviewed_inventory_hash": null
+    },
+    "evidence_stage_policy": {
+      "intent": "Declaración o acuerdo: no demuestra ejecución.",
+      "design": "Acción ejecutable y evidencia prevista: se evalúa el diseño, no se afirma que ya ocurrió.",
+      "execution": "Registro auténtico de la práctica o análisis realizado, con procedencia y contexto.",
+      "result": "Resultado observado: no se infiere de intención ni se exige una mejora cuantificada inexistente en el PDA."
+    },
+    "inventory_hash": "3abf3d4e9f0d62918f8fd51e9b75e61b860c4c715fd125011dfec5d3fe11b289"
+  }
+]
