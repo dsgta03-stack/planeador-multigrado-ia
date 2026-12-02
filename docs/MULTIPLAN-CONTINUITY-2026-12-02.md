@@ -34,4 +34,13 @@ The R5 V2 security migration is preserved as a **proposed** SQL artifact under `
 
 ## Verification record for this consolidation
 
-This record will be updated with the exact commands and results run during branch consolidation. Historical test counts from earlier sessions are not presented as newly executed results.
+This consolidation ran:
+
+- `npm.cmd test`: PASS (all six repository integration scripts).
+- `npm.cmd run check:v0124`: PASS.
+- `node --test` restricted to the 127 `*.test.mjs` files under `tests/` and `shadow/`: 1,181 PASS, 61 SKIP, 0 FAIL. The skips are environment-gated cases; no remote database was used.
+- Deno checks for the initializer and both R5 worker entrypoints: PASS.
+- Focused Deno worker/auth tests: 6 PASS, 0 FAIL. The optional PostgreSQL Deno test requiring an environment-provided connection was not run.
+- `git diff --cached --check`: PASS after whitespace-only cleanup.
+
+Historical test counts from earlier sessions are not presented as newly executed results. No Supabase migration, deployment, feature activation, production change, or GitHub write occurred during this consolidation.
