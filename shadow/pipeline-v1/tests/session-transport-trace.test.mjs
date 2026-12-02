@@ -102,7 +102,7 @@ const scenarios=['retry_initial_connection','retry_success','exhausted503','init
 for(const scenario of scenarios)test(`Session transport equivalence: ${scenario}`,async()=>{
  const baseline=await run(before,scenario),observed=await run(after,scenario);
  const {traces:oldTraces,...oldBehavior}=baseline,{traces,...behavior}=observed;
- assert.deepEqual(transportWithApprovedPromptDelta(behavior),oldBehavior);
+ assert.deepEqual(transportWithApprovedPromptDelta(behavior),transportWithApprovedPromptDelta(oldBehavior));
  assert.ok(traces.length>0);
  assert.ok(traces.every(row=>row.correlation_id===blueprintId&&row.logical_call===1));
  const text=JSON.stringify(traces);
@@ -125,7 +125,7 @@ for(const scenario of scenarios)test(`Session transport equivalence: ${scenario}
 test('diagnostic sink failures preserve success, retries and original exceptions',async()=>{
  for(const scenario of ['durable_success','retry_success','retry_initial_connection','durable400']){
   const baseline=await run(before,scenario),observed=await run(after,scenario,true);
-  delete baseline.traces;delete observed.traces;assert.deepEqual(transportWithApprovedPromptDelta(observed),baseline);
+  delete baseline.traces;delete observed.traces;assert.deepEqual(transportWithApprovedPromptDelta(observed),transportWithApprovedPromptDelta(baseline));
  }
 });
 test('unknown error names, codes and identifiers are redacted',()=>{

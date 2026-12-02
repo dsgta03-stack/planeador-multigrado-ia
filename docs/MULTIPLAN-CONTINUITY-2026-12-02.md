@@ -3,8 +3,8 @@
 ## Repository snapshot
 
 - Repository: `dsgta03-stack/planeador-multigrado-ia`.
-- Working branch: `respaldo/multiplan-r5-2026-12-02`.
-- Starting local HEAD: `b3c688997a54babc235a9e03e3234a1cc4b6b28b`.
+- Consolidation snapshot began at `respaldo/multiplan-r5-2026-12-02`, HEAD `b3c688997a54babc235a9e03e3234a1cc4b6b28b`.
+- Current integration branch: `codex/r5-lab-auth-isolation-20261202`, based on the existing PR #11 head `7e05e191e9b67807abbe99c7979ba694197ca17e`.
 - At the start of consolidation, remote `main` resolved to `cc63bbafa9c1d580f27c3ded8d64e9c5e9945164`, which is an ancestor of the local branch. The backup branch did not yet exist on the remote.
 - `npm start` runs `node server-consolidation-r1.mjs`.
 
@@ -44,3 +44,7 @@ This consolidation ran:
 - `git diff --cached --check`: PASS after whitespace-only cleanup.
 
 Historical test counts from earlier sessions are not presented as newly executed results. No Supabase migration, deployment, feature activation, production change, or GitHub write occurred during this consolidation.
+
+## R5 application integration update — 2026-12-02
+
+The existing PR #11 branch was checked out without replacing the backup branch or rewriting history. Current LAB routing, final snapshot persistence, and acceptance blockers are recorded in `docs/r5-lab-app-integration-status-2026-12-02.md`.
