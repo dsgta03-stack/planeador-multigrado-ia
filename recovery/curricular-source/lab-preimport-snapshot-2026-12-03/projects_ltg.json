@@ -1,0 +1,24 @@
+{
+  "source_project": "uttzuegoegquowakyfoh",
+  "table": "projects_ltg",
+  "snapshot_kind": "preimport_readonly",
+  "rows": [
+    {
+      "project_id": "F5-LTG-5-AUL-017",
+      "phase": 5,
+      "grade": 5,
+      "book": "Proyectos de Aula",
+      "scenario": "Aula",
+      "name": "Mexicanos en defensa de la soberanía",
+      "start_page": "244",
+      "end_page": "253",
+      "related_contents": "México independiente: la vida cotidiana, las intervenciones extranjeras durante el siglo XIX, causas y consecuencias de conflictos territoriales, la defensa de la soberanía nacional y la conformación del estado laico. (Quinto grado)",
+      "purpose": "En este proyecto, descubrirás el largo camino que se tuvo que recorrer para que México fuera reconocido como una nación soberana e independiente. Deberás obtener información acerca de cómo se enfrentaron los mexicanos del siglo xix a invasiones, conflictos territoriales y a la violación de la soberanía, y de qué manera influyó todo ello en la conformación territorial del México actual. En asamblea, lean con atención el siguiente texto y, al finalizar, respondan las preguntas que se plantean. Una",
+      "central_product": "En este proyecto, descubrirás el largo camino que se tuvo que recorrer para que México fuera reconocido como una nación soberana e independiente. Deberás obtener información acerca de cómo se enfrentaron los mexicanos del siglo xix a invasiones, conflictos territoriales y a la violación de la sobera",
+      "source_id": "Proyectos de Aula",
+      "verification_status": "Verificado",
+      "audit_note": "LAB provisional sample; not editorially certified | source note: Vinculación Fase 5 + LTG vigente",
+      "active": true
+    }
+  ]
+}

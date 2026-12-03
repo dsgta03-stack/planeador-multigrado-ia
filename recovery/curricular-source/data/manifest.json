@@ -1,0 +1,41 @@
+{
+  "source_project_id": "dvcrwzxznuqongutnifn",
+  "source_mode": "READ_ONLY",
+  "target_project_id": "uttzuegoegquowakyfoh",
+  "target_applied": false,
+  "format": "JSON column rows, generated tsvector columns excluded",
+  "tables": [
+    {
+      "name": "pda",
+      "files": 8,
+      "rows": 1333,
+      "sort": "pda_id"
+    },
+    {
+      "name": "pda_metadata",
+      "files": 10,
+      "rows": 1333,
+      "sort": "pda_id"
+    },
+    {
+      "name": "projects_ltg",
+      "files": 3,
+      "rows": 427,
+      "sort": "project_id"
+    },
+    {
+      "name": "project_pda",
+      "files": 7,
+      "rows": 1418,
+      "sort": "project_id,pda_id"
+    }
+  ],
+  "verification": {
+    "partCounts": true,
+    "uniqueIds": true,
+    "noOrphanMetadata": true,
+    "noOrphanProjectPda": true,
+    "verifiedActivePda": 1333
+  },
+  "notes": "Only import after testing locally and backing up LAB; regenerate metadata_fts/fts in target. Confirm schema contract and migration permissions. Never run import on source."
+}

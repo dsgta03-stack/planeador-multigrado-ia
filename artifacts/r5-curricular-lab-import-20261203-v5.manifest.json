@@ -1,0 +1,208 @@
+{
+  "format": "MULTIPLAN-R5-LAB-CURRICULAR-SNAPSHOT-IMPORT-V2",
+  "source_project_ref": "dvcrwzxznuqongutnifn",
+  "target_project_ref": "uttzuegoegquowakyfoh",
+  "source_commit": "fa075c775dfcf1d41b23f04ed4981044af11bb17",
+  "source_read_only": true,
+  "target_applied": false,
+  "source_manifest_sha256": "5e848090adf3e7cdabac4479a7344f71161f1497120c66ced853e3d26dcf8f6d",
+  "source_data_manifest_sha256": "734e687b05513f9e3d51c57fd0998e08c3fbc9d2b2a66ce87357b4e17f9abfef",
+  "source_schema_reference_sha256": "4326d6b9a0a3bbee0708306f05fa118219748186c038297b3d0f8047b12dd8d6",
+  "verified_source_schema_adjustment": "pda.fts set to GENERATED ALWAYS using the exact expression from the LAB live-recheck evidence; no other schema field changed.",
+  "pda_fts_expression": "(setweight(to_tsvector('spanish'::regconfig, COALESCE(content_official, ''::text)), 'A'::\"char\") || setweight(to_tsvector('spanish'::regconfig, COALESCE(pda_official, ''::text)), 'A'::\"char\") || setweight(to_tsvector('spanish'::regconfig, COALESCE(field, ''::text)), 'B'::\"char\"))",
+  "source_shard_count": 28,
+  "source_shard_hashes": [
+    {
+      "path": "pda_metadata/part-01.json",
+      "bytes": 183252,
+      "sha256": "afbe75de3d27d17d87b9e38df7c3a2070cf9d92e9ab185871c826c3749566704"
+    },
+    {
+      "path": "pda_metadata/part-02.json",
+      "bytes": 178969,
+      "sha256": "850d8ec3ef97af5a81714cd7aad2562517f21388467d21dedfa0ba6308cb26fa"
+    },
+    {
+      "path": "pda_metadata/part-03.json",
+      "bytes": 177445,
+      "sha256": "48f55f568003ccdf35488470eba167ef3ec3b670d42ff575654fb34c32dc4c36"
+    },
+    {
+      "path": "pda_metadata/part-04.json",
+      "bytes": 208214,
+      "sha256": "f4b493c3fd942bcc4db02bb3f310e220863f28e8a422892f6546bd035613d7e2"
+    },
+    {
+      "path": "pda_metadata/part-05.json",
+      "bytes": 172172,
+      "sha256": "788b1ad893a56f775c0566d7c94aeaa10e601843f62c177f9011a31895280c7c"
+    },
+    {
+      "path": "pda_metadata/part-06.json",
+      "bytes": 179340,
+      "sha256": "f40dc6a04f5ec653a43c9d8e538044ffc7fde990428fbc2fec2bf9bb3fa4dd97"
+    },
+    {
+      "path": "pda_metadata/part-07.json",
+      "bytes": 212254,
+      "sha256": "4cd6d801433a92b844b4111367c22dedf2a5b425e46ca1a7c81541b1a696e487"
+    },
+    {
+      "path": "pda_metadata/part-08.json",
+      "bytes": 174314,
+      "sha256": "7cd30baafcd05e9d8dd00e5303e8ca889d45c8289e45dc590bb320564a59d872"
+    },
+    {
+      "path": "pda_metadata/part-09.json",
+      "bytes": 183429,
+      "sha256": "c30be9d5d91e04ead37e52e746c68a2c0d1cc97406f18913746f991c9b2c92fa"
+    },
+    {
+      "path": "pda_metadata/part-10.json",
+      "bytes": 99064,
+      "sha256": "9fd90e2237c82b27a132b99c70422887d76f0432ae468150755dff16f8235bdb"
+    },
+    {
+      "path": "pda/part-01.json",
+      "bytes": 94695,
+      "sha256": "7106b4803d9f29bb7a78e656073902ec89401911d87f799ecde4f6e88ef842f2"
+    },
+    {
+      "path": "pda/part-02.json",
+      "bytes": 90965,
+      "sha256": "a88b904ea19324dde82838d425b0aa820394b68d4e48e84befb4737371b9aeed"
+    },
+    {
+      "path": "pda/part-03.json",
+      "bytes": 114545,
+      "sha256": "da9e88206f0074cb5533e86c7db2b2041668d460f6a86a07e182a9079f1e4c86"
+    },
+    {
+      "path": "pda/part-04.json",
+      "bytes": 83838,
+      "sha256": "6f5bad4da1fbc63d5cd0a10dc1092c0ff9b85c4a6a48ca39ec789a29245f875f"
+    },
+    {
+      "path": "pda/part-05.json",
+      "bytes": 93662,
+      "sha256": "cfb87a5670c15213da37646fa67cb0608fe5addf4348f4630fc06dc5f422204c"
+    },
+    {
+      "path": "pda/part-06.json",
+      "bytes": 114458,
+      "sha256": "7f22028221a3fedf1379548759e6e8de8c33513316248de54e08ac23f8f39eed"
+    },
+    {
+      "path": "pda/part-07.json",
+      "bytes": 85879,
+      "sha256": "f666696d6496764aa9343a8fc05bedb85072a65e4d08b7558f2bba71e0f1a3aa"
+    },
+    {
+      "path": "pda/part-08.json",
+      "bytes": 85888,
+      "sha256": "81a151beb84858a14ddd7abb5349c40de337b5570181057847f61a98b81cfc08"
+    },
+    {
+      "path": "project_pda/part-01.json",
+      "bytes": 59965,
+      "sha256": "6ebdfb5bf4747b58557dae9dd7b4dc5623c8e891e9ff78cc2ce8693beb39e228"
+    },
+    {
+      "path": "project_pda/part-02.json",
+      "bytes": 63169,
+      "sha256": "c68dce7f8c5e66534fa6e3cc55cd1878895382b3fde7d6b2f6368dd665cc040d"
+    },
+    {
+      "path": "project_pda/part-03.json",
+      "bytes": 70923,
+      "sha256": "841c46551f54039973d84674876ea2ac69cfdb9bdc02f67ec04cb2865a465a4e"
+    },
+    {
+      "path": "project_pda/part-04.json",
+      "bytes": 68187,
+      "sha256": "1899f76f441b7f8c8fc4ad0c59ba31d42dcfacea681e1412a02e671ee5877624"
+    },
+    {
+      "path": "project_pda/part-05.json",
+      "bytes": 34603,
+      "sha256": "843adb958f3442f8f2d3172f7d19493c46979cd1b2edfe75cb5211556b49a483"
+    },
+    {
+      "path": "project_pda/part-06.json",
+      "bytes": 35149,
+      "sha256": "fc7a0caf670546bdcdffec80d531f502524e30c8e98836c36a139028dd7ab0e0"
+    },
+    {
+      "path": "project_pda/part-07.json",
+      "bytes": 5875,
+      "sha256": "a55dc820248c13df76c77540aee9406d8a50bd7e3915a9f5b810734dad74323a"
+    },
+    {
+      "path": "projects_ltg/part-01.json",
+      "bytes": 156053,
+      "sha256": "2e4cc3a8f3362f65ad8b430aeb33aabb4dee863bb4c81d280a4a53efa9bf8ae4"
+    },
+    {
+      "path": "projects_ltg/part-02.json",
+      "bytes": 189194,
+      "sha256": "8703aff282148ef56a7a976bd421414a3ae94499a59721ce5a7c10baecc01f9d"
+    },
+    {
+      "path": "projects_ltg/part-03.json",
+      "bytes": 97280,
+      "sha256": "1ebc72e570150f693eb19b5e3a428bdba61bd3410f76dd5868b8151547a066f8"
+    }
+  ],
+  "lab_snapshot_files": [
+    {
+      "file": "pda.json",
+      "sha256": "537332e8257010f3d8c1d29b67005f4236f37602d1519a81f7a818d86b9f8976",
+      "rows": 8
+    },
+    {
+      "file": "projects_ltg.json",
+      "sha256": "f2fa952b3c7c4e44ba4034ae8b3316e7a1946aeecc6f75568a3afdaa43f03e15",
+      "rows": 1
+    },
+    {
+      "file": "project_pda.json",
+      "sha256": "a63848d0b72f49bef21cdef54b0b6305ef42f1324347e2851ec5711b2cffd0b0",
+      "rows": 8
+    }
+  ],
+  "lab_snapshot_comparison_sha256": "194bc50136a3240be8431354b9cd0f0ca64f4802546e549a47eede1616dac0d0",
+  "import_sql_sha256": "f4433923a66b9d724774fb59dbcd8c78e817809a2b7597aacd7f6c2a853c63aa",
+  "normalized_payload_sha256": "16fbfb0ae9dbbd0e1a6b85f5b20e20cc9d3155a45609a770c32a8aa99a423b7e",
+  "expected_counts": {
+    "pda": 1333,
+    "pda_metadata": 1333,
+    "projects_ltg": 427,
+    "project_pda": 1418
+  },
+  "reconciliation": {
+    "permitted_pre_state": "Exactly the 8 PDA, 1 project and 8 composite-key links in the supplied LAB snapshot; exact rows except pda.fts NULL and the documented provisional audit_note/note values.",
+    "permitted_post_state": "Those same rows equal the canonical source rows, with pda.fts equal to the source weighted Spanish tsvector expression.",
+    "changes": [
+      "pda.audit_note for the eight fixed PDA IDs",
+      "projects_ltg.audit_note for the fixed project ID",
+      "project_pda.note for the eight fixed (project_id,pda_id) pairs",
+      "pda.fts for those eight rows only if the target column is ordinary"
+    ],
+    "any_other_state": "Abort transaction; no deletes, relinks or overwrite of other fields.",
+    "retry": "Accept only the exact reconciled post-state; do not reapply annotation edits."
+  },
+  "outputs": [
+    {
+      "file": "r5-curricular-lab-import-20261203-v5.sql",
+      "sha256": "f4433923a66b9d724774fb59dbcd8c78e817809a2b7597aacd7f6c2a853c63aa"
+    },
+    {
+      "file": "r5-curricular-lab-import-20261203-v5.comparison.json",
+      "sha256": "194bc50136a3240be8431354b9cd0f0ca64f4802546e549a47eede1616dac0d0"
+    },
+    {
+      "file": "r5-curricular-lab-import-20261203-v5.source-schema.json",
+      "sha256": "4326d6b9a0a3bbee0708306f05fa118219748186c038297b3d0f8047b12dd8d6"
+    }
+  ]
+}
