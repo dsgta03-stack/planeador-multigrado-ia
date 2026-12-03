@@ -250,8 +250,7 @@ test('LAB R5-off fails before plan-run preflight, initialization, provider or sn
       SUPABASE_URL: LAB,
       SUPABASE_PUBLISHABLE_KEY: KEY,
       MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT: LAB + '/functions/v1/plan-project-blueprint-v1-shadow',
-      MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_TOKEN: 'SYNTHETIC_PROVIDER_TOKEN_'.repeat(2),
-      MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_IDENTITY: 'synthetic-lab-worker',
+      MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64: 'A'.repeat(43),
     },
     ...h,
     fetchImpl: async (input, init) => {

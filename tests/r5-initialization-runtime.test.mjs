@@ -22,7 +22,10 @@ test('R5 runtime factory remains absent while disabled or missing server configu
 });
 
 test('R5 recovery runtime is constructed only for explicit LAB opt-in and complete restricted configuration',()=>{
- const recoveryEnv={...env,MULTIPLAN_AUTH_LAB_ENABLED:'1',MULTIPLAN_STAGE7_R5_INITIALIZATION_ENABLED:'0',MULTIPLAN_STAGE7_R5_PIPELINE_ENABLED:'1',MULTIPLAN_STAGE7_CHECKPOINT_DB_URL:'postgresql://multiplan_stage7_checkpoint_login.uttzuegoegquowakyfoh:synthetic@aws-1-us-east-1.pooler.supabase.com:5432/postgres?sslmode=verify-full',MULTIPLAN_STAGE7_R5_CA_FILE:'synthetic-ca',MULTIPLAN_STAGE7_R5_ASSERTION_KID:'synthetic-kid',MULTIPLAN_STAGE7_R5_ASSERTION_KEY_B64:randomBytes(32).toString('base64url'),MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT:'https://uttzuegoegquowakyfoh.supabase.co/functions/v1/plan-project-blueprint-v1-shadow',MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_TOKEN:'synthetic-provider-token-'.repeat(3),MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_IDENTITY:'synthetic-worker'};
+ const recoveryEnv={...env,MULTIPLAN_AUTH_LAB_ENABLED:'1',MULTIPLAN_STAGE7_R5_INITIALIZATION_ENABLED:'0',MULTIPLAN_STAGE7_R5_PIPELINE_ENABLED:'1',MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64:randomBytes(32).toString('base64url'),MULTIPLAN_STAGE7_CHECKPOINT_DB_URL:'postgresql://multiplan_stage7_checkpoint_login.uttzuegoegquowakyfoh:synthetic@aws-1-us-east-1.pooler.supabase.com:5432/postgres?sslmode=verify-full',MULTIPLAN_STAGE7_R5_CA_FILE:'synthetic-ca',MULTIPLAN_STAGE7_R5_ASSERTION_KID:'synthetic-kid',MULTIPLAN_STAGE7_R5_ASSERTION_KEY_B64:randomBytes(32).toString('base64url'),MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT:'https://uttzuegoegquowakyfoh.supabase.co/functions/v1/plan-project-blueprint-v1-shadow'};
+ recoveryEnv.MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64=coordKey;
+ assert.equal(createR5InitializationRuntimeDependencies({env:recoveryEnv}),null,'Shadow signing key cannot reuse the shared canonical/checkpoint coordinator key');
+ recoveryEnv.MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64=randomBytes(32).toString('base64url');
  let postgresCreated=0;
  const deps=createR5InitializationRuntimeDependencies({env:recoveryEnv,postgresFactory:()=>{postgresCreated++;throw Error('must not connect until an authenticated resume request');},readCaFile:()=>rootCertificates[0]});
  assert.equal(typeof deps?.r5Resumer,'function');assert.equal(postgresCreated,0);

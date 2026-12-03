@@ -22,9 +22,8 @@ const labEnv={
  MULTIPLAN_STAGE7_R5_LAB_PROJECT_REF:STAGE7_LAB_PROJECT_REF,
  MULTIPLAN_STAGE7_R5_LAB_SUPABASE_URL:STAGE7_LAB_SUPABASE_URL,
  MULTIPLAN_STAGE7_R5_LAB_PUBLISHABLE_KEY:key,
+ MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64:'A'.repeat(43),
  MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT:`${STAGE7_LAB_SUPABASE_URL}/functions/v1/plan-project-blueprint-v1-shadow`,
- MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_TOKEN:'synthetic-lab-provider-token-'.padEnd(48,'x'),
- MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_IDENTITY:'synthetic-lab-runtime'
 };
 const json=(res,status,payload)=>Object.assign(res,{status,body:payload});
 
@@ -42,6 +41,8 @@ function syntheticCurriculumFetch(calls){
    assert.equal(sent.input_json.pdas[0].pda_id,'PDA-SYNTHETIC-ONLY');
    return Response.json({code:'PLAN_RUN_INITIALIZED',run_id:run,initialization_status:'CREATED'},{status:201});
   }
+  if(u.pathname==='/auth/v1/user')return Response.json({id:'20000000-0000-4000-8000-000000000001',aud:'authenticated'});
+  if(u.pathname==='/rest/v1/plan_runs')return Response.json([{run_id:run,user_id:'20000000-0000-4000-8000-000000000001'}]);
   if(u.pathname==='/functions/v1/plan-project-blueprint-v1-shadow')return Response.json({ok:true});
   if(u.pathname.endsWith('/rest/v1/pda')){assert.equal(init.headers.authorization,auth);assert.equal(init.headers.apikey,key);return Response.json([{pda_id:'PDA-SYNTHETIC-ONLY',grade:1,field:'fixture',content_official:'texto fixture',pda_official:'PDA fixture',verification_status:'Verificado',active:true}]);}
   if(u.pathname.endsWith('/rest/v1/project_pda')){assert.equal(init.headers.authorization,auth);assert.equal(init.headers.apikey,key);return Response.json([]);}
@@ -54,8 +55,9 @@ test('explicit LAB route pins initializer, synthetic catalog fixture and provide
  const handler=createCertifiedServerRoute({env:labEnv,fetchImpl,readBody:async()=>JSON.stringify(body),bearer:()=>auth,json,
   runtimeFactory:options=>{
    assert.equal(options.endpoint,labEnv.MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT);
-   assert.equal(options.token,labEnv.MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_TOKEN);
-   return async()=>options.fetchImpl(options.endpoint,{method:'POST',redirect:'follow'});
+   assert.equal(options.shadowCoordinatorKey,labEnv.MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64);
+   assert.equal(options.publishableKey,key);
+   return async(_sources,scope)=>{assert.deepEqual(scope,{authorization:auth,run_id:run,owner_id:'20000000-0000-4000-8000-000000000001'});return {status:'SYNTHETIC_TRANSPORT_ONLY'};};
   },
   curriculumLookupFactory:createSupabaseCurriculumLookup,
   planRouteFactory:({curriculumLookup,pipelineRunner})=>async({body:requestBody})=>{
@@ -68,7 +70,7 @@ test('explicit LAB route pins initializer, synthetic catalog fixture and provide
  assert.equal(res.status,422);
  assert.equal(built.status,'READY_FOR_PIPELINE');
  assert.equal(built.sources.curriculum.pdas[0].pda_id,'PDA-SYNTHETIC-ONLY');
- assert.equal(calls.length,4);
+ assert.equal(calls.length,5);
  assert.ok(calls.every(x=>new URL(x.url).origin===STAGE7_LAB_SUPABASE_URL));
  assert.ok(calls.every(x=>!x.url.includes('dvcrwzxznuqongutnifn')));
 });
@@ -93,8 +95,7 @@ test('LAB mode never falls back to production runner endpoint or credentials',as
  for(const patch of [
   {MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT:'https://dvcrwzxznuqongutnifn.supabase.co/functions/v1/plan-project-blueprint-v1-shadow'},
   {MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT:undefined},
-  {MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_TOKEN:undefined},
-  {MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_IDENTITY:undefined}
+  {MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64:undefined}
  ]){
   const env={...labEnv,...patch};for(const [k,v] of Object.entries(patch))if(v===undefined)delete env[k];
   let outbound=0,runtimeCreated=0;

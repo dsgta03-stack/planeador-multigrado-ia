@@ -22,7 +22,15 @@ const sources={
 const teacherPlan={projection_version:'TEACHER_PLAN_PROJECTION_V1',status:'READY_FOR_TEACHER',source:{approved_blueprint_hash:'c'.repeat(64),approved_graph_hash:'d'.repeat(64)},project:{final_outcome:{name:'Proyecto sintético aprobado',purpose:'Propósito sintético'},grade_contributions:[],methodology:{id:'abp'},ltg_strategy:{mode:'NONE',selections:[]}},sessions:[],traceability:{}};
 teacherPlan.projection_hash=teacherProjectionHash(teacherPlan);
 const finalResult={status:'READY_FOR_TEACHER',teacher_plan:teacherPlan};
-const env={MULTIPLAN_AUTH_LAB_ENABLED:'1',MULTIPLAN_V0125_UNIFIED_PREVIEW_ENABLED:'1',MULTIPLAN_PLAN_RUN_PREFLIGHT_EXPERIMENTAL:'1',MULTIPLAN_STAGE7_R5_PIPELINE_ENABLED:'1',SUPABASE_URL:LAB,SUPABASE_PUBLISHABLE_KEY:KEY,MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT:pipelineEndpoint,MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_TOKEN:'synthetic-provider-token-'.repeat(3),MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_IDENTITY:'synthetic-lab-worker'};
+const env={MULTIPLAN_AUTH_LAB_ENABLED:'1',MULTIPLAN_V0125_UNIFIED_PREVIEW_ENABLED:'1',MULTIPLAN_PLAN_RUN_PREFLIGHT_EXPERIMENTAL:'1',MULTIPLAN_STAGE7_R5_PIPELINE_ENABLED:'1',SUPABASE_URL:LAB,SUPABASE_PUBLISHABLE_KEY:KEY,MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64:'A'.repeat(43),MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT:pipelineEndpoint};
+
+async function ownerFetch(input,init={}){
+ const url=new URL(String(input));
+ if(url.origin!==LAB)throw Error('TEST_NON_LAB_EGRESS');
+ if(url.pathname==='/auth/v1/user')return Response.json({id:ownerA,aud:'authenticated'});
+ if(url.pathname==='/rest/v1/plan_runs')return Response.json([{run_id:runId,user_id:ownerA}]);
+ throw Error('TEST_UNEXPECTED_LAB_EGRESS');
+}
 
 function request(body,header=''){
  const req=Readable.from([JSON.stringify(body)]);req.method='POST';req.headers={authorization:'Bearer synthetic-teacher-jwt',...(header?{'x-multiplan-initialization-id':header}:{})};return req;
@@ -36,7 +44,7 @@ test('history resume UI script parses with explicit teacher-triggered recovery c
 
 test('normal LAB route initializes once, resumes through the durable coordinator, then persists the final snapshot',async()=>{
  const events=[],base=helpers();let initialized=0,resumed=0,snapshots=0;
- const handler=createUnifiedPreviewServerRoute({env,...base,planRunPreflight:async args=>{events.push('preflight');assert.equal(args.authorization,'Bearer synthetic-teacher-jwt');return {mode:'NEW',run_id:runId};},r5AttemptInitializer:async args=>{events.push('initialize');initialized++;assert.equal(args.run_id,runId);assert.equal(args.request_id,runId);return {status:'CREATED',run_id:runId,request_id:runId,attempt_id:attemptId};},r5Resumer:async args=>{events.push('resume');resumed++;assert.deepEqual(args,{authorization:'Bearer synthetic-teacher-jwt',run_id:runId,attempt_id:attemptId});return {status:'LOCAL_READY',result:finalResult,sources};},runtimeFactory:()=>assert.fail('resume must not construct normal providers'),curriculumLookupFactory:()=>assert.fail('resume uses immutable sources'),routeFactory:()=>assert.fail('resume uses experimental-private-resume'),snapshotPersister:async args=>{events.push('snapshot');snapshots++;assert.equal(args.supabaseUrl,LAB);assert.equal(args.authorization,'Bearer synthetic-teacher-jwt');return {status:'PERSISTED',hash:args.canonical_plan_hash};}});
+ const handler=createUnifiedPreviewServerRoute({env,...base,fetchImpl:ownerFetch,planRunPreflight:async args=>{events.push('preflight');assert.equal(args.authorization,'Bearer synthetic-teacher-jwt');return {mode:'NEW',run_id:runId};},r5AttemptInitializer:async args=>{events.push('initialize');initialized++;assert.equal(args.run_id,runId);assert.equal(args.request_id,runId);return {status:'CREATED',run_id:runId,request_id:runId,attempt_id:attemptId};},r5Resumer:async args=>{events.push('resume');resumed++;assert.deepEqual(args,{authorization:'Bearer synthetic-teacher-jwt',run_id:runId,attempt_id:attemptId});return {status:'LOCAL_READY',result:finalResult,sources};},runtimeFactory:()=>assert.fail('resume must not construct normal providers'),curriculumLookupFactory:()=>assert.fail('resume uses immutable sources'),routeFactory:()=>assert.fail('resume uses experimental-private-resume'),snapshotPersister:async args=>{events.push('snapshot');snapshots++;assert.equal(args.supabaseUrl,LAB);assert.equal(args.authorization,'Bearer synthetic-teacher-jwt');return {status:'PERSISTED',hash:args.canonical_plan_hash};}});
  const out=response();await handler(request({plan_run_mode:'NEW'},runId),out.res);
  assert.equal(out.read().status,200);assert.equal(out.read().body.status,'READY_FOR_TEACHER');assert.equal(out.read().body.snapshot_persistence.status,'PERSISTED');
  assert.deepEqual(events,['preflight','initialize','resume','snapshot']);assert.equal(initialized,1);assert.equal(resumed,1);assert.equal(snapshots,1);
@@ -45,7 +53,7 @@ test('normal LAB route initializes once, resumes through the durable coordinator
 
 test('explicit resume binds the original run/request/attempt and retries only lease contention',async()=>{
  const base=helpers(),events=[],waits=[];let calls=0;
- const handler=createUnifiedPreviewServerRoute({env,...base,planRunPreflight:async args=>{assert.equal(args.body.plan_run_mode,'RESUME');assert.equal(args.initializationId,runId);return {mode:'RESUME',owner:ownerA,run_id:runId};},r5AttemptInitializer:()=>assert.fail('resume must not initialize'),r5Resumer:async args=>{events.push(args.attempt_id);calls++;return calls===1?{status:'BLOCKED',reason:'RECOVERY_BUSY'}:{status:'LOCAL_READY',result:finalResult,sources};},sleep:async ms=>waits.push(ms),recoveryLeaseWaitMs:1000,snapshotPersister:async args=>({status:'PERSISTED',hash:args.canonical_plan_hash}),runtimeFactory:()=>assert.fail('resume must not start a second pipeline')});
+ const handler=createUnifiedPreviewServerRoute({env,...base,fetchImpl:ownerFetch,planRunPreflight:async args=>{assert.equal(args.body.plan_run_mode,'RESUME');assert.equal(args.initializationId,runId);return {mode:'RESUME',owner:ownerA,run_id:runId};},r5AttemptInitializer:()=>assert.fail('resume must not initialize'),r5Resumer:async args=>{events.push(args.attempt_id);calls++;return calls===1?{status:'BLOCKED',reason:'RECOVERY_BUSY'}:{status:'LOCAL_READY',result:finalResult,sources};},sleep:async ms=>waits.push(ms),recoveryLeaseWaitMs:1000,snapshotPersister:async args=>({status:'PERSISTED',hash:args.canonical_plan_hash}),runtimeFactory:()=>assert.fail('resume must not start a second pipeline')});
  const out=response();await handler(request({plan_run_mode:'RESUME',run_id:runId},runId),out.res);
  assert.equal(out.read().status,200);assert.deepEqual(events,[deriveR5AttemptId({owner:ownerA,run_id:runId,request_id:runId}),deriveR5AttemptId({owner:ownerA,run_id:runId,request_id:runId})]);assert.deepEqual(waits,[250]);
 });
@@ -60,6 +68,6 @@ test('docente B cannot enter the resumer and R5 disabled cannot initialize plan_
 
 test('uncertain or semantically blocked recovery never persists or exposes a plan',async()=>{
  const base=helpers();let writes=0;
- const handler=createUnifiedPreviewServerRoute({env,...base,planRunPreflight:async()=>({mode:'RESUME',owner:ownerA,run_id:runId}),r5Resumer:async()=>({status:'BLOCKED',reason:'LAB_EVIDENCE_BLOCKED',result:null}),snapshotPersister:async()=>{writes++;}});
+ const handler=createUnifiedPreviewServerRoute({env,...base,fetchImpl:ownerFetch,planRunPreflight:async()=>({mode:'RESUME',owner:ownerA,run_id:runId}),r5Resumer:async()=>({status:'BLOCKED',reason:'LAB_EVIDENCE_BLOCKED',result:null}),snapshotPersister:async()=>{writes++;}});
  const out=response();await handler(request({plan_run_mode:'RESUME',run_id:runId},runId),out.res);assert.equal(out.read().status,409);assert.equal(out.read().body.code,'LAB_EVIDENCE_BLOCKED');assert.equal(out.read().body.plan,null);assert.equal(writes,0);
 });

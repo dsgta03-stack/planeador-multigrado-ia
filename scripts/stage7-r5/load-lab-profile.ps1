@@ -64,7 +64,9 @@ function Test-R5Key([string]$Text) {
   try {
     $standard = $Text.Replace('-', '+').Replace('_', '/') + '='
     $bytes = [Convert]::FromBase64String($standard)
-    $valid = $bytes.Length -eq 32
+    $canonical = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+    $valid = ($bytes.Length -eq 32 -and $canonical -ceq $Text)
+    $canonical = $null
     [Array]::Clear($bytes, 0, $bytes.Length)
     return $valid
   } catch { return $false }
@@ -165,8 +167,7 @@ try {
     'MULTIPLAN_STAGE7_R5_VERSIONS_JSON',
     'MULTIPLAN_STAGE7_CHECKPOINT_DB_URL',
     'MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT',
-    'MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_TOKEN',
-    'MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_IDENTITY'
+    'MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64'
   )
   foreach ($name in $requiredProcess) {
     if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name, 'Process'))) { $missing.Add($name) }
@@ -178,17 +179,15 @@ try {
   if (-not [string]::IsNullOrWhiteSpace($checkpointUrl) -and -not (Test-R5CheckpointUrl $checkpointUrl)) { throw 'R5_LAB_CHECKPOINT_TARGET_OR_TLS_INVALID' }
   if (-not (Test-R5Certificate $caPath)) { throw 'R5_LAB_CA_INVALID' }
   $endpoint = [Environment]::GetEnvironmentVariable('MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT', 'Process')
+  $shadowCoordinatorKey = [Environment]::GetEnvironmentVariable('MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64', 'Process')
+  if (-not [string]::IsNullOrWhiteSpace($shadowCoordinatorKey) -and
+      (-not (Test-R5Key $shadowCoordinatorKey) -or $shadowCoordinatorKey -ceq $coordinatorText -or $shadowCoordinatorKey -ceq $assertionText)) { throw 'R5_LAB_SHADOW_KEY_INVALID_OR_REUSED' }
   if (-not [string]::IsNullOrWhiteSpace($endpoint)) {
     try { $endpointUri = [Uri]$endpoint } catch { throw 'R5_LAB_CERTIFIED_ENDPOINT_INVALID' }
     if ($endpointUri.Scheme -cne 'https' -or $endpointUri.Host -cne 'uttzuegoegquowakyfoh.supabase.co' -or
         $endpointUri.AbsolutePath -cne '/functions/v1/plan-project-blueprint-v1-shadow' -or
         $endpointUri.Query -or $endpointUri.Fragment -or $endpointUri.UserInfo) { throw 'R5_LAB_CERTIFIED_ENDPOINT_INVALID' }
   }
-  $token = [Environment]::GetEnvironmentVariable('MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_TOKEN', 'Process')
-  if (-not [string]::IsNullOrWhiteSpace($token) -and $token.Length -lt 40) { throw 'R5_LAB_CERTIFIED_CREDENTIAL_INVALID' }
-  $identity = [Environment]::GetEnvironmentVariable('MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_IDENTITY', 'Process')
-  if (-not [string]::IsNullOrWhiteSpace($identity) -and -not $identity.Trim()) { throw 'R5_LAB_CERTIFIED_CREDENTIAL_INVALID' }
-
   foreach ($flag in @('MULTIPLAN_PLAN_RUN_PREFLIGHT_EXPERIMENTAL','MULTIPLAN_STAGE7_R5_INITIALIZATION_ENABLED','MULTIPLAN_STAGE7_R5_PIPELINE_ENABLED')) {
     if ([Environment]::GetEnvironmentVariable($flag, 'Process') -ceq '1') { throw 'R5_LAB_LOCAL_FLAG_MUST_REMAIN_OFF' }
   }
@@ -220,8 +219,6 @@ try {
   $assertionText = $null
   $kid = $null
   $checkpointUrl = $null
-  $token = $null
-  $identity = $null
   $endpoint = $null
   $endpointUri = $null
   $versions = $null

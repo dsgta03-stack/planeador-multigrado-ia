@@ -49,14 +49,17 @@ $r5Required = @(
   'MULTIPLAN_STAGE7_R5_ASSERTION_KID',
   'MULTIPLAN_STAGE7_R5_ASSERTION_KEY_B64',
   'MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT',
-  'MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_TOKEN',
-  'MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_IDENTITY'
+  'MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64'
 )
 if ($EnableR5ForAuthorizedLabTest) {
   $missing = @($r5Required | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_, 'Process')) })
   if ($missing.Count -gt 0) { throw ('R5_LAB_RUNTIME_CONFIG_REQUIRED: ' + ($missing -join ', ')) }
   $caPath = [Environment]::GetEnvironmentVariable('MULTIPLAN_STAGE7_R5_CA_FILE', 'Process')
   if (-not (Test-Path -LiteralPath $caPath -PathType Leaf)) { throw 'R5_LAB_CA_FILE_NOT_FOUND' }
+  $shadowCoordinatorKey = [Environment]::GetEnvironmentVariable('MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64', 'Process')
+  $coordinatorKey = [Environment]::GetEnvironmentVariable('MULTIPLAN_STAGE7_R5_COORDINATOR_KEY_B64', 'Process')
+  $assertionKey = [Environment]::GetEnvironmentVariable('MULTIPLAN_STAGE7_R5_ASSERTION_KEY_B64', 'Process')
+  if ($shadowCoordinatorKey -cnotmatch '^[A-Za-z0-9_-]{43}$' -or $shadowCoordinatorKey -ceq $coordinatorKey -or $shadowCoordinatorKey -ceq $assertionKey) { throw 'R5_LAB_SHADOW_KEY_INVALID_OR_REUSED' }
 }
 
 $scoped = @{

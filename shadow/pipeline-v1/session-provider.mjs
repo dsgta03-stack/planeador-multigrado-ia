@@ -13,6 +13,7 @@ import {SESSION_GRAPH_AUTHORING_INSTRUCTION,SESSION_GRAPH_AUTHORING_PREFLIGHT,me
 import {SESSION_GRAPH_REVIEW_INSTRUCTION} from '../session-graph-v1/reviewer.mjs';
 import {criticalAuditResponseShape} from './critical-audit.mjs';
 import {workedSemanticMissing,teacherExecutabilityMissing,directArtifactErrors} from '../session-graph-v1/authoring.mjs';
+import {isR5ShadowAuthenticatedFetch,R5_SHADOW_LAB_ENDPOINT} from './r5-shadow-authenticated-fetch.mjs';
 
 export const INDAGA_REPAIR_SCOPE_INSTRUCTION='Si pda_official activa INDAGA, la accion debe consultar u observar directamente el objeto expresado en pda_official; no uses como fuente un aspecto periferico del proyecto ni un tema secundario para satisfacer la regex. No basta escribir consulta, observa, compara o registra. La clausula de consulta u observacion debe tratar el contenido oficial; despues procesa/compara/contrasta ESA informacion y registra evidencia trazable. Resuelve tambien los otros requisitos, como PROPONE_LOCAL_ACTION, en la misma accion o secuencia autentica del grado propietario. Conserva WORKED y todos los missing_requirements; no inventes evidencia.';
 export const WORKED_REPAIR_AUDIT='Todos los targets WORKED_COGNITIVE_REQUIREMENTS son bloqueantes: conserva status WORKED y resuelve simultáneamente TODOS sus missing_requirements en student_action de ESA actividad y del grado propietario, conforme al pda_official completo y a recursos autorizados. No heredes acciones de otros grados, actividades ni narrativa global. No cambies PDA ni marques TRANSVERSAL. Para estos targets está prohibido degradar a DEVELOPING, incluso si otra instrucción general lo sugiere. No inventes evidencia ni añadas palabras sólo para aparentar cumplimiento: si no es posible desarrollar acciones auténticas, la propuesta sigue rechazada. Revalida TODOS los targets y TODAS las actividades finales: ltg_decisions/ltg_use, execution.grouping con organización concreta operable y reconocible, contribution_mode/input_refs y functional_requirement_ids. Corregir s3 o s4 no permite omitir s5.';
@@ -66,7 +67,7 @@ const authoringGuardrails=ctx=>{
   functional_requirement_policy:(ctx.blueprint.final_outcome?.functional_requirements||[]).map(r=>({requirement_id:r.requirement_id,criterion:r.criterion,stage_ids:r.stage_ids,evidence:r.evidence,rule:'Enlaza este ID sólo a una actividad que ejecute localmente el criterio y produzca o registre evidencia pertinente; no lo asignes por cobertura nominal ni a una preparación previa.'}))
  };
 };
-function assertConfig({endpoint,token,identity,model}){if(typeof endpoint!=='string'||!endpoint.startsWith('https://')||!ALLOWED_SHADOW_ENDPOINT_SUFFIXES.some(suffix=>endpoint.endsWith(suffix)))throw Error('SESSION_PROVIDER_SHADOW_ENDPOINT_REQUIRED');if(typeof token!=='string'||token.length<40)throw Error('SESSION_PROVIDER_SHADOW_TOKEN_REQUIRED');if(typeof identity!=='string'||!identity)throw Error('SESSION_PROVIDER_SHADOW_IDENTITY_REQUIRED');if(model!==SESSION_PROVIDER_MODEL)throw Error('SESSION_PROVIDER_MODEL_LOCKED');}
+function assertConfig({endpoint,token,identity,model,authenticatedTransport=false,fetchImpl}){if(typeof endpoint!=='string'||!endpoint.startsWith('https://')||!ALLOWED_SHADOW_ENDPOINT_SUFFIXES.some(suffix=>endpoint.endsWith(suffix)))throw Error('SESSION_PROVIDER_SHADOW_ENDPOINT_REQUIRED');if(authenticatedTransport!==true&&(typeof token!=='string'||token.length<40))throw Error('SESSION_PROVIDER_SHADOW_TOKEN_REQUIRED');if(authenticatedTransport!==true&&(typeof identity!=='string'||!identity))throw Error('SESSION_PROVIDER_SHADOW_IDENTITY_REQUIRED');if(authenticatedTransport!==true&&authenticatedTransport!==false)throw Error('SESSION_PROVIDER_AUTH_MODE_INVALID');if(authenticatedTransport===true&&(!isR5ShadowAuthenticatedFetch(fetchImpl)||endpoint!==R5_SHADOW_LAB_ENDPOINT))throw Error('SESSION_PROVIDER_AUTH_TRANSPORT_REQUIRED');if(model!==SESSION_PROVIDER_MODEL)throw Error('SESSION_PROVIDER_MODEL_LOCKED');}
 function providerError(payload,status){const e=Error(payload?.provider_message||payload?.message||payload?.code||`SESSION_PROVIDER_HTTP_${status}`);e.code=payload?.code||'SESSION_PROVIDER_ERROR';e.provider_status=payload?.provider_status||status;e.provider_error_status=payload?.provider_error_status||null;return e;}
 function temporaryProviderReason(payload,status){
  if(payload?.code!=='PROVIDER_ERROR')return null;
@@ -246,8 +247,8 @@ export function validateRepairTargets(proposal,source,targets){
  return true;
 }
 
-export function createSessionGraphDrivers({endpoint,token,identity='multiplan-blueprint-shadow-test-v1',model=SESSION_PROVIDER_MODEL,durableEvidence=true,pollIntervalMs=3000,maxPolls=90,fetchImpl=fetch,sleep=sleepDefault}={}){
- assertConfig({endpoint,token,identity,model});let logicalCalls=0;
+export function createSessionGraphDrivers({endpoint,token,identity='multiplan-blueprint-shadow-test-v1',model=SESSION_PROVIDER_MODEL,durableEvidence=true,pollIntervalMs=3000,maxPolls=90,fetchImpl=fetch,sleep=sleepDefault,authenticatedTransport=false}={}){
+ assertConfig({endpoint,token,identity,model,authenticatedTransport,fetchImpl});let logicalCalls=0;
  fetchImpl=durableOperationFetch(fetchImpl);
  async function call(task,{system,prompt,input,response_schema,input_hash=null}){
   const logical_call=++logicalCalls;

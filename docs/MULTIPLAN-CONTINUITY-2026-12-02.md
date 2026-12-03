@@ -76,3 +76,26 @@ The implementation and the first acceptance record were committed as `9edfac7` a
 ## LAB startup readiness follow-up — 2026-12-02
 
 The isolated launcher now verifies the supplied publishable key with a GET to LAB Auth settings and fails closed on rejection, before starting `npm start`. The user-scoped generic key returned HTTP 401 from LAB; `SUPABASE_URL` and the dedicated LAB publishable key are absent. DPAPI coordinator/assertion files and their restricted ACL remain valid, encoded lengths match, and the existing CA certificate is parseable/current, but the restricted checkpoint URL and certified endpoint credential/version inputs are absent. Port 62047 is free; port 3000 is listening and untouched. The server and real A/B Auth were not started. Details and exact remaining requirements are in `docs/r5-lab-acceptance-attempt-2026-12-02.md`.
+
+## Shadow authentication contract follow-up
+
+The local `plan-project-blueprint-v1-shadow` path now requires both a teacher
+JWT (`verify_jwt=true`, Auth `/user` validation, and `plan_runs` ownership read
+under the same JWT/RLS) and a request-specific coordinator HMAC. Shadow uses a
+fixed LAB audience/path, a distinct HKDF domain and dedicated Shadow key; the
+body hash binds owner, run, operation, request ID and operation content. A
+create-only nonce object is consumed before work. Evidence and traces are
+owner/run scoped and immutable; same-request retries recover the existing
+receipt without a second provider submission. Provider output and errors are
+sanitized. The full contract and remaining caveats are documented in
+`docs/stage7-r5-shadow-auth-contract.md`.
+
+Focused local Node coverage for this change passed 38/38. These tests use
+synthetic Auth, Storage and provider responses and do not establish remote
+acceptance. Supabase documents Edge secrets as project-scoped and available
+to deployed function runtimes; consequently the dedicated HMAC key prevents
+cross-protocol reuse but is not isolated from compromised sibling functions
+that can read their environment. No HMAC key was generated or provisioned,
+and no Edge function was deployed. Remote readiness remains blocked on
+explicit acceptance of that trust boundary, private-bucket verification, and
+secure provisioning of the dedicated Shadow key.

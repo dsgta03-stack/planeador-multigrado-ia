@@ -13,6 +13,8 @@ test('LAB profile loader is pinned to LAB and the restricted IPv4 checkpoint log
   assert.match(loader, /NotAfter\.ToUniversalTime/);
   assert.match(loader, /plan-project-blueprint-v1-shadow/);
   assert.match(loader, /POSTGRES_CANONICAL_V1/);
+  assert.match(loader, /MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64/);
+  assert.match(loader, /R5_LAB_SHADOW_KEY_INVALID_OR_REUSED/);
 });
 
 test('DPAPI material is loaded from the protected vault in memory and process variables are restored', () => {
@@ -38,14 +40,14 @@ test('loader never writes credentials or persistent environment scopes and does 
   }
 });
 
-test('missing non-DPAPI dependencies fail by environment-variable name without looking in other stores', () => {
+test('R5 profile no longer requires a generic Shadow bearer token or identity', () => {
   for (const name of [
     'MULTIPLAN_STAGE7_R5_VERSIONS_JSON',
     'MULTIPLAN_STAGE7_CHECKPOINT_DB_URL',
     'MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT',
-    'MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_TOKEN',
-    'MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_IDENTITY',
   ]) assert.ok(loader.includes(name));
+  assert.match(loader, /MULTIPLAN_STAGE7_R5_COORDINATOR_KEY_B64/);
+  assert.doesNotMatch(loader, /MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_(?:TOKEN|IDENTITY)/);
   assert.match(loader, /R5_LAB_PROFILE_MISSING=/);
   assert.doesNotMatch(loader, /CredentialManager|cmdkey|Get-StoredCredential|WindowsCredential/);
 });
