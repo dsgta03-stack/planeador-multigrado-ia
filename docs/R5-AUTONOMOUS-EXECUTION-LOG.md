@@ -64,3 +64,29 @@ Updated: 2026-12-03
 | Regression test | Local `deno check` PASS; 5 Node tests and 3 Deno Auth tests PASS. |
 | Result | BLOCKED; no deployment occurred. |
 | Commit | Pending. |
+
+### Follow-up supplied by the user
+
+The user subsequently confirmed that `evaluate-pda-gemini-lab` was deployed to LAB with `verify_jwt=true`. This supersedes its earlier “missing” status for planning purposes. Codex did not redeploy it and could not independently verify the current remote function inventory in this session because the Supabase CLI control-plane request failed.
+
+## R5-ERR-005 — LAB acceptance could not start without control-plane state and teacher session
+
+| Field | Result |
+|---|---|
+| Stage | First authenticated remote checkpoint and interruption/recovery acceptance |
+| Original error | `supabase functions list --remote=uttzuegoegquowakyfoh` and `supabase secrets list --remote=uttzuegoegquowakyfoh` both exited 1 in this session. No raw CLI output containing environment details was recorded. |
+| Root cause | Current remote feature/window state could not be read, and no authenticated teacher bearer/session was available to this process. Without those two facts the harness cannot be safely invoked or its prior state restored. |
+| File affected | This execution log only. |
+| Correction | No remote flags, windows, secrets, deployments, or data were changed. The already-running local LAB server was left in place. A valid unauthenticated initialization request returned HTTP 401 `R5_INITIALIZATION_AUTH_REQUIRED`; history and generation requests without bearer returned HTTP 401. The local page returned HTTP 200 and contained the history and resume controls. |
+| Regression test | `node --test tests/r5-attempt-initialization-route.test.mjs tests/r5-normal-resume-route.test.mjs tests/consolidation-r1-history.test.mjs`: 16 PASS, 0 FAIL, 0 SKIP. |
+| Result | BLOCKED for remote checkpoint/recovery. Local UI and unauthenticated access guards PASS. No checkpoint was created or claimed. |
+| Commit | Pending. |
+
+## Current acceptance update — 2026-12-03
+
+- The local server on `127.0.0.1:62047` is healthy (HTTP 200); its served application includes “Mis planeaciones” and “Reanudar”. It was not restarted.
+- Anonymous history and generation requests were rejected with HTTP 401. A valid-shaped initialization request without bearer was rejected with HTTP 401 `R5_INITIALIZATION_AUTH_REQUIRED`.
+- The focused initialization, recovery-route, history, and resume UI tests passed: 16/16.
+- Remote function/secret inventory and current harness window values remain UNKNOWN because the CLI exited 1. The LAB flags/window were not modified.
+- No legitimate A/B session was available to this execution process. No remote checkpoint, interruption, resume, snapshot, or Word export was attempted. These outcomes are NOT_RUN, not PASS.
+- Do not infer that the deployment or acceptance failed; only the control-plane/session path was unavailable. The user-confirmed evaluator deployment was not repeated.
