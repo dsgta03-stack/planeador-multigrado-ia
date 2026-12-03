@@ -2,7 +2,7 @@ param([switch]$Start)
 $ErrorActionPreference = 'Stop'
 
 # Process-only loader for the isolated Stage 7 LAB runtime. It reads only the
-# two explicitly authorized CurrentUser DPAPI files. It never writes secrets to
+# explicitly authorized CurrentUser DPAPI files. It never writes secrets to
 # disk, logs, or persistent environment scopes. By default it validates and
 # reports only presence/status; -Start launches the existing isolated script
 # with its R5 switches off (the enabling switch is never forwarded).
@@ -13,6 +13,7 @@ $expectedLogin = 'multiplan_stage7_checkpoint_login.uttzuegoegquowakyfoh'
 $vaultDir = Join-Path $env:LOCALAPPDATA 'MULTIPLAN-LAB-R5-Coordinator-Complete-20261125'
 $coordinatorPath = Join-Path $vaultDir 'coordinator-key.dpapi'
 $assertionPath = Join-Path $vaultDir 'assertion-key.dpapi'
+$shadowPath = Join-Path $vaultDir 'shadow-coordinator-key.dpapi'
 $kidPath = Join-Path $vaultDir 'assertion-kid.txt'
 $caPath = 'C:\Users\Sanchez O\Downloads\prod-ca-2021.crt'
 $projectRoot = (Resolve-Path -LiteralPath $PSScriptRoot).Path
@@ -26,17 +27,21 @@ $loadedNames = @(
   'SUPABASE_URL',
   'MULTIPLAN_STAGE7_R5_COORDINATOR_KEY_B64',
   'MULTIPLAN_STAGE7_R5_ASSERTION_KEY_B64',
+  'MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64',
   'MULTIPLAN_STAGE7_R5_ASSERTION_KID',
   'MULTIPLAN_STAGE7_R5_CA_FILE'
 )
 foreach ($name in $loadedNames) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 $coordinatorText = $null
 $assertionText = $null
+$shadowText = $null
 $kid = $null
 $coordinatorSecure = $null
 $assertionSecure = $null
 $coordinatorPtr = [IntPtr]::Zero
 $assertionPtr = [IntPtr]::Zero
+$shadowSecure = $null
+$shadowPtr = [IntPtr]::Zero
 
 function Assert-R5VaultAcl([string]$Path, [bool]$Directory) {
   if (-not (Test-Path -LiteralPath $Path)) { throw 'R5_LAB_DPAPI_FILE_MISSING' }
@@ -135,17 +140,22 @@ try {
   Assert-R5VaultAcl -Path $vaultDir -Directory $true
   Assert-R5VaultAcl -Path $coordinatorPath -Directory $false
   Assert-R5VaultAcl -Path $assertionPath -Directory $false
+  Assert-R5VaultAcl -Path $shadowPath -Directory $false
   Assert-R5VaultAcl -Path $kidPath -Directory $false
 
   $coordinatorText = Read-R5DpapiText -Path $coordinatorPath -Secure ([ref]$coordinatorSecure) -Pointer ([ref]$coordinatorPtr)
   $assertionText = Read-R5DpapiText -Path $assertionPath -Secure ([ref]$assertionSecure) -Pointer ([ref]$assertionPtr)
+  $shadowText = Read-R5DpapiText -Path $shadowPath -Secure ([ref]$shadowSecure) -Pointer ([ref]$shadowPtr)
   $kid = [IO.File]::ReadAllText($kidPath).Trim()
   if (-not (Test-R5Key $coordinatorText) -or -not (Test-R5Key $assertionText) -or
-      $coordinatorText -ceq $assertionText -or $kid -cnotmatch '^r5-lab-[a-f0-9]{32}$') {
+      -not (Test-R5Key $shadowText) -or $coordinatorText -ceq $assertionText -or
+      $coordinatorText -ceq $shadowText -or $assertionText -ceq $shadowText -or
+      $kid -cnotmatch '^r5-lab-[a-f0-9]{32}$') {
     throw 'R5_LAB_DPAPI_KEY_FORMAT_INVALID'
   }
   [Environment]::SetEnvironmentVariable('MULTIPLAN_STAGE7_R5_COORDINATOR_KEY_B64', $coordinatorText, 'Process')
   [Environment]::SetEnvironmentVariable('MULTIPLAN_STAGE7_R5_ASSERTION_KEY_B64', $assertionText, 'Process')
+  [Environment]::SetEnvironmentVariable('MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64', $shadowText, 'Process')
   [Environment]::SetEnvironmentVariable('MULTIPLAN_STAGE7_R5_ASSERTION_KID', $kid, 'Process')
   [Environment]::SetEnvironmentVariable('MULTIPLAN_STAGE7_R5_CA_FILE', $caPath, 'Process')
 
@@ -180,8 +190,8 @@ try {
   if (-not (Test-R5Certificate $caPath)) { throw 'R5_LAB_CA_INVALID' }
   $endpoint = [Environment]::GetEnvironmentVariable('MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT', 'Process')
   $shadowCoordinatorKey = [Environment]::GetEnvironmentVariable('MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64', 'Process')
-  if (-not [string]::IsNullOrWhiteSpace($shadowCoordinatorKey) -and
-      (-not (Test-R5Key $shadowCoordinatorKey) -or $shadowCoordinatorKey -ceq $coordinatorText -or $shadowCoordinatorKey -ceq $assertionText)) { throw 'R5_LAB_SHADOW_KEY_INVALID_OR_REUSED' }
+  if (-not (Test-R5Key $shadowCoordinatorKey) -or $shadowCoordinatorKey -cne $shadowText -or
+      $shadowCoordinatorKey -ceq $coordinatorText -or $shadowCoordinatorKey -ceq $assertionText) { throw 'R5_LAB_SHADOW_KEY_INVALID_OR_REUSED' }
   if (-not [string]::IsNullOrWhiteSpace($endpoint)) {
     try { $endpointUri = [Uri]$endpoint } catch { throw 'R5_LAB_CERTIFIED_ENDPOINT_INVALID' }
     if ($endpointUri.Scheme -cne 'https' -or $endpointUri.Host -cne 'uttzuegoegquowakyfoh.supabase.co' -or
@@ -213,11 +223,15 @@ try {
 } finally {
   if ($coordinatorPtr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($coordinatorPtr) }
   if ($assertionPtr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($assertionPtr) }
+  if ($shadowPtr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($shadowPtr) }
   if ($null -ne $coordinatorSecure) { $coordinatorSecure.Dispose() }
   if ($null -ne $assertionSecure) { $assertionSecure.Dispose() }
+  if ($null -ne $shadowSecure) { $shadowSecure.Dispose() }
   $coordinatorText = $null
   $assertionText = $null
+  $shadowText = $null
   $kid = $null
+  $shadowCoordinatorKey = $null
   $checkpointUrl = $null
   $endpoint = $null
   $endpointUri = $null

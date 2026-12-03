@@ -24,6 +24,11 @@ test('DPAPI material is loaded from the protected vault in memory and process va
   assert.match(loader, /SetEnvironmentVariable\(\$name, \$saved\[\$name\], 'Process'\)/);
   assert.match(loader, /R5_DPAPI_KEYS_RECOVERED_IN_MEMORY=PASS/);
   assert.match(loader, /R5_DPAPI_VAULT_ACL=PASS/);
+  assert.match(loader, /shadow-coordinator-key\.dpapi/);
+  assert.match(loader, /Assert-R5VaultAcl -Path \$shadowPath -Directory \$false/);
+  assert.match(loader, /Read-R5DpapiText -Path \$shadowPath/);
+  assert.match(loader, /SetEnvironmentVariable\('MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64', \$shadowText, 'Process'\)/);
+  assert.match(loader, /ZeroFreeBSTR\(\$shadowPtr\)/);
 });
 
 test('loader never writes credentials or persistent environment scopes and does not enable R5', () => {
