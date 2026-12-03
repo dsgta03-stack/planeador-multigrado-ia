@@ -99,3 +99,9 @@ that can read their environment. No HMAC key was generated or provisioned,
 and no Edge function was deployed. Remote readiness remains blocked on
 explicit acceptance of that trust boundary, private-bucket verification, and
 secure provisioning of the dedicated Shadow key.
+
+## Durable recovery shown in normal LAB history — 2026-12-03
+
+The normal LAB history route now asks the existing R5 runtime for a server-only, owner-checked summary of durable checkpoint bundles for unfinished preflight `plan_runs`. It validates the full private bundle before projecting only the revision, SHA-256, completed-stage count, last confirmed stage, verified session count, and unresolved operation count. The HTTP response never contains the bundle or curricular payload. The history UI labels incomplete/blocked/unavailable work and offers an explicit `Reanudar` action only for a verified bundle. Failed preflight rows are checked too; a row status alone never enables recovery. Unresolved provider results retain their request ID and are reported as blocked rather than resent. The final plan remains hidden until existing curricular gates pass and final snapshot persistence is confirmed.
+
+Focused tests passed 80/80; the local PostgreSQL 17.12 recovery integration passed against the existing R5 RPCs; `npm.cmd test` and `npm.cmd run check:v0124` passed. These results do not prove LAB Auth sessions, remote generation, browser-close recovery, history reopen, or DOCX export in LAB. No remote writes/deployment, R5 activation, or production access occurred. See `docs/r5-durable-recovery-ui-integration-2026-12-03.md`. Keep remote R5 gates closed pending separately authorized end-to-end LAB acceptance.

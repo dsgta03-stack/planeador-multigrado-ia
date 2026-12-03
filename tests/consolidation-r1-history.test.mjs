@@ -131,3 +131,49 @@ test("history routes reject missing authorization before network", async () => {
   assert.equal(detail.read().parsed.code, "AUTH_REQUIRED");
   assert.equal(calls, 0);
 });
+
+test('LAB history exposes only a verified private-checkpoint summary for owned preflight runs', async () => {
+  const calls=[];
+  const handlers=createCanonicalHistoryHandlers({
+    env:{MULTIPLAN_AUTH_LAB_ENABLED:'1',SUPABASE_URL:'https://uttzuegoegquowakyfoh.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_SYNTHETIC'},
+    fetchImpl:async url=>{
+      calls.push(String(url));
+      return Response.json([{run_id:RUN_ID,created_at:'2026-12-03T00:00:00Z',updated_at:'2026-12-03T00:01:00Z',status:'GENERATING',engine_version:'MULTIPLAN_SHADOW_PIPELINE_V1',retrieval_version:'PLAN_RUN_PREFLIGHT_V1',input_json:{situacion_problema:'Lectura comprensiva',grados:[3,4]},validator_json:{}}]);
+    },
+    readRecoverySummary:async scope=>{
+      assert.equal(scope.authorization,'Bearer teacher-A');assert.equal(scope.run_id,RUN_ID);
+      return {available:true,state:'INTERRUPTED',revision:7,checkpoint_sha256:'a'.repeat(64),completed_stage_count:3,last_confirmed_stage:'SESSION_REVIEW',session_count:4,pending_operation_count:0,private_bundle:{secret:'must never be returned'}};
+    },bearer,json,
+  });
+  const out=capture();await handlers.list({headers:{authorization:'Bearer teacher-A'}},out.res);const body=out.read().parsed;
+  assert.equal(out.read().status,200);assert.equal(body.items[0].status,'R5_INCOMPLETE');
+  assert.equal(body.items[0].recovery_available,true);assert.equal(body.items[0].recovery_revision,7);
+  assert.equal(body.items[0].checkpoint_sha256,'a'.repeat(64));assert.equal(body.items[0].completed_stage_count,3);
+  assert.equal(body.items[0].session_count,4);assert.equal(body.items[0].title,'Lectura comprensiva');assert.deepEqual(body.items[0].grades,[3,4]);
+  assert.equal(JSON.stringify(body).includes('must never be returned'),false);
+  assert.equal(calls.length,1);
+});
+
+test('LAB history fails closed for unavailable or unverified recovery bundles', async () => {
+  const handlers=createCanonicalHistoryHandlers({
+    env:{MULTIPLAN_AUTH_LAB_ENABLED:'1',SUPABASE_URL:'https://uttzuegoegquowakyfoh.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_SYNTHETIC'},
+    fetchImpl:async()=>Response.json([{run_id:RUN_ID,created_at:'2026-12-03T00:00:00Z',status:'PREPARED',retrieval_version:'PLAN_RUN_PREFLIGHT_V1',input_json:{grados:[5]},validator_json:{}}]),
+    readRecoverySummary:async()=>({available:false,state:'INTEGRITY_BLOCKED',private_payload:{secret:'no'}}),bearer,json,
+  });
+  const out=capture();await handlers.list({headers:{authorization:'Bearer teacher-A'}},out.res);const item=out.read().parsed.items[0];
+  assert.equal(item.status,'R5_RECOVERY_BLOCKED');assert.equal(item.recovery_available,false);
+  assert.equal(Object.hasOwn(item,'private_payload'),false);
+});
+
+test('LAB history checks failed preflight runs for verified durable checkpoints before offering resume', async () => {
+  let reads=0;
+  const handlers=createCanonicalHistoryHandlers({
+    env:{MULTIPLAN_AUTH_LAB_ENABLED:'1',SUPABASE_URL:'https://uttzuegoegquowakyfoh.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_SYNTHETIC'},
+    fetchImpl:async()=>Response.json([{run_id:RUN_ID,created_at:'2026-12-03T00:00:00Z',status:'FAILED',retrieval_version:'PLAN_RUN_PREFLIGHT_V1',input_json:{grados:[4]},validator_json:{}}]),
+    readRecoverySummary:async()=>{reads++;return {available:true,state:'INTERRUPTED',revision:9,checkpoint_sha256:'b'.repeat(64),completed_stage_count:2,last_confirmed_stage:'PROJECT_BLUEPRINT',session_count:0,pending_operation_count:1};},
+    bearer,json,
+  });
+  const out=capture();await handlers.list({headers:{authorization:'Bearer teacher-A'}},out.res);const item=out.read().parsed.items[0];
+  assert.equal(reads,1);assert.equal(item.status,'R5_INCOMPLETE');assert.equal(item.recovery_available,true);
+  assert.equal(item.recovery_revision,9);assert.equal(item.pending_operation_count,1);
+});

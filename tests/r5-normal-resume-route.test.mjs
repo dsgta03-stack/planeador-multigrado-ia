@@ -39,7 +39,7 @@ function response(){let status,body;return {res:{writeHead:value=>{status=value;
 function helpers(){return {readBody:req=>new Promise((resolve,reject)=>{let raw='';req.on('data',chunk=>raw+=chunk);req.on('end',()=>resolve(raw));req.on('error',reject);}),bearer:req=>req.headers.authorization,json:(res,status,body)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify(body));}};}
 
 test('history resume UI script parses with explicit teacher-triggered recovery control',()=>{
- const script=HISTORY_UI.match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1];assert.ok(script);assert.doesNotThrow(()=>new Script(script));assert.match(script,/dataset\.resumeRun/);assert.match(script,/plan_run_mode:'RESUME'/);
+ const script=HISTORY_UI.match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1];assert.ok(script);assert.doesNotThrow(()=>new Script(script));assert.match(script,/dataset\.resumeRun/);assert.match(script,/plan_run_mode:'RESUME'/);assert.match(script,/item\.recovery_available!==true/);assert.match(script,/avance guardado/);assert.match(script,/Último avance confirmado/);
 });
 
 test('normal LAB route initializes once, resumes through the durable coordinator, then persists the final snapshot',async()=>{
@@ -70,4 +70,11 @@ test('uncertain or semantically blocked recovery never persists or exposes a pla
  const base=helpers();let writes=0;
  const handler=createUnifiedPreviewServerRoute({env,...base,fetchImpl:ownerFetch,planRunPreflight:async()=>({mode:'RESUME',owner:ownerA,run_id:runId}),r5Resumer:async()=>({status:'BLOCKED',reason:'LAB_EVIDENCE_BLOCKED',result:null}),snapshotPersister:async()=>{writes++;}});
  const out=response();await handler(request({plan_run_mode:'RESUME',run_id:runId},runId),out.res);assert.equal(out.read().status,409);assert.equal(out.read().body.code,'LAB_EVIDENCE_BLOCKED');assert.equal(out.read().body.plan,null);assert.equal(writes,0);
+});
+
+test('an unresolved durable provider result is surfaced safely and never treated as permission to resend',async()=>{
+ const base=helpers();let writes=0;
+ const handler=createUnifiedPreviewServerRoute({env,...base,fetchImpl:ownerFetch,planRunPreflight:async()=>({mode:'RESUME',owner:ownerA,run_id:runId}),r5Resumer:async()=>({status:'BLOCKED',reason:'DURABLE_RESULT_UNAVAILABLE'}),snapshotPersister:async()=>{writes++;}});
+ const out=response();await handler(request({plan_run_mode:'RESUME',run_id:runId},runId),out.res);
+ assert.equal(out.read().status,409);assert.equal(out.read().body.code,'R5_RECOVERY_PENDING_EVIDENCE');assert.equal(out.read().body.plan,null);assert.equal(writes,0);
 });
