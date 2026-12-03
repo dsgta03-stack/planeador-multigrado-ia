@@ -30,7 +30,7 @@ test('canonical snapshot persistence validates plan hash before persisting exact
       calls++;
       seenAuthorization = authorization;
       seenPlan = value;
-      return { status: 'PERSISTED', hash: 'remote-hash', version: 'FINAL-PLAN-SNAPSHOT-V1' };
+      return { status: 'PERSISTED', hash, version: 'FINAL-PLAN-SNAPSHOT-V1' };
     },
   });
 
@@ -38,7 +38,7 @@ test('canonical snapshot persistence validates plan hash before persisting exact
   assert.equal(seenAuthorization, 'Bearer user-token');
   assert.equal(seenPlan, plan);
   assert.equal(result.status, 'PERSISTED');
-  assert.equal(result.hash, 'remote-hash');
+  assert.equal(result.hash, hash);
   assert.equal(result.canonical_plan_hash, hash);
   assert.equal(CANONICAL_HISTORY_VERSION, 'CANONICAL_HISTORY_V1');
 });
@@ -69,6 +69,18 @@ test('canonical snapshot persistence requires bearer before any persistence', as
   assert.equal(calls, 0);
   assert.equal(result.status, 'SKIPPED');
   assert.equal(result.reason, 'AUTH_REQUIRED');
+});
+
+test('canonical snapshot persistence rejects an acknowledgement for a different hash', async () => {
+  const result = await persistCanonicalSnapshot({
+    authorization: 'Bearer user-token',
+    plan,
+    canonical_plan_hash: hash,
+    persistImpl: async () => ({ status: 'PERSISTED', hash: '0'.repeat(64), version: 'FINAL-PLAN-SNAPSHOT-V1' }),
+  });
+  assert.equal(result.status, 'REJECTED');
+  assert.equal(result.reason, 'SNAPSHOT_HASH_ACK_MISMATCH');
+  assert.equal(result.canonical_plan_hash, hash);
 });
 
 test('history detail promotes final snapshot and recomputes its canonical hash', () => {

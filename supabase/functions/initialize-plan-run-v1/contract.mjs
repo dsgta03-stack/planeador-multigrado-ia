@@ -1,6 +1,6 @@
 // Local preparation only. No provider, checkpoint or recovery operations here.
-export const PLAN_RUN_PREFLIGHT_VERSION='PLAN_RUN_PREFLIGHT_V1';
-export const PLAN_RUN_ENGINE='MULTIPLAN_SHADOW_PIPELINE_V1';
+import {PLAN_RUN_ENGINE,PLAN_RUN_PREFLIGHT_VERSION,planRunInput,planRunRequestHash} from '../_shared/plan-run-binding.mjs';
+export {PLAN_RUN_ENGINE,PLAN_RUN_PREFLIGHT_VERSION,planRunInput,planRunRequestHash};
 // Two independent server-side gates. The LAB release gate must be absent until
 // a separately authorized test window; client input cannot affect either gate.
 export function planRunInitializationEnabled(env){
@@ -10,17 +10,6 @@ export function planRunInitializationEnabled(env){
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(x);
 const ownerId=x=>typeof x==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x);
 const reply=(http_status,code,extra={})=>({http_status,body:{code,...extra}});
-const canonical=x=>x===null||typeof x!=='object'?JSON.stringify(x):Array.isArray(x)?'['+x.map(canonical).join(',')+']':'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}';
-const forbidden=/^(authorization|password|access_token|refresh_token|token|jwt|apikey|api_key|secret|credentials|owner|user_id)$/i;
-export function planRunInput(body){
- const clean=x=>Array.isArray(x)?x.map(clean):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).filter(([k])=>!forbidden.test(k)).map(([k,v])=>[k,clean(v)])):x;
- const input=clean(body);
- for(const key of ['run_id','plan_run_mode','initialization_id'])delete input[key];
- return input;
-}
-async function digest(input){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical({version:PLAN_RUN_PREFLIGHT_VERSION,engine:PLAN_RUN_ENGINE,input})));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');}
-// Local recovery uses the exact same sanitization/versioned canonical digest.
-export const planRunRequestHash=input=>digest(planRunInput(input));
 // Admission is server configuration, never client input. Expiry is checked again after Auth.
 const explicitUtc=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(Date.parse(x)).toISOString()===(x.includes('.')?x:x.replace('Z','.000Z'));
 export function initializationTestWindow({owner,runId,starts,expires},now=Date.now()){
@@ -39,7 +28,7 @@ export async function initializePlanRun({db,authorization,body,admission=null,no
  if(!body||typeof body!=='object'||Array.isArray(body)||body.mode!=='NEW'||!uuid(body.initialization_id)||!body.input_json||typeof body.input_json!=='object'||Array.isArray(body.input_json))return reply(400,'PLAN_RUN_INITIALIZATION_INVALID');
  const run=body.initialization_id.toLowerCase(),input=planRunInput(body.input_json);
  if(new TextEncoder().encode(JSON.stringify(input)).length>450000)return reply(413,'PLAN_RUN_INPUT_TOO_LARGE');
- const requestHash=await digest(input);
+ const requestHash=await planRunRequestHash(input);
  const find=()=>db.from('plan_runs').select('run_id,user_id,request_hash,engine_version,retrieval_version').eq('run_id',run).eq('user_id',owner).limit(1).maybeSingle();
  const verify=row=>row&&ownerId(row.user_id)&&row.user_id.toLowerCase()===owner.toLowerCase()&&typeof row.run_id==='string'&&row.run_id.toLowerCase()===run;
  const existing=row=>!verify(row)?reply(404,'PLAN_RUN_NOT_FOUND'):row.request_hash!==requestHash||row.engine_version!==PLAN_RUN_ENGINE||row.retrieval_version!==PLAN_RUN_PREFLIGHT_VERSION?reply(409,'PLAN_RUN_INITIALIZATION_CONFLICT'):reply(200,'PLAN_RUN_ALREADY_INITIALIZED',{run_id:run,initialization_status:'EXISTING'});

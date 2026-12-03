@@ -14,7 +14,8 @@ const helpers={readBody:async()=>'{"run_id":"private-run"}',bearer:req=>req.auth
  json:(res,status,body)=>{res.status=status;res.body=body;}};
 const success={http_status:200,body:{status:'READY_FOR_TEACHER',renderable:true,canonical_plan_hash:'a'.repeat(64),plan:{title:'fixture'},view_model:{title:'fixture'}}};
 const failure={http_status:500,body:{code:'PIPELINE_NOT_READY',renderable:false,plan:null,canonical_plan_hash:null}};
-function make(kind,{operation=async()=>success,snapshot=async()=>({status:'PERSISTED'}),runtimeFactory}={}){
+const persistedSnapshot={status:'PERSISTED',hash:'a'.repeat(64)};
+function make(kind,{operation=async()=>success,snapshot=async()=>persistedSnapshot,runtimeFactory}={}){
  const counts={runtime:0,lookup:0,operation:0,snapshot:0};
  const options={env,...helpers,runtimeFactory:args=>{counts.runtime++;return runtimeFactory?runtimeFactory(args):async()=>({});},
   curriculumLookupFactory:()=>{counts.lookup++;return async()=>({});},
@@ -55,13 +56,13 @@ for(const kind of ['canonical','certified'])for(const ending of ['success','fail
  }else{
   const r=await invoke(base.handler,request());assert.equal(r.status,ending==='success'?200:ending==='failure'?500:503);
   if(ending==='failure')assert.deepEqual(r.body,kind==='certified'?failure.body:{server_route_version:UNIFIED_PREVIEW_SERVER_ROUTE_VERSION,...failure.body});
-  if(ending==='success')assert.deepEqual(r.body,kind==='certified'?success.body:{server_route_version:UNIFIED_PREVIEW_SERVER_ROUTE_VERSION,...success.body,snapshot_persistence:{status:'PERSISTED'}});
+  if(ending==='success')assert.deepEqual(r.body,kind==='certified'?success.body:{server_route_version:UNIFIED_PREVIEW_SERVER_ROUTE_VERSION,...success.body,snapshot_persistence:persistedSnapshot});
  }
  assert.equal((await invoke(make(kind).handler,request())).status,200);
 });
 test('snapshot persistence retains exclusion until completion',async()=>{
  const entered=deferred(),finish=deferred();
- const first=make('canonical',{snapshot:async()=>{entered.resolve();await finish.promise;return {status:'PERSISTED'};}});
+ const first=make('canonical',{snapshot:async()=>{entered.resolve();await finish.promise;return persistedSnapshot;}});
  const pending=invoke(first.handler,request());await entered.promise;
  try{assert.equal((await invoke(make('legacy').handler,request())).status,409);}
  finally{finish.resolve();await pending;}

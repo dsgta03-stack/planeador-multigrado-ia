@@ -104,7 +104,7 @@ export async function withStageRecovery({sources,drivers,options},continuePipeli
     // Real adapters resolve stable wire IDs and read existing results; missing
     // operations cannot be sent while recovering an ambiguous stage.
     const recovered=config.providerOperations===true
-     ?{status:'COMPLETED',request_id:record.request_id,input_hash,stage,versions_hash:hash(config.versions),artifact:await withProviderOperations({...providerContext,recoverOnly:true},()=>drivers[name](...args))}
+     ?{status:'COMPLETED',request_id:record.request_id,input_hash,stage,versions_hash:hash(config.versions),artifact:await withProviderOperations({...providerContext,recoverOnly:true,allowNewReservationDuringRecovery:true},()=>drivers[name](...args))}
      :await config.protocol.recover({stage,request_id:record.request_id,input_hash});
     if(recovered?.status==='FAILED'){record.operation='FAILED';record.recoverable=recovered.recoverable===true;await save();throw Error('STAGE_OPERATION_FAILED_NO_RESEND');}
     if(recovered?.status==='ACCEPTED'&&record.operation!=='ACCEPTED'){record.operation='ACCEPTED';await save();}

@@ -2,6 +2,12 @@
 [functions.initialize-plan-run-v1]
 verify_jwt = true
 
+[functions.persist-final-plan-snapshot-v1]
+verify_jwt = true
+
+[functions.plan-project-blueprint-v1-shadow]
+verify_jwt = true
+
 [functions.multiplan-stage7-worker-isolated-r4-lab]
 verify_jwt = true
 

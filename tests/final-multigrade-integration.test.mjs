@@ -163,7 +163,7 @@ async function simulate(mutate=()=>{},fault=null,httpBoundary=false,workedV2Expe
   const handler=createUnifiedPreviewServerRoute({env:{MULTIPLAN_V0125_UNIFIED_PREVIEW_ENABLED:'1',...(workedV2Experimental?{MULTIPLAN_WORKED_V2_EXPERIMENTAL:'1'}:{})},readBody:async()=>JSON.stringify(payload),bearer:()=> 'Bearer OFFLINE_USER',json:(res,status,body)=>Object.assign(res,{status,body}),runtimeFactory:config=>{assert.equal(config.workedV2Experimental,workedV2Experimental);return runner;},curriculumLookupFactory:()=>async query=>{
    assert.deepEqual(query.grades,[1,2,3,4,5,6]);assert.deepEqual(query.pda_ids,f.src.constraints.selected_pda_ids);
    return {provenance:f.src.curriculum.corpus_version_or_provenance,pdas:f.src.curriculum.pdas,ltg:[]};
-  },snapshotPersister:async({plan,canonical_plan_hash})=>{snapshots++;assert.equal(canonical_plan_hash,canonicalPlanHash(plan));return {status:'PERSISTED',canonical_plan_hash};}});
+  },snapshotPersister:async({plan,canonical_plan_hash})=>{snapshots++;assert.equal(canonical_plan_hash,canonicalPlanHash(plan));return {status:'PERSISTED',canonical_plan_hash,hash:canonical_plan_hash};}});
   await handler({method:'POST'},capture);return {http:capture,pipelineResult,calls,logs,f,snapshots};
  }
  const result=await runUnifiedPreview({sources:f.src,pipelineRunner:({sources})=>runner(sources)});return {result,pipelineResult,calls,logs,f};}finally{console.error=original;envKeys.forEach((k,i)=>{if(priorEnv[i]===undefined)delete process.env[k];else process.env[k]=priorEnv[i];});}

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomBytes,randomUUID} from 'node:crypto';
+import {rootCertificates} from 'node:tls';
 import {createR5InitializationRuntimeDependencies} from '../lib/consolidation-r1/r5-initialization-runtime.mjs';
 import {hash,sourceBinding} from '../shadow/project-blueprint-v1/contracts.mjs';
 import {sources} from '../shadow/project-blueprint-v1/fixtures/build.mjs';
@@ -11,11 +12,25 @@ const pub='sb_publishable_local_only',coordKey=randomBytes(32).toString('base64u
 const versions={canonical_store:'POSTGRES_CANONICAL_V1',fixture_version:'R5_RUNTIME_FACTORY_TEST_V1'},code='a'.repeat(64);
 const source=sources({grades:[1,2,3,4,5,6],selectedGrades:[5,6],method:'abp'});
 const context={context_version:'CANONICAL_RECOVERY_CONTEXT_V1',context_id:hash({owner,run_id:run}),owner,run_id:run,versions,code_version:code,sources:source,sources_hash:hash(source),source_bindings:sourceBinding(source)};
-const env={MULTIPLAN_STAGE7_R5_INITIALIZATION_ENABLED:'1',SUPABASE_URL:'https://uttzuegoegquowakyfoh.supabase.co',SUPABASE_PUBLISHABLE_KEYS:JSON.stringify({default:pub}),MULTIPLAN_STAGE7_R5_COORDINATOR_KEY_B64:coordKey,MULTIPLAN_STAGE7_R5_VERSIONS_JSON:JSON.stringify(versions)};
+const env={MULTIPLAN_AUTH_LAB_ENABLED:'1',MULTIPLAN_STAGE7_R5_INITIALIZATION_ENABLED:'1',SUPABASE_URL:'https://uttzuegoegquowakyfoh.supabase.co',SUPABASE_PUBLISHABLE_KEY:pub,SUPABASE_PUBLISHABLE_KEYS:JSON.stringify({default:pub}),MULTIPLAN_STAGE7_R5_COORDINATOR_KEY_B64:coordKey,MULTIPLAN_STAGE7_R5_VERSIONS_JSON:JSON.stringify(versions)};
 
 test('R5 runtime factory remains absent while disabled or missing server configuration',()=>{
  assert.equal(createR5InitializationRuntimeDependencies({env:{...env,MULTIPLAN_STAGE7_R5_INITIALIZATION_ENABLED:'0'}}),null);
  assert.equal(createR5InitializationRuntimeDependencies({env:{...env,MULTIPLAN_STAGE7_R5_COORDINATOR_KEY_B64:''}}),null);
+ assert.equal(createR5InitializationRuntimeDependencies({env:{...env,MULTIPLAN_STAGE7_R5_PUBLISHABLE_KEY:'sb_publishable_DIFFERENT_LAB_KEY'}}),null);
+ assert.equal(createR5InitializationRuntimeDependencies({env:{...env,MULTIPLAN_STAGE7_R5_INITIALIZATION_ENABLED:'0',MULTIPLAN_STAGE7_R5_PIPELINE_ENABLED:'0'}}),null);
+});
+
+test('R5 recovery runtime is constructed only for explicit LAB opt-in and complete restricted configuration',()=>{
+ const recoveryEnv={...env,MULTIPLAN_AUTH_LAB_ENABLED:'1',MULTIPLAN_STAGE7_R5_INITIALIZATION_ENABLED:'0',MULTIPLAN_STAGE7_R5_PIPELINE_ENABLED:'1',MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64:randomBytes(32).toString('base64url'),MULTIPLAN_STAGE7_CHECKPOINT_DB_URL:'postgresql://multiplan_stage7_checkpoint_login.uttzuegoegquowakyfoh:synthetic@aws-1-us-east-1.pooler.supabase.com:5432/postgres?sslmode=verify-full',MULTIPLAN_STAGE7_R5_CA_FILE:'synthetic-ca',MULTIPLAN_STAGE7_R5_ASSERTION_KID:'synthetic-kid',MULTIPLAN_STAGE7_R5_ASSERTION_KEY_B64:randomBytes(32).toString('base64url'),MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT:'https://uttzuegoegquowakyfoh.supabase.co/functions/v1/plan-project-blueprint-v1-shadow'};
+ recoveryEnv.MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64=coordKey;
+ assert.equal(createR5InitializationRuntimeDependencies({env:recoveryEnv}),null,'Shadow signing key cannot reuse the shared canonical/checkpoint coordinator key');
+ recoveryEnv.MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64=randomBytes(32).toString('base64url');
+ let postgresCreated=0;
+ const deps=createR5InitializationRuntimeDependencies({env:recoveryEnv,postgresFactory:()=>{postgresCreated++;throw Error('must not connect until an authenticated resume request');},readCaFile:()=>rootCertificates[0]});
+ assert.equal(typeof deps?.r5Resumer,'function');assert.equal(postgresCreated,0);
+ assert.equal(createR5InitializationRuntimeDependencies({env:{...recoveryEnv,MULTIPLAN_STAGE7_R5_PIPELINE_ENABLED:'0'},readCaFile:()=>rootCertificates[0]}),null);
+ assert.equal(createR5InitializationRuntimeDependencies({env:{...recoveryEnv,MULTIPLAN_STAGE7_CHECKPOINT_DB_URL:'postgresql://wrong'},readCaFile:()=>rootCertificates[0]}),null);
 });
 
 test('runtime factory owns signed canonical and checkpoint writes; same request retry stays idempotent',async()=>{
