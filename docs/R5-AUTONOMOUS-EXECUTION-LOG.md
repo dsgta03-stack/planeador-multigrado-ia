@@ -34,5 +34,33 @@ Updated: 2026-12-03
 - PostgreSQL: the existing R5 PostgreSQL 17.12 integration test passed against the real local database/RPC definitions. The test uses synthetic identities and provider outputs.
 - Regressions: focused suite 80 PASS; `npm.cmd test` PASS; `npm.cmd run check:v0124` PASS; `git diff --check` PASS.
 - Existing isolated local UI server: read-only `GET /health` on `127.0.0.1:62047` returned HTTP 200 and the served page contained `Mis planeaciones` and `Reanudar`; the process was left untouched. No teacher-authenticated browser action was performed.
-- NOT RUN: a real Supabase-LAB teacher generation and browser-close/sign-in-again recovery, DOCX export from that recovered LAB snapshot, or remote A/B authorization acceptance. No remote write/deployment or feature activation was performed.
-- Next external gate: separately authorize and execute one controlled LAB end-to-end acceptance with real Auth A/B sessions and a valid LAB generation window; keep R5 disabled outside that window.
+- NOT RUN: a real Supabase-LAB teacher generation and browser-close/sign-in-again recovery, DOCX export from that recovered LAB snapshot, or remote A/B authorization acceptance. No R5 window/flag change or generation occurred.
+- The configured `supabase functions list --remote=uttzuegoegquowakyfoh` call returned `failed to list functions: TransportError`; a secrets-name inventory also exited 1 and did not establish any remote flag/window values. No values were printed.
+- The CLI deployment attempt for the explicitly missing curricular dependency `evaluate-pda-gemini-lab` returned `HostedMutationConsentRequiredError` and stated `Nothing was changed`; the function was not deployed. The candidate's local Deno check and 8 focused Node/Deno auth tests passed, with `verify_jwt=true`.
+- Next external gates: obtain explicit consent for the CLI-required one-function LAB deployment, then restore a working read-only remote control-plane path to inspect the window/flags and conduct the real A/B acceptance. Keep R5 closed until those controls are verifiably bounded.
+
+## R5-ERR-003 — LAB control-plane preflight transport unavailable
+
+| Field | Result |
+|---|---|
+| Stage | Read-only LAB function and secret-name preflight |
+| Original error | `supabase functions list --remote=uttzuegoegquowakyfoh`: `failed to list functions: TransportError`. The secrets-name inventory returned CLI exit 1; its raw stderr was intentionally not emitted. |
+| Root cause | Supabase CLI control-plane transport did not complete from this session; current remote flag/window state could not be verified. |
+| File affected | None. |
+| Correction | No repeated blind request and no remote state changes. The exact project ref remained pinned in each attempted command. |
+| Regression test | Not applicable; this is external control-plane access. |
+| Result | BLOCKED; remote flags/windows are UNKNOWN, not PASS. |
+| Commit | Pending. |
+
+## R5-ERR-004 — CLI hosted-mutation consent gate
+
+| Field | Result |
+|---|---|
+| Stage | Deploy missing `evaluate-pda-gemini-lab` dependency to LAB |
+| Original error | `HostedMutationConsentRequiredError`: CLI required confirmation before `--yes`, and stated `Nothing was changed`. |
+| Root cause | The Supabase CLI requires explicit hosted-mutation consent in agent mode. |
+| File affected | None. |
+| Correction | No retry with `--yes`; request one explicit approval for this exact LAB function only. |
+| Regression test | Local `deno check` PASS; 5 Node tests and 3 Deno Auth tests PASS. |
+| Result | BLOCKED; no deployment occurred. |
+| Commit | Pending. |
