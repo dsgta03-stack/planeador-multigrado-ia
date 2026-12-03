@@ -33,5 +33,6 @@ Updated: 2026-12-03
 - Local application wiring: history summary, explicit resume control, unresolved-operation messaging, and existing final snapshot gate are integrated.
 - PostgreSQL: the existing R5 PostgreSQL 17.12 integration test passed against the real local database/RPC definitions. The test uses synthetic identities and provider outputs.
 - Regressions: focused suite 80 PASS; `npm.cmd test` PASS; `npm.cmd run check:v0124` PASS; `git diff --check` PASS.
+- Existing isolated local UI server: read-only `GET /health` on `127.0.0.1:62047` returned HTTP 200 and the served page contained `Mis planeaciones` and `Reanudar`; the process was left untouched. No teacher-authenticated browser action was performed.
 - NOT RUN: a real Supabase-LAB teacher generation and browser-close/sign-in-again recovery, DOCX export from that recovered LAB snapshot, or remote A/B authorization acceptance. No remote write/deployment or feature activation was performed.
 - Next external gate: separately authorize and execute one controlled LAB end-to-end acceptance with real Auth A/B sessions and a valid LAB generation window; keep R5 disabled outside that window.

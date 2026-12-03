@@ -19,6 +19,7 @@ This change connects the existing Stage 7 checkpoint bundle to the LAB history U
 - Real PostgreSQL 17.12 R5 integration test: PASS (one test). It exercised the existing SQL RPC path, checkpoint revision/hash changes, lease/fencing, durable result reconciliation after interruption, no provider replay for completed operations, gate approval/rejection, tenant isolation, assertion verification, and nonce concurrency. Provider responses and teacher identities were synthetic; this is not Supabase Auth/LAB acceptance.
 - `npm.cmd test`: PASS (36 tests reported by the repository script).
 - `npm.cmd run check:v0124`: PASS.
+- Existing isolated local server: `GET http://127.0.0.1:62047/health` returned HTTP 200; the served page contains `Mis planeaciones` and `Reanudar`. This verifies the UI assets are served, not a teacher-authenticated browser journey. The process was not restarted or modified.
 - No remote database write, function deployment, R5 activation, or production request was made.
 
 ## Acceptance boundary
