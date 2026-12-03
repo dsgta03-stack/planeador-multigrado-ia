@@ -1,0 +1,49 @@
+{
+  "format": "MULTIPLAN-R5-LAB-PREIMPORT-COMPARE-V2",
+  "target_project_ref": "uttzuegoegquowakyfoh",
+  "source_project_ref": "dvcrwzxznuqongutnifn",
+  "relation_key": [
+    "project_id",
+    "pda_id"
+  ],
+  "comparison_method": "Exact composite primary keys; compare all non-annotation fields; permit only the verified provisional annotation text and the reported NULL target pda.fts.",
+  "remote_writes_performed": false,
+  "remote_deployments_performed": false,
+  "counts": {
+    "pda": 8,
+    "projects_ltg": 1,
+    "project_pda": 8
+  },
+  "matching_identifiers": {
+    "pda": [
+      "F5-ENS-5-052",
+      "F5-ENS-5-053",
+      "F5-ENS-5-054",
+      "F5-ENS-5-055",
+      "F5-ENS-5-056",
+      "F5-ENS-5-057",
+      "F5-ENS-5-058",
+      "F5-ENS-5-059"
+    ],
+    "projects_ltg": [
+      "F5-LTG-5-AUL-017"
+    ],
+    "project_pda": [
+      "F5-LTG-5-AUL-017\u0000F5-ENS-5-052",
+      "F5-LTG-5-AUL-017\u0000F5-ENS-5-053",
+      "F5-LTG-5-AUL-017\u0000F5-ENS-5-054",
+      "F5-LTG-5-AUL-017\u0000F5-ENS-5-055",
+      "F5-LTG-5-AUL-017\u0000F5-ENS-5-056",
+      "F5-LTG-5-AUL-017\u0000F5-ENS-5-057",
+      "F5-LTG-5-AUL-017\u0000F5-ENS-5-058",
+      "F5-LTG-5-AUL-017\u0000F5-ENS-5-059"
+    ]
+  },
+  "differing_annotations": {
+    "pda": 8,
+    "projects_ltg": 1,
+    "project_pda": 8
+  },
+  "source_fts_expression_sha256": "aa49b97c06e10d5435d73877bff29e2356c7a91b1e306634dc303d5188f19550",
+  "allowed_target_fts_state": "pda.fts is an ordinary nullable tsvector; the 8 snapshot rows must have NULL before reconciliation."
+}

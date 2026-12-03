@@ -1,0 +1,64 @@
+{
+    "format":  "MULTIPLAN-CURRICULAR-RECOVERED-SOURCE-MANIFEST-V1",
+    "pr":  12,
+    "commit":  "fa075c775dfcf1d41b23f04ed4981044af11bb17",
+    "source_project_ref":  "dvcrwzxznuqongutnifn",
+    "verification":  "All source files match the exact PR #12 tree at the listed commit (Git blob IDs); SHA-256 is computed over exact local bytes.",
+    "files":  [
+                  {
+                      "path":  "recovery/curricular-source/README.md",
+                      "git_blob":  "fb360ea3e92fee25ef202bd700a7f8e1931302f0",
+                      "sha256":  "8f6199cc901c3b67547a667dd9d4caeb4f9c525360e33078badb008bf18e9e6b"
+                  },
+                  {
+                      "path":  "recovery/curricular-source/edge-functions/evaluate-pda-gemini-lab/index.ts",
+                      "git_blob":  "d45beffe342162e7079772318416b0c3dc97d690",
+                      "sha256":  "1635b15386a064618e4d04c0f2b3e49839aad8f6bcfa2ac62ee75ddac7642ca9"
+                  },
+                  {
+                      "path":  "recovery/curricular-source/edge-functions/generate-teaching-material-lab/index.ts",
+                      "git_blob":  "3641283c0f91848b9000d4a390f92820a3c444b8",
+                      "sha256":  "bf10bfb4090aa5fc47ebd5542b2970c9abe690cd2968d179f5d64e37e4c96a50"
+                  },
+                  {
+                      "path":  "recovery/curricular-source/edge-functions/recommend-methodology-v1/index.ts",
+                      "git_blob":  "b0d4063345ddd96f9b339793807b82120e7a8197",
+                      "sha256":  "fa96e6cc2832282d7063a05f569e61ec30e6d46349ad422c1f2dfe59fae0dfd9"
+                  },
+                  {
+                      "path":  "recovery/curricular-source/sql/evaluate_pda_relevance_lab_v1.sql",
+                      "git_blob":  "cc376fcfd4f1939074acbdd5101092971b6a5dd9",
+                      "sha256":  "68562cdb5f5ae0c5d81f096b683450cd21d57f2adbc634d2fda753dd2212cb24"
+                  },
+                  {
+                      "path":  "recovery/curricular-source/sql/evaluate_pda_relevance_lab_v2.sql",
+                      "git_blob":  "26e8dc5d1a53d0d7cdbc5fa17acdd5ce50284939",
+                      "sha256":  "078802a36f6ceba7af45c3c10d7ede52b41e1c42fd8dc598c1f4ff7dfdbcffe7"
+                  },
+                  {
+                      "path":  "recovery/curricular-source/sql/evaluate_pda_relevance_lab_v3.sql",
+                      "git_blob":  "cfe45ad738a38a9bec00eebe0dfeaa5a539e4931",
+                      "sha256":  "26f053129d275e117cd8462488028b07377f9ff8e5d4e037ac490fb5bb26b8c7"
+                  },
+                  {
+                      "path":  "recovery/curricular-source/sql/evaluate_pda_relevance_lab_v4.sql",
+                      "git_blob":  "c1551acffa3226128c53c868afe77138c736f35e",
+                      "sha256":  "8b5797565f1c58900860f4d472324cd9c5dbec1f5a539dd0a47e5e43ca464e6c"
+                  },
+                  {
+                      "path":  "recovery/curricular-source/sql/projects_for_pda.sql",
+                      "git_blob":  "2dec67a77fe9779bb1f3f58750c4f181fa01ae2a",
+                      "sha256":  "c1dfca826e6aee407f27cd772da771088495b1d3fcd3d82ef897b5dcaa1ef533"
+                  },
+                  {
+                      "path":  "recovery/curricular-source/sql/retrieve_case_candidates_v3_problem_first.sql",
+                      "git_blob":  "8d71eef92dbba06a37f917f25c6bba89bc99918e",
+                      "sha256":  "201312afe975105c68efa8e3c4f3854ef74e27ec08a56717a18a063dedde0aa6"
+                  },
+                  {
+                      "path":  "recovery/curricular-source/sql/pda_metadata.schema.reference.sql",
+                      "git_blob":  "5ed6214d47e9e3991e1c56ccbfcdaab337a8bbf4",
+                      "sha256":  "9b649739d3635b40e1c9e877691b078d93ba9ac82cf912c748cf09415295431c"
+                  }
+              ]
+}
