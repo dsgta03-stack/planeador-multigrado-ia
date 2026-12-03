@@ -95,11 +95,14 @@ try {
     try {
         $entries = @($archive.Entries | Where-Object { -not $_.FullName.EndsWith('/') })
         $expectedNames = @($manifestFiles.path) + 'DEPLOY-MANIFEST.json'
-        if ($entries.Count -ne $expectedNames.Count -or @(Compare-Object ($entries.FullName | Sort-Object) ($expectedNames | Sort-Object)).Count -ne 0) {
+        $actualNames = @($entries | ForEach-Object { $_.FullName.Replace('\', '/') })
+        $differences = @(Compare-Object -ReferenceObject @($actualNames | Sort-Object) -DifferenceObject @($expectedNames | Sort-Object))
+        if ($entries.Count -ne $expectedNames.Count -or $differences.Count -ne 0) {
             throw 'PACKAGE_ARCHIVE_FILE_SET_MISMATCH'
         }
         foreach ($item in $manifestFiles) {
-            $zipEntry = $archive.GetEntry($item.path)
+            $zipEntry = @($entries | Where-Object { $_.FullName.Replace('\', '/') -ceq $item.path })[0]
+            if ($null -eq $zipEntry) { throw "PACKAGE_ARCHIVE_ENTRY_MISSING:$($item.path)" }
             $stream = $zipEntry.Open()
             try {
                 $sha = [System.Security.Cryptography.SHA256]::Create()
