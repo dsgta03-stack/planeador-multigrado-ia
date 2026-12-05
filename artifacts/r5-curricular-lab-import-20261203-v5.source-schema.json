@@ -1,0 +1,470 @@
+{
+  "pda": [
+    {
+      "name": "pda_id",
+      "default": null,
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "phase",
+      "default": null,
+      "nullable": "NO",
+      "udt_name": "int2",
+      "data_type": "smallint",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "grade",
+      "default": null,
+      "nullable": "NO",
+      "udt_name": "int2",
+      "data_type": "smallint",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "field",
+      "default": null,
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "content_official",
+      "default": null,
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "pda_official",
+      "default": null,
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "source_id",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "source_page",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "verification_status",
+      "default": "'Verificado'::text",
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "audit_note",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "active",
+      "default": "true",
+      "nullable": "NO",
+      "udt_name": "bool",
+      "data_type": "boolean",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "fts",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "tsvector",
+      "data_type": "tsvector",
+      "udt_schema": "pg_catalog",
+      "is_generated": "ALWAYS",
+      "generation_expression": "(setweight(to_tsvector('spanish'::regconfig, COALESCE(content_official, ''::text)), 'A'::\"char\") || setweight(to_tsvector('spanish'::regconfig, COALESCE(pda_official, ''::text)), 'A'::\"char\") || setweight(to_tsvector('spanish'::regconfig, COALESCE(field, ''::text)), 'B'::\"char\"))"
+    }
+  ],
+  "project_pda": [
+    {
+      "name": "project_id",
+      "default": null,
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "pda_id",
+      "default": null,
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "verification_type",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "note",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "active",
+      "default": "true",
+      "nullable": "NO",
+      "udt_name": "bool",
+      "data_type": "boolean",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    }
+  ],
+  "pda_metadata": [
+    {
+      "name": "pda_id",
+      "default": null,
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "semantic_domains",
+      "default": "'{}'::text[]",
+      "nullable": "NO",
+      "udt_name": "_text",
+      "data_type": "ARRAY",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "possible_problems",
+      "default": "'{}'::text[]",
+      "nullable": "NO",
+      "udt_name": "_text",
+      "data_type": "ARRAY",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "compatible_contexts",
+      "default": "'{}'::text[]",
+      "nullable": "NO",
+      "udt_name": "_text",
+      "data_type": "ARRAY",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "cognitive_actions",
+      "default": "'{}'::text[]",
+      "nullable": "NO",
+      "udt_name": "_text",
+      "data_type": "ARRAY",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "potential_interests",
+      "default": "'{}'::text[]",
+      "nullable": "NO",
+      "udt_name": "_text",
+      "data_type": "ARRAY",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "observable_support_needs",
+      "default": "'{}'::text[]",
+      "nullable": "NO",
+      "udt_name": "_text",
+      "data_type": "ARRAY",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "potential_axes",
+      "default": "'{}'::text[]",
+      "nullable": "NO",
+      "udt_name": "_text",
+      "data_type": "ARRAY",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "multigrade_potential",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "search_text",
+      "default": "''::text",
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "metadata_version",
+      "default": "'V1'::text",
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "review_status",
+      "default": "'Inicial'::text",
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "metadata_origin",
+      "default": "'IA heurística V1; no sustituye texto oficial'::text",
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "metadata_fts",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "tsvector",
+      "data_type": "tsvector",
+      "udt_schema": "pg_catalog",
+      "is_generated": "ALWAYS",
+      "generation_expression": "to_tsvector('spanish'::regconfig, COALESCE(search_text, ''::text))"
+    }
+  ],
+  "projects_ltg": [
+    {
+      "name": "project_id",
+      "default": null,
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "phase",
+      "default": null,
+      "nullable": "NO",
+      "udt_name": "int2",
+      "data_type": "smallint",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "grade",
+      "default": null,
+      "nullable": "NO",
+      "udt_name": "int2",
+      "data_type": "smallint",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "book",
+      "default": null,
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "scenario",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "name",
+      "default": null,
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "start_page",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "end_page",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "related_contents",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "purpose",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "central_product",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "source_id",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "verification_status",
+      "default": null,
+      "nullable": "NO",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "audit_note",
+      "default": null,
+      "nullable": "YES",
+      "udt_name": "text",
+      "data_type": "text",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    },
+    {
+      "name": "active",
+      "default": "true",
+      "nullable": "NO",
+      "udt_name": "bool",
+      "data_type": "boolean",
+      "udt_schema": "pg_catalog",
+      "is_generated": "NEVER",
+      "generation_expression": null
+    }
+  ]
+}

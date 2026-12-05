@@ -1,0 +1,63 @@
+{
+  "source_project": "uttzuegoegquowakyfoh",
+  "table": "project_pda",
+  "snapshot_kind": "preimport_readonly",
+  "rows": [
+    {
+      "project_id": "F5-LTG-5-AUL-017",
+      "pda_id": "F5-ENS-5-052",
+      "verification_type": "Verificado",
+      "note": "LAB provisional sample; not editorially certified | source note: Vinculación Fase 5 + LTG vigente",
+      "active": true
+    },
+    {
+      "project_id": "F5-LTG-5-AUL-017",
+      "pda_id": "F5-ENS-5-053",
+      "verification_type": "Verificado",
+      "note": "LAB provisional sample; not editorially certified | source note: Vinculación Fase 5 + LTG vigente",
+      "active": true
+    },
+    {
+      "project_id": "F5-LTG-5-AUL-017",
+      "pda_id": "F5-ENS-5-054",
+      "verification_type": "Verificado",
+      "note": "LAB provisional sample; not editorially certified | source note: Vinculación Fase 5 + LTG vigente",
+      "active": true
+    },
+    {
+      "project_id": "F5-LTG-5-AUL-017",
+      "pda_id": "F5-ENS-5-055",
+      "verification_type": "Verificado",
+      "note": "LAB provisional sample; not editorially certified | source note: Vinculación Fase 5 + LTG vigente",
+      "active": true
+    },
+    {
+      "project_id": "F5-LTG-5-AUL-017",
+      "pda_id": "F5-ENS-5-056",
+      "verification_type": "Verificado",
+      "note": "LAB provisional sample; not editorially certified | source note: Vinculación Fase 5 + LTG vigente",
+      "active": true
+    },
+    {
+      "project_id": "F5-LTG-5-AUL-017",
+      "pda_id": "F5-ENS-5-057",
+      "verification_type": "Verificado",
+      "note": "LAB provisional sample; not editorially certified | source note: Vinculación Fase 5 + LTG vigente",
+      "active": true
+    },
+    {
+      "project_id": "F5-LTG-5-AUL-017",
+      "pda_id": "F5-ENS-5-058",
+      "verification_type": "Verificado",
+      "note": "LAB provisional sample; not editorially certified | source note: Vinculación Fase 5 + LTG vigente",
+      "active": true
+    },
+    {
+      "project_id": "F5-LTG-5-AUL-017",
+      "pda_id": "F5-ENS-5-059",
+      "verification_type": "Verificado",
+      "note": "LAB provisional sample; not editorially certified | source note: Vinculación Fase 5 + LTG vigente",
+      "active": true
+    }
+  ]
+}
