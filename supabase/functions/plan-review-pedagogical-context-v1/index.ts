@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+import { mergePdaTraceResults, planPdaIds, pdaTraceReview } from "./pda-trace.mjs";
 
 const URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -13,67 +14,8 @@ const CORS = {
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json; charset=utf-8" } });
 const strings = (x: unknown) => [...new Set((Array.isArray(x) ? x : []).map(v => String(v || "").trim()).filter(Boolean))].sort();
-const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 const norm = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 const safeText = (v: unknown, max = 900) => String(v ?? "").trim().slice(0, max);
-
-function planPdaIds(plan: any) {
-  const ids: string[] = [];
-  for (const x of plan?.pda_justifications || []) if (x?.pda_id) ids.push(String(x.pda_id));
-  for (const x of plan?.evaluation || []) if (x?.pda_id) ids.push(String(x.pda_id));
-  for (const s of plan?.sessions || []) {
-    ids.push(...strings(s?.pda_ids));
-    for (const m of s?.work_moments || []) {
-      ids.push(...strings(m?.direct_teacher_pda_ids));
-      for (const b of m?.other_blocks || []) ids.push(...strings(b?.pda_ids));
-      for (const t of m?.grade_tasks || []) ids.push(...strings(t?.pda_ids));
-    }
-  }
-  return strings(ids);
-}
-
-function actualSessionPdas(session: any) {
-  const ids: string[] = [];
-  for (const m of session?.work_moments || []) {
-    ids.push(...strings(m?.direct_teacher_pda_ids));
-    for (const b of m?.other_blocks || []) ids.push(...strings(b?.pda_ids));
-    for (const t of m?.grade_tasks || []) ids.push(...strings(t?.pda_ids));
-  }
-  return strings(ids);
-}
-
-function pdaTraceFindings(plan: any, authoritativeIds: string[]) {
-  if (!Array.isArray(plan?.sessions) || !plan.sessions.length) return [];
-  const findings: any[] = [];
-  for (const s of plan.sessions) {
-    const declared = strings(s?.pda_ids);
-    const actual = actualSessionPdas(s);
-    if (!actual.length || sameSet(declared, actual)) continue;
-    const n = Number(s?.session_number) || null;
-    if (authoritativeIds.length > 1 && sameSet(declared, authoritativeIds) && !sameSet(actual, authoritativeIds)) {
-      findings.push({
-        rule_id: "PDA-04", severity: "CRITICAL", status: "FAIL", scope: { session_number: n },
-        failure: `La sesión declara los ${declared.length} PDA seleccionados, pero sus actividades trazables sólo movilizan ${actual.length}.`,
-        pedagogical_reason: "No deben marcarse automáticamente todos los PDA como trabajados en todas las sesiones.",
-        expected_behavior: "Declarar por sesión únicamente los PDA realmente movilizados; los demás deben quedar en desarrollo o no movilizados.",
-        observed_evidence: `PDA declarados: ${declared.join(", ")}. PDA presentes en momentos de trabajo: ${actual.join(", ")}.`,
-        recommendation: "Ajustar la trazabilidad de la sesión sin cambiar la selección curricular del docente.",
-        source: "DETERMINISTIC-CONTEXT-POSTCHECK",
-      });
-    } else {
-      findings.push({
-        rule_id: "PDA-03", severity: "CRITICAL", status: "FAIL", scope: { session_number: n },
-        failure: "Los PDA declarados en la cabecera de la sesión no coinciden con los PDA realmente movilizados en sus momentos de trabajo.",
-        pedagogical_reason: "La trazabilidad por sesión debe distinguir con fidelidad qué PDA se trabajan, se desarrollan o no se movilizan.",
-        expected_behavior: "La declaración de PDA de la sesión debe corresponder con las actividades y evidencias ejecutables.",
-        observed_evidence: `PDA declarados: ${declared.join(", ") || "ninguno"}. PDA presentes en momentos de trabajo: ${actual.join(", ")}.`,
-        recommendation: "Corregir la trazabilidad de la sesión sin alterar la selección curricular general del docente.",
-        source: "DETERMINISTIC-CONTEXT-POSTCHECK",
-      });
-    }
-  }
-  return findings;
-}
 
 function methodologySession(plan: any, sessionNumber: number) {
   return (plan?.methodology_engine?.sessions || []).find((x: any) => Number(x?.session_number) === sessionNumber) || null;
@@ -175,23 +117,14 @@ function calibratedSummary(findings: any[]) {
   };
 }
 
-function mergeAndCalibrate(core: any, plan: any, traceFindings: any[], contextSource: string, officialRows: any[]) {
+function mergeAndCalibrate(core: any, plan: any, trace: ReturnType<typeof pdaTraceReview>, contextSource: string, officialRows: any[]) {
   if (!core || typeof core !== "object") return core;
   if (!core.rule_results || typeof core.rule_results !== "object") core.rule_results = {};
 
-  const traceByRule = new Map<string, any[]>();
-  for (const f of traceFindings) {
-    if (!traceByRule.has(f.rule_id)) traceByRule.set(f.rule_id, []);
-    traceByRule.get(f.rule_id)!.push(f);
-  }
-  core.rule_results["PDA-04"] = traceByRule.has("PDA-04")
-    ? { status: "FAIL", detail: "Se detectó sobredeclaración de todos los PDA respecto de las actividades trazables." }
-    : { status: "PASS", detail: "No se detectó sobredeclaración automática de todos los PDA." };
-  core.rule_results["PDA-03"] = traceByRule.has("PDA-03")
-    ? { status: "FAIL", detail: "La declaración de PDA por sesión no coincide con sus momentos de trabajo." }
-    : { status: "PASS", detail: "La declaración de PDA por sesión coincide con los PDA trazables en las sesiones evaluadas." };
+  const traceFindings = trace.findings;
+  Object.assign(core.rule_results, mergePdaTraceResults(trace, core.rule_results, core.findings));
 
-  const authoritative = new Set(["TIME-01", "SES-03", "PRJ-04", "EVD-05", "PDA-06", "PDA-04", "PDA-03"]);
+  const authoritative = new Set(["TIME-01", "SES-03", "PRJ-04", "EVD-05", "PDA-06"]);
   const suppressed: any[] = [];
   const kept: any[] = [];
   for (const row of Array.isArray(core.findings) ? core.findings : []) {
@@ -236,11 +169,11 @@ function mergeAndCalibrate(core: any, plan: any, traceFindings: any[], contextSo
 
   core.critical_count = core.findings.filter((x: any) => x?.severity === "CRITICAL").length;
   core.warning_count = core.findings.filter((x: any) => x?.severity === "WARNING").length;
-  core.status = core.critical_count ? "BLOCKED" : core.warning_count ? "NEEDS_ADJUSTMENT" : (core.semantic_review?.status === "DEGRADED" ? "NEEDS_ADJUSTMENT" : "PEDAGOGICALLY_COHERENT");
+  core.status = core.critical_count ? "BLOCKED" : core.warning_count || trace.status === "NOT_EVALUABLE" ? "NEEDS_ADJUSTMENT" : (core.semantic_review?.status === "DEGRADED" ? "NEEDS_ADJUSTMENT" : "PEDAGOGICALLY_COHERENT");
   core.score = Math.max(0, 100 - core.critical_count * 15 - core.warning_count * 4);
   if (core.semantic_review?.status === "DEGRADED") core.score = Math.min(core.score, 79);
 
-  const notEvaluable = strings(core.not_evaluable_rules).filter((id: string) => core.rule_results?.[id]?.status !== "PASS" && core.rule_results?.[id]?.status !== "FAIL");
+  const notEvaluable = strings([...(Array.isArray(core.not_evaluable_rules) ? core.not_evaluable_rules : []), ...Object.keys(trace.results)]).filter((id: string) => core.rule_results?.[id]?.status !== "PASS" && core.rule_results?.[id]?.status !== "FAIL");
   core.not_evaluable_rules = notEvaluable;
   core.not_evaluable_count = notEvaluable.length;
   core.raw_semantic_summary = core.summary || {};
@@ -310,7 +243,7 @@ Deno.serve(async req => {
     let core: any;
     try { core = JSON.parse(raw); } catch { return json({ code: "PEDAGOGICAL_REVIEW_INVALID_CORE_RESPONSE" }, 502); }
 
-    const trace = pdaTraceFindings(plan, authoritativeIds);
+    const trace = pdaTraceReview(plan, authoritativeIds);
     const merged = mergeAndCalibrate(core, plan, trace, contextSource, officialRows);
     return new Response(JSON.stringify(merged), {
       status: 200,
