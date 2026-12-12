@@ -1,3 +1,4 @@
+import {PDA_REFERENCE_FORMAT} from './text-evidence.mjs';
 // Gemini structured-output schema compatibility, verified 2026-09-24.
 // Local authoring validation remains authoritative; provider schemas are decoder contracts only.
 export const PROVIDER_SCHEMA_VERSION='GEMINI_JSON_SCHEMA_SUBSET_V2';
@@ -48,12 +49,22 @@ export function providerPdaReviewShapeSchema(strict){
  };
  const schema=project(strict);
  const component=schema.properties.pda_checks.items.properties.component_checks.items;
- for(const key of ['official_span','anchor_quote','contribution_quote','operation_quote','evidence_quote'])component.properties[key]={type:'string'};
+ const ranges=component.required.filter(name=>!['official_span','anchor_quote','contribution_quote','operation_quote','evidence_quote'].includes(name));
+ for(const field of ['official_span','anchor_quote','contribution_quote','operation_quote','evidence_quote'])
+  delete component.properties[field];
+ for(const field of ['official_ref','anchor_ref','contribution_ref','operation_ref','evidence_ref']){
+  component.properties[field]={type:'array',items:{type:'integer'}};
+  ranges.push(field);
+ }
+ component.required=ranges;
  component.properties.component_type={type:'integer',minimum:0,maximum:8,description:'0 ACTION, 1 OBJECT, 2 QUANTITY, 3 LIMIT, 4 CONDITION, 5 REGULARITY, 6 RELATION, 7 PURPOSE, 8 OTHER'};
- schema.properties.pda_reference_format={type:'string',enum:['PDA_COMPONENT_QUOTES_V1']};
+ const pdaItem=schema.properties.pda_checks.items;
+ delete pdaItem.properties.operation_quote;
+ pdaItem.required=pdaItem.required.filter(name=>name!=='operation_quote');
+ schema.properties.pda_reference_format={type:'string',enum:[PDA_REFERENCE_FORMAT]};
  schema.required.push('pda_reference_format');
  assertProviderSchema(schema);
- return {schema,removed,version:PROVIDER_SCHEMA_VERSION,profile:'PDA_REVIEW_SHAPE_V3_QUOTES'};
+ return {schema,removed,version:PROVIDER_SCHEMA_VERSION,profile:'PDA_REVIEW_SHAPE_V4_REFERENCES'};
 }
 export function providerAuthoringShapeSchema(local){
  // Gemini 3.5 Flash-Lite rejects the full compact-authoring constraint graph with HTTP 400,

@@ -118,3 +118,36 @@ test('composition drift is rejected before binding and repair receives exact aut
  assert.deepEqual(result.errors[0].outcome_binding_diagnostics,[{field:'description',revision:2,phase:'REPAIR'}]);
  assert.equal(bad.final_outcome.name,p.final_outcome.name+' ');
 });
+
+test('construction preflight preserves exact operations, time, and curricular ownership for all six grade counts',async()=>{
+ const {CATALOG}=await import('../../project-blueprint-v1/catalog.mjs');
+ for(const [selected_id,required_operations] of Object.entries(CATALOG)){
+  for(let count=1;count<=6;count++){
+   const grades=Array.from({length:count},(_,i)=>i+1);
+   const pdas=grades.map(grade=>({pda_id:'PDA-SYNTHETIC-'+grade,grade,pda_official:'Texto de prueba '+grade}));
+   const constraints={...src.constraints,grades,selected_pda_ids:pdas.map(pda=>pda.pda_id)};
+   const plan=constructionPlan({constraints,curriculum:{pdas},methodology:{selected_id,required_operations}});
+   assert.deepEqual(plan.coverage_matrix.map(row=>row.operation),required_operations);
+   assert.deepEqual(plan.grade_bindings.map(row=>row.pda_ids),pdas.map(row=>[row.pda_id]));
+   assert.equal(plan.budget.total_minutes,constraints.requested_sessions*constraints.minutes_per_session);
+   assert.throws(()=>constructionPlan({constraints,curriculum:{pdas:pdas.slice(1)},methodology:{selected_id,required_operations}}),/BPD-002/);
+  }
+ }
+});
+
+test('a PDA without an eligible session is repaired before semantic review',async()=>{
+ const valid=validProposal(),bad=structuredClone(valid),tasks=[];
+ const missing=src.constraints.selected_pda_ids[0];
+ for(const session of bad.session_progression)session.pda_focus=session.pda_focus.filter(id=>id!==missing);
+ const result=await generateShadow(src,{constructionPlan:plan,authoringCompact:true},async(task,_input,options)=>{
+  tasks.push(task);
+  if(task==='GENERATE')return {output:bad,telemetry:{task}};
+  if(task==='REPAIR'){
+   assert.ok(options.repair.triggering_rules.some(row=>row.rule_id==='BPD-PDA-OPPORTUNITY'));
+   return {output:valid,telemetry:{task}};
+  }
+  throw Object.assign(Error('Synthetic stop after preflight'),{code:'PROVIDER_UNAVAILABLE'});
+ });
+ assert.deepEqual(tasks,['GENERATE','REPAIR','REVIEW']);
+ assert.equal(result.revisions[0].gate.deterministic_findings.find(row=>row.rule_id==='BPD-PDA-OPPORTUNITY').status,'FAIL');
+});

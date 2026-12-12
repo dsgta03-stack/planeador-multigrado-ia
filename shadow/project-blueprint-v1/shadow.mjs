@@ -17,8 +17,10 @@ export function structuralDiff(a,b,path='$'){
 export async function reviewBlueprint(input,options={},provider=callProvider){
  if(provider!==callProvider){const r=await provider('REVIEW',input,options),audit=r.output.audit_version?resolvePdaReviewReferences(input,r.output):r.output;return {input_hash:semanticInputHash(input),findings:r.output.audit_version?applyEvidenceAudit(input,audit):r.output.findings,audit:r.output.audit_version?audit:null,telemetry:{...r.telemetry,...(r.output.audit_version?{stages_review:stageReviewTelemetry(r.output,r.telemetry)}:{})}}}
  const audit={audit_version:'LOCAL_EVIDENCE_V1'},calls=[];
- for(const reviewFocus of ['GLOBAL','PDA','STAGES','METHOD']){
-  try{const r=await provider('REVIEW',input,{...options,reviewFocus});Object.assign(audit,r.output);calls.push({...r.telemetry,...(reviewFocus==='STAGES'?{stages_review:stageReviewTelemetry(r.output,r.telemetry)}:{})})}
+ const combined=options.combineBlueprintReview===true&&!options.durableEvidence&&input.blueprint.project_stages.length<=8&&input.methodology.required_operations.length<=12;
+ const reviewFocuses=combined?['GLOBAL','PDA','STAGES_METHOD']:['GLOBAL','PDA','STAGES','METHOD'];
+ for(const reviewFocus of reviewFocuses){
+  try{const r=await provider('REVIEW',input,{...options,reviewFocus});Object.assign(audit,r.output);calls.push({...r.telemetry,...(['STAGES','STAGES_METHOD'].includes(reviewFocus)?{stages_review:stageReviewTelemetry(r.output,r.telemetry)}:{})})}
   catch(e){e.telemetry={...e.telemetry,completed_review_calls:calls};throw e}
  }
  const resolvedAudit=resolvePdaReviewReferences(input,audit);
@@ -116,7 +118,7 @@ export async function generateShadow(sources,options={},provider=callProvider){
   if(traceStore){
    try{const trace=buildBlueprintEvidenceTrace({blueprint:b,semantic,sources:frozen,composition:projectComposition,authorTelemetry:r.telemetry,run_id:options.runId??null});let persistence_status='PERSISTED';try{await traceStore.write(trace)}catch{persistence_status='FAILED'}console.error('[BLUEPRINT_EVIDENCE_TRACE]',JSON.stringify(publicBlueprintEvidenceTrace(trace,persistence_status)));}catch{console.error('[BLUEPRINT_EVIDENCE_TRACE]',JSON.stringify({blueprint_id:id,composition_id:projectComposition?.composition_id??null,revision,persistence_status:'FAILED'}));}
   }
-  if(options.constructionPlan&&gate.deterministic_findings.some(f=>f.status!=='PASS'&&f.rule_id!=='PCB-BINDING'))break;
+  if(options.constructionPlan&&gate.deterministic_findings.some(f=>f.status!=='PASS'&&!['PCB-BINDING','BPD-PDA-OPPORTUNITY'].includes(f.rule_id)))break;
   if(reviewUnavailable||['APPROVED','NEEDS_TEACHER_DECISION'].includes(status))break;
  }
  const final=revisions.at(-1);

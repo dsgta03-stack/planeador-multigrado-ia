@@ -1,4 +1,5 @@
-import {schemaFor} from './contracts.mjs';
+import {indexedText,literalEvidence,PDA_REFERENCE_FORMAT,resolveTextReference} from './text-evidence.mjs';
+import {hash,schemaFor} from './contracts.mjs';
 import {BPS} from './catalog.mjs';
 const str={type:'string'},strings={type:'array',items:str};
 const status={type:'string',enum:['PASS','FAIL','NOT_EVALUABLE']};
@@ -133,42 +134,96 @@ function pdaComponentDiagnostics(input,p,check,stages){
  return {status:'PASS',reasons:[],component_diagnostics,unanchored_official_terms:unanchoredOfficialTerms};
 }
 
+export const PDA_OBLIGATION_VERSION='PDA_OBLIGATIONS_V1';
+
+export function approvedPdaObligations(input,semantic){
+ const expectedHash=hash({constraints:input.constraints,curriculum:input.curriculum,
+  methodology:input.methodology,blueprint:input.blueprint});
+ if(semantic?.input_hash!==expectedHash||!Array.isArray(semantic.audit?.pda_checks))return null;
+ const stages=new Map(input.blueprint.project_stages.map(stage=>[stage.stage_id,stage]));
+ const inventory={};
+ for(const unit of localEvidenceInput(input).pda_units){
+  const pda=unit.official_pda;
+  const rows=semantic.audit.pda_checks.filter(row=>row.pda_id===pda.pda_id&&row.grade===pda.grade);
+  if(rows.length!==1||pdaComponentDiagnostics(input,pda,rows[0],stages).status!=='PASS')return null;
+  let start=0;
+  const components=rows[0].component_checks.map(row=>{
+   const end=start+row.official_span.length;
+   const component={component_id:`c${start}-${end}`,official_span:row.official_span,component_type:row.component_type};
+   start=end;
+   return component;
+  });
+  inventory[pda.pda_id]={version:PDA_OBLIGATION_VERSION,official_hash:hash(pda.pda_official),grade:pda.grade,components};
+ }
+ return Object.keys(inventory).length===input.constraints.selected_pda_ids.length?inventory:null;
+}
+
+export function approvedEnvelopeObligations(sources,envelope){
+ const blueprint=envelope?.blueprint;
+ if(!blueprint||envelope.status!=='APPROVED'||hash(blueprint)!==envelope.approved_blueprint_hash)return null;
+ const revision=envelope.revisions?.findLast(row=>row.blueprint&&hash(row.blueprint)===envelope.approved_blueprint_hash);
+ return approvedPdaObligations({...sources,blueprint},revision?.semantic);
+}
+
 const PDA_COMPONENT_TYPE_BY_CODE=Object.freeze(['ACTION','OBJECT','QUANTITY','LIMIT','CONDITION','REGULARITY','RELATION','PURPOSE','OTHER']);
 function referencedSlice(source,start,end){
  return typeof source==='string'&&Number.isInteger(start)&&Number.isInteger(end)&&start>=0&&end>start&&end<=source.length?source.slice(start,end):'';
 }
-function findExactQuoteOffset(source,quote,anchor=''){
- if(typeof source!=='string'||typeof quote!=='string'||!quote.trim())return {start:-1,end:-1};
- const candidates=[quote];
- const trimmed=quote.trim().replace(/[.,;:]+$/,'');
- if(trimmed&&trimmed!==quote)candidates.push(trimmed);
- let firstMatch=null;
- for(const cand of candidates){
-  let idx=source.indexOf(cand);
-  if(idx!==-1&&!firstMatch)firstMatch={start:idx,end:idx+cand.length};
-  while(idx!==-1){
-   if(!anchor||containsAnchor(cand,anchor))return {start:idx,end:idx+cand.length};
-   idx=source.indexOf(cand,idx+1);
-  }
- }
- if(firstMatch){
-  if(anchor&&containsAnchor(source,anchor))return {start:0,end:source.length};
-  return firstMatch;
- }
- return {start:-1,end:-1};
+function findExactQuoteOffset(source,quote){
+ const literal=literalEvidence(source,quote);
+ const start=literal?source.indexOf(literal):-1;
+ return {start,end:start<0?-1:start+literal.length};
 }
+export function pdaReferenceSources(input){
+ return {
+  official:input.curriculum.pdas.filter(p=>input.constraints.selected_pda_ids.includes(p.pda_id))
+   .map(p=>({pda_id:p.pda_id,grade:p.grade,tokens:indexedText(p.pda_official)})),
+  contributions:input.blueprint.grade_contributions.map(row=>({id:row.contribution_id??null,grade:row.grade??null,
+   contribution:indexedText(row.project_contribution),evidence:indexedText(row.expected_evidence)})),
+  stages:input.blueprint.project_stages.map(row=>({id:row.stage_id??null,artifact_id:row.output_artifact_id??null,
+   operation:indexedText(row.student_operation)})),
+ };
+}
+
+function resolveIndexedPdaComponents(input,check,pda,stages){
+ return check.component_checks.map(row=>{
+  const official=resolveTextReference(pda?.pda_official,row.official_ref);
+  const anchor=resolveTextReference(pda?.pda_official,row.anchor_ref);
+  const owner=input.blueprint.grade_contributions.find(item=>item.contribution_id===row.contribution_id&&
+   item.grade===pda?.grade&&item.pda_ids.includes(pda?.pda_id));
+  const stage=stages.get(row.stage_id);
+  const stageOwned=stage&&input.blueprint.session_progression.some(session=>session.pda_focus.includes(pda?.pda_id)&&
+   session.expected_output_artifact_ids.includes(stage.output_artifact_id));
+  const operation=stageOwned&&check.stage_ids?.includes(stage.stage_id)&&check.artifact_ids?.includes(stage.output_artifact_id)
+   ?resolveTextReference(stage.student_operation,row.operation_ref):null;
+  return {...row,
+   component_type:Number.isInteger(row.component_type)?PDA_COMPONENT_TYPE_BY_CODE[row.component_type]:null,
+   official_span:official?.text&&!/[;!?]|\.\s+\p{Lu}/u.test(official.text.trim().replace(/[;.!?]+$/,'') )?official.text:'',
+   anchor_quote:official&&anchor&&anchor.start>=official.start&&anchor.end<=official.end?anchor.text.trim():'',
+   contribution_quote:resolveTextReference(owner?.project_contribution,row.contribution_ref)?.text||'',
+   operation_quote:operation?.text||'',
+   evidence_quote:resolveTextReference(owner?.expected_evidence,row.evidence_ref)?.text||'',
+  };
+ });
+}
+
 // Resolve model-returned references only against the immutable input supplied to
 // this review. For PDA_COMPONENT_QUOTES_V1, code deterministically computes and
 // verifies every UTF-16 [start, end) offset against the immutable texts; it
 // never paraphrases, repairs, or creates curricular/operation evidence.
 export function resolvePdaReviewReferences(input,output){
  const format=output?.pda_reference_format;
- if((format!=='PDA_COMPONENT_OFFSETS_V1'&&format!=='PDA_COMPONENT_QUOTES_V1')||!Array.isArray(output.pda_checks))return output;
+ if((format!=='PDA_COMPONENT_OFFSETS_V1'&&format!=='PDA_COMPONENT_QUOTES_V1'&&format!==PDA_REFERENCE_FORMAT)||!Array.isArray(output.pda_checks))return output;
  const pdas=new Map(input.curriculum.pdas.map(row=>[row.pda_id,row]));
  const stages=new Map(input.blueprint.project_stages.map(row=>[row.stage_id,row]));
  return {...output,pda_checks:output.pda_checks.map(check=>{
   const pda=pdas.get(check?.pda_id);
   if(!Array.isArray(check?.component_checks))return check;
+  if(format===PDA_REFERENCE_FORMAT){
+   const component_checks=resolveIndexedPdaComponents(input,check,pda,stages);
+   // Derive the row witness from its own verified component rather than asking for a second copy.
+   return {...check,component_checks,operation_quote:component_checks.find(row=>row.operation_quote)?.operation_quote||''};
+  }
   if(format==='PDA_COMPONENT_OFFSETS_V1'){
    return {...check,component_checks:check.component_checks.map(row=>{
     const span=referencedSlice(pda?.pda_official,row.official_start,row.official_end);
@@ -226,9 +281,9 @@ export function resolvePdaReviewReferences(input,output){
      if(rel!==-1){anchor_start=official_start+rel;anchor_end=anchor_start+spanTrimmed.length;effectiveAnchor=referencedSlice(officialText,anchor_start,anchor_end);}
     }
    }
-   const contribOff=findExactQuoteOffset(owner?.project_contribution,row.contribution_quote,effectiveAnchor);
-   const opOff=opAllowed?findExactQuoteOffset(stage?.student_operation,row.operation_quote,effectiveAnchor):{start:-1,end:-1};
-   const evOff=findExactQuoteOffset(owner?.expected_evidence,row.evidence_quote,effectiveAnchor);
+   const contribOff=findExactQuoteOffset(owner?.project_contribution,row.contribution_quote);
+   const opOff=opAllowed?findExactQuoteOffset(stage?.student_operation,row.operation_quote):{start:-1,end:-1};
+   const evOff=findExactQuoteOffset(owner?.expected_evidence,row.evidence_quote);
    const code=row.component_type;
    return {
     ...row,

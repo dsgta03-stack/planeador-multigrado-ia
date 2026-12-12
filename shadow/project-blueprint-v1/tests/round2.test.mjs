@@ -55,10 +55,12 @@ test('METHOD reviewer requires exact artifact binding for every PASS',()=>{
  assert.match(source,/incluida una etapa terminal/);
  assert.match(source,/no inventes IDs/i);
 });
-test('review evidence schema constrains operation_quote to exact stage operations',()=>{
- const source=readFileSync(new URL('../provider.mjs',import.meta.url),'utf8');
- assert(source.includes("const exactStageQuotes=['',...new Set(actualStages.map(s=>s.student_operation))];"));
- assert(source.includes("if(['PDA','STAGES'].includes(reviewFocus))"));
- assert(!source.includes("if(['PDA','STAGES','METHOD'].includes(reviewFocus))"));
- assert(source.includes("enum:exactStageQuotes"));
+test('PDA decoder uses references, retaining literal stage operation checks locally',async()=>{
+ const {buildPdaReviewSchemas}=await import('../provider.mjs');
+ const source=input(),{strictSchema,providerSchema}=buildPdaReviewSchemas(source);
+ const strict=strictSchema.properties.pda_checks.items.properties.component_checks.items.properties;
+ const wire=providerSchema.properties.pda_checks.items.properties.component_checks.items.properties;
+ assert.deepEqual(strict.operation_quote.enum,['',...new Set(source.blueprint.project_stages.map(stage=>stage.student_operation))]);
+ assert.equal(wire.operation_quote,undefined);
+ assert.deepEqual(wire.operation_ref,{type:'array',items:{type:'integer'}});
 });

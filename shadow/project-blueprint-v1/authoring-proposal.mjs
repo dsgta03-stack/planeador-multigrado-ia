@@ -1,3 +1,4 @@
+import {literalEvidence} from './text-evidence.mjs';
 // Opt-in compact authoring for the isolated shadow runner.
 // This contract can reject authoring output; it cannot approve a Blueprint.
 import {assertContract,hash,schemaErrors,sourceBinding,schemaFor} from './contracts.mjs';
@@ -63,6 +64,13 @@ function validateAuthoring(value,s,path='$'){
 }
 function normalizeCoverageReferences(proposal,plan){
  const copy=structuredClone(proposal);
+ for(const row of copy.coverage){
+  const link=plan.coverage_matrix.find(item=>item.operation===row.operation&&item.stage_id===row.stage_id);
+  if(!link)continue;
+  const stage=copy.project_stages.find(item=>item.stage_id===link.stage_id);
+  const quote=literalEvidence(stage?.student_operation,row.action_quote);
+  if(quote)row.action_quote=quote;
+ }
  return copy;
 }
 function validateRequiredResources(proposal,src){

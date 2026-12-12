@@ -5,14 +5,16 @@
       "grade": 1,
       "pda_official": "A través de situaciones cotidianas, cuenta, ordena, representa de diferentes formas, interpreta, lee y escribe la cantidad de elementos de una colección, primero de hasta 5, después hasta de 10 y paulatinamente de hasta 100 elementos.",
       "source_id": "Programa Sintético Fase 3",
-      "verification_status": "Verificado"
+      "verification_status": "Verificado",
+      "active": true
     },
     {
       "pda_id": "F3-SPC-2-024",
       "grade": 2,
       "pda_official": "A través de situaciones cotidianas cuenta, ordena, representa de diferentes formas, interpreta, lee y escribe la cantidad de elementos de colecciones con menos de 1000 elementos; identifica regularidades en los números que representan unidades, decenas y centenas.",
       "source_id": "Programa Sintético Fase 3",
-      "verification_status": "Verificado"
+      "verification_status": "Verificado",
+      "active": true
     }
   ]
 }

@@ -13,7 +13,17 @@ function fixture(revision=1){
  const semantic={audit:{audit_version:'LOCAL_EVIDENCE_V1',pda_checks:[{pda_id:p.pda_id,grade:p.grade,stage_ids:[s.stage_id],operation_quote:s.student_operation,artifact_ids:[s.output_artifact_id],evidence_reason:'PRIVATE_EVIDENCE_REASON',bps004:'PASS',bps005:'FAIL'}]},findings:[],telemetry:{calls:[{review_focus:'PDA',input_hash:'pda-input-hash',output_hash:'pda-output-hash',attempts:[{request_id:'pda-request-0000001'}]}]}};
  return {blueprint,semantic,sources:input,composition:{composition_id:'composition-trace-00001'},authorTelemetry:{input_hash:'author-input-hash',output_hash:'author-output-hash',attempts:[{request_id:revision===1?'generate-request-00001':'repair-request-000001'}]},timestamp:'2026-10-12T00:00:00.000Z'};
 }
-function memoryStore(){const data=new Map();return {data,async setup(){},async put(id,part,value){const key=id+'/'+part+'.json';if(data.has(key))throw Error('IMMUTABLE');data.set(key,structuredClone(value));},async get(id,part){return data.get(id+'/'+part+'.json');},async list(id){return [...data.keys()].filter(k=>k.startsWith(id+'/')).map(k=>({name:k.slice(id.length+1)}));}};}
+const owner_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const run_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+function memoryStore(){
+ const data=new Map();
+ const key=({owner_id,run_id,part})=>[owner_id,run_id,part+'.json'].join('/');
+ return {
+  async put(scope){const id=key(scope);if(data.has(id))throw Error('IMMUTABLE');data.set(id,structuredClone(scope.data));},
+  async get(scope){return data.get(key(scope));},
+  async list({owner_id,run_id}){const prefix=[owner_id,run_id,''].join('/');return [...data.keys()].filter(id=>id.startsWith(prefix)).map(id=>({name:id.slice(prefix.length)}));},
+ };
+}
 test('trace binds composition, revision, request IDs, original reviewer statuses and exact private objects',()=>{
  const f=fixture(),before=structuredClone(f),trace=buildBlueprintEvidenceTrace(f),p=trace.pda_evidence_index[0];
  assert.deepEqual(f,before);assert.equal(trace.run_id,null);assert.equal(trace.run_authority,'blueprint_id');assert.equal(trace.composition_id,f.composition.composition_id);assert.equal(trace.blueprint_revision,1);assert.equal(trace.evaluated_blueprint_hash,hash(f.blueprint));assert.equal(trace.semantic_audit_hash,hash(f.semantic.audit));assert.equal(trace.correlations[0].request_id,'generate-request-00001');assert.equal(trace.correlations[1].request_id,'pda-request-0000001');assert.equal(trace.correlations[1].provider_task,'PDA_REVIEW');
@@ -24,9 +34,10 @@ test('quote index records invalid quote; public summary excludes narrative, offi
 });
 test('recover by composition/run/blueprint preserves two immutable revisions and distinct GENERATE/REPAIR',async()=>{
  const store=memoryStore(),repo=blueprintTraceStore(store);
- for(const revision of [1,2])await repo.write(buildBlueprintEvidenceTrace({...fixture(revision),run_id:'existing-run-0000001'}));
- for(const locator of [{composition_id:'composition-trace-00001'},{run_id:'existing-run-0000001'},{blueprint_id:'blueprint-trace-00001'}]){const traces=await repo.recover(locator);assert.deepEqual(traces.map(t=>t.blueprint_revision),[1,2]);assert.deepEqual(traces.map(t=>t.correlations[0].provider_task),['BLUEPRINT_GENERATE','BLUEPRINT_REPAIR']);traces.forEach(assertBlueprintEvidenceTrace);}
- await assert.rejects(repo.write(buildBlueprintEvidenceTrace(fixture())),/IMMUTABLE/);
+ for(const revision of [1,2])await repo.write({owner_id,run_id,trace:buildBlueprintEvidenceTrace({...fixture(revision),run_id})});
+ for(const locator of [{composition_id:'composition-trace-00001'},{run_id},{blueprint_id:'blueprint-trace-00001'}]){const traces=await repo.recover({owner_id,run_id,...locator});assert.deepEqual(traces.map(t=>t.blueprint_revision),[1,2]);assert.deepEqual(traces.map(t=>t.correlations[0].provider_task),['BLUEPRINT_GENERATE','BLUEPRINT_REPAIR']);traces.forEach(assertBlueprintEvidenceTrace);}
+ assert.deepEqual(await repo.recover({owner_id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',run_id}),[]);
+ await assert.rejects(repo.write({owner_id,run_id,trace:buildBlueprintEvidenceTrace({...fixture(),run_id})}),/IMMUTABLE/);
 });
 test('changed Blueprint changes hash; recovery rejects mutated private bytes',async()=>{
  const original=buildBlueprintEvidenceTrace(fixture()),f=fixture();f.blueprint.project_stages[0].student_operation+=' Another operation.';assert.notEqual(buildBlueprintEvidenceTrace(f).evaluated_blueprint_hash,original.evaluated_blueprint_hash);

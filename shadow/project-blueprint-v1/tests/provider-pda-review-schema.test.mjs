@@ -48,10 +48,10 @@ test('two real PDA review projections reduce Gemini enum state while retaining r
  assert.equal(providerRows.items.properties.component_checks.minItems,undefined);
  assert.equal(providerRows.items.properties.component_checks.maxItems,undefined);
  const providerComponent=providerRows.items.properties.component_checks.items;
- assert.equal(providerSchema.properties.pda_reference_format.enum[0],'PDA_COMPONENT_QUOTES_V1');
+ assert.equal(providerSchema.properties.pda_reference_format.enum[0],'PDA_COMPONENT_REFS_V2');
  assert.equal(providerComponent.properties.component_type.type,'integer');
- for(const field of ['official_span','anchor_quote','contribution_quote','operation_quote','evidence_quote']){
-  assert.equal(providerComponent.properties[field].type,'string',`${field} is an unconstrained literal quote string`);
+ for(const field of ['official_ref','anchor_ref','contribution_ref','operation_ref','evidence_ref']){
+  assert.equal(providerComponent.properties[field].type,'array',`${field} is an ordinal range`);
   assert.equal(providerComponent.properties[field].enum,undefined,`${field} stays free of nested decoder enums`);
   assert.ok(providerComponent.required.includes(field));
  }
@@ -68,8 +68,9 @@ test('two real PDA review projections reduce Gemini enum state while retaining r
  }
  assert.deepEqual(captured.response_schema,providerSchema,'the captured request uses the simplified projection under the existing R2 operation contract');
  assert.equal(captured.prompt_version,'PROJECT_BLUEPRINT_SHADOW_V1_R2');
- assert.match(captured.prompt.instruction,/PDA_COMPONENT_QUOTES_V1/);
- assert.match(captured.prompt.instruction,/calcula y verifica de forma determinista las posiciones UTF-16 desde las fuentes inmutables/i);
+ assert.match(captured.prompt.instruction,/PDA_COMPONENT_REFS_V2/);
+ assert.match(captured.prompt.instruction,/No copies texto ni calcules offsets/);
+ assert.equal(captured.prompt.reference_sources.official.length,2);
 
  const incompleteAudit={pda_checks:input.curriculum.pdas.map(pda=>{
   const owner=input.blueprint.grade_contributions.find(row=>row.grade===pda.grade&&row.pda_ids.includes(pda.pda_id));
