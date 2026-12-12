@@ -78,3 +78,11 @@ test('an unresolved durable provider result is surfaced safely and never treated
  const out=response();await handler(request({plan_run_mode:'RESUME',run_id:runId},runId),out.res);
  assert.equal(out.read().status,409);assert.equal(out.read().body.code,'R5_RECOVERY_PENDING_EVIDENCE');assert.equal(out.read().body.plan,null);assert.equal(writes,0);
 });
+
+test('pedagogical rejection after recovery remains non-renderable and is not reported as lost checkpoints',async()=>{
+ const base=helpers();let writes=0;
+ const handler=createUnifiedPreviewServerRoute({env,...base,fetchImpl:ownerFetch,planRunPreflight:async()=>({mode:'RESUME',owner:ownerA,run_id:runId}),r5Resumer:async()=>({status:'BLOCKED',reason:'PIPELINE_PEDAGOGICAL_REJECTED'}),snapshotPersister:async()=>{writes++;}});
+ const out=response();await handler(request({plan_run_mode:'RESUME',run_id:runId},runId),out.res);
+ assert.equal(out.read().status,409);assert.equal(out.read().body.code,'R5_PIPELINE_PEDAGOGICAL_REJECTED');
+ assert.equal(out.read().body.plan,null);assert.equal(writes,0);
+});

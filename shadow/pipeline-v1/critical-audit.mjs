@@ -8,14 +8,14 @@ export const SESSION_CRITICAL_GATE_VERSION='SESSION_CRITICAL_GATE_V1';
 
 const activityRows=graph=>graph.sessions.flatMap(session=>session.activities.map(activity=>({session,activity})));
 
-export function buildCriticalClaimsInput({blueprint,graph,curriculum}){
+export function buildCriticalClaimsInput({blueprint,graph,curriculum,pdaObligations}){
  const pdaById=new Map((curriculum.pdas||[]).map(p=>[p.pda_id,p]));
  const reqById=new Map((blueprint.final_outcome?.functional_requirements||[]).map(r=>[r.requirement_id,r]));
  const worked=[];const methodology_links=[];const functional_links=[];
  for(const {session,activity} of activityRows(graph)){
   for(const g of activity.grade_participation||[])for(const m of g.pda_mobilization||[])if(m.status==='WORKED'){
-   const p=pdaById.get(m.pda_id);
-   worked.push({activity_id:activity.activity_id,session_number:session.session_number,grade:g.grade,pda_id:m.pda_id,official_pda:p?.pda_official||'',applicability:workedApplicability(p?.pda_official),student_action:g.student_action,evidence:g.evidence,activity_evidence:activity.evidence,assessment_criteria:[...activity.assessment_criteria]});
+   const p=pdaById.get(m.pda_id),inventory=pdaObligations?.[m.pda_id];
+   worked.push({activity_id:activity.activity_id,session_number:session.session_number,grade:g.grade,pda_id:m.pda_id,official_pda:p?.pda_official||'',applicability:workedApplicability(p?.pda_official),...(pdaObligations?{obligations:inventory?.grade===g.grade&&inventory?.official_hash===hash(p?.pda_official||'')?inventory.components:[]}:{}),student_action:g.student_action,evidence:g.evidence,activity_evidence:activity.evidence,assessment_criteria:[...activity.assessment_criteria]});
   }
   for(const operation of activity.methodology_operations||[])methodology_links.push({operation,semantics:METHODOLOGY_OPERATION_SEMANTICS[operation]||null,activity_id:activity.activity_id,session_number:session.session_number,title:activity.title,common_student_action:activity.common_student_action,grade_actions:(activity.grade_participation||[]).map(g=>({grade:g.grade,student_action:g.student_action})),output:activity.output,evidence:activity.evidence});
   for(const requirement_id of activity.functional_requirement_ids||[]){
@@ -30,7 +30,7 @@ export const SESSION_CRITICAL_AUDIT_INSTRUCTION=`Audita únicamente afirmaciones
 
 WORKED. ${WORKED_APPLICABILITY_INSTRUCTION}
 ${PLANNED_WORKED_EVIDENCE_INSTRUCTION}
-Para component_checks separa las cláusulas sustantivas del PDA que puedan incumplirse de forma independiente, sin inventar IDs curriculares ni atomizar ejemplos o alternativas. No marques satisfecho el PDA entero con una cita que sólo acredita una parte. Explica y marca FAIL por la cláusula omitida cuando corresponda: una razón ambiental no demuestra efectos sobre salud; acuerdos de ahorro o un prototipo no describen por sí solos práctica planificada en dos ámbitos. Estos contrastes sólo aplican si el PDA oficial contiene esas exigencias. Una actividad suficiente puede describir acciones futuras y evidencias previstas; no necesita productos ya elaborados.
+Cuando el claim incluya obligations, evalúa exactamente sus component_id: devuelve uno por obligación y cita student_action y evidence de la misma fila en exact_quote y evidence_quote. Toda obligación faltante exige FAIL. Para component_checks separa las cláusulas sustantivas del PDA que puedan incumplirse de forma independiente, sin inventar IDs curriculares ni atomizar ejemplos o alternativas. No marques satisfecho el PDA entero con una cita que sólo acredita una parte. Explica y marca FAIL por la cláusula omitida cuando corresponda: una razón ambiental no demuestra efectos sobre salud; acuerdos de ahorro o un prototipo no describen por sí solos práctica planificada en dos ámbitos. Estos contrastes sólo aplican si el PDA oficial contiene esas exigencias. Una actividad suficiente puede describir acciones futuras y evidencias previstas; no necesita productos ya elaborados.
 
 METODOLOGÍA. Evalúa cada vínculo activity_id→operation localmente usando claim.semantics como contrato. PASS exige evidencia literal de que la acción satisface semantics.required y NO se limita a semantics.not_enough. Una cita que sólo demuestra not_enough obliga a FAIL. En particular, COMPRENSION_Y_PRODUCCION requiere comprensión/procesamiento Y producción/construcción real en la misma actividad; sólo revisar, analizar o comprender es FAIL. DIFUSION requiere comunicar, presentar o explicar a una audiencia real en la misma actividad; montar piezas, trasladarlas, diseñar una ruta, ensayar o preparar una presentación es FAIL. CONSIDERACIONES requiere considerar resultados/comentarios/dificultades o efectos; AVANCES requiere comparar, registrar o explicar avances/cambios/pendientes con evidencia. No concedas PASS porque la etiqueta de la operación sea correcta.
 
@@ -41,7 +41,7 @@ Toda cita de una fila PASS debe ser literal y contigua en los campos del claim r
 export const criticalAuditResponseShape={
  type:'object',properties:{
   input_hash:{type:'string'},
-  worked_audits:{type:'array',items:{type:'object',properties:{activity_id:{type:'string'},grade:{type:'integer'},pda_id:{type:'string'},status:{type:'string'},component_checks:{type:'array',items:{type:'object',properties:{component:{type:'string'},satisfied:{type:'boolean'},exact_quote:{type:'string'}},required:['component','satisfied','exact_quote']}},reason:{type:'string'}},required:['activity_id','grade','pda_id','status','component_checks','reason']}},
+  worked_audits:{type:'array',items:{type:'object',properties:{activity_id:{type:'string'},grade:{type:'integer'},pda_id:{type:'string'},status:{type:'string'},component_checks:{type:'array',items:{type:'object',properties:{component:{type:'string'},component_id:{type:'string'},evidence_quote:{type:'string'},satisfied:{type:'boolean'},exact_quote:{type:'string'}},required:['component','satisfied','exact_quote']}},reason:{type:'string'}},required:['activity_id','grade','pda_id','status','component_checks','reason']}},
   methodology_link_audits:{type:'array',items:{type:'object',properties:{operation:{type:'string'},activity_id:{type:'string'},status:{type:'string'},exact_quote:{type:'string'},reason:{type:'string'}},required:['operation','activity_id','status','exact_quote','reason']}},
   functional_link_audits:{type:'array',items:{type:'object',properties:{requirement_id:{type:'string'},activity_id:{type:'string'},status:{type:'string'},action_quote:{type:'string'},evidence_quote:{type:'string'},reason:{type:'string'}},required:['requirement_id','activity_id','status','action_quote','evidence_quote','reason']}}
  },required:['input_hash','worked_audits','methodology_link_audits','functional_link_audits']
@@ -70,7 +70,12 @@ const validWorked=(row,claim)=>{
   if(typeof c.component!=='string'||typeof c.satisfied!=='boolean'||typeof c.exact_quote!=='string')return false;
   if(c.satisfied&&!literalIn(c.exact_quote,[claim.student_action]))return false;
  }
- if(row.status==='PASS')return row.component_checks.every(c=>c.satisfied&&literalIn(c.exact_quote,[claim.student_action]));
+ if(row.status==='PASS'){
+  if(claim.obligations&&(!claim.obligations.length||
+    !exactRows(claim.obligations,row.component_checks,c=>c.component_id)||
+    !row.component_checks.every(c=>literalIn(c.evidence_quote,[claim.evidence]))))return false;
+  return row.component_checks.every(c=>c.satisfied&&literalIn(c.exact_quote,[claim.student_action]));
+ }
  return row.component_checks.some(c=>c.satisfied===false);
 };
 const validMethod=(row,claim)=>{

@@ -7,7 +7,10 @@ export const sessionSemanticInputHash=input=>hash({blueprint:input.blueprint,gra
 export function sessionGraphGate(input,semantic=null){
  const det=[];const add=(rule_id,ok,scope,observed,expected)=>det.push({rule_id,severity:'CRITICAL',status:ok?'PASS':'FAIL',scope,observed:String(observed),expected});
  let structuralError=null;try{validateCompiledSessionGraph(input.graph,input)}catch(e){structuralError=e}
- for(const rule_id of Object.keys(SGD))add(rule_id,!structuralError,rule_id,structuralError?`${structuralError.rule||'ERROR'} ${structuralError.message}`:'Validated by compiled graph invariants',SGD[rule_id]);
+ if(structuralError){
+  const rule=structuralError.rule||'SESSION_GRAPH_INVALID';
+  add(rule,false,rule,structuralError.message,SGD[rule]||'Compiled graph contract');
+ }else for(const rule of Object.keys(SGD))add(rule,true,rule,'Validated by compiled graph invariants',SGD[rule]);
  if(!structuralError){
   const h=approvedBlueprintHash(input.blueprint);replace(det,'SGD-001',input.graph.source_blueprint.blueprint_hash===h&&input.approval.approved_blueprint_hash===h,'source_blueprint','Exact approved Blueprint hash');
   replace(det,'SGD-016',hash(input.graph.traceability)===hash(deriveTraceability(input.graph.sessions,input.blueprint)),'traceability','Compiler-derived traceability only');

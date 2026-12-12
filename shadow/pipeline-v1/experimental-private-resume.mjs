@@ -65,7 +65,11 @@ export function createExperimentalPrivateResumer({enabled=false,ownershipBoundar
    const runOptions={...executionOptions,...pipelineContext?.options,graphId,...(pipelineContext?.options?.blueprintOptions?{blueprintOptions:pipelineContext.options.blueprintOptions}:{})};
    if(!drivers)throw Error('RECOVERY_DRIVERS_UNAVAILABLE');
    const result=await runShadowPipeline({drivers,options:{...runOptions,stageRecovery:{labOnly:true,owner:identity.owner,run_id,attempt_id,versions,store,protocol:scope.protocol,providerOperations:true,canonicalContext:{store:canonicalStore}}}});
-   return result.status==='READY_FOR_TEACHER'?{status:'LOCAL_READY',result,sources:context.sources}:blocked('PIPELINE_NOT_READY');
+   if(result.status==='READY_FOR_TEACHER')return {status:'LOCAL_READY',result,sources:context.sources};
+   const pedagogicalRejection=result.status==='BLUEPRINT_REVISION_REQUIRED'||
+    (result.status==='BLUEPRINT_NOT_APPROVED'&&result.blueprint_gate?.status==='FAIL')||
+    (result.status==='SESSION_GRAPH_REJECTED'&&[result.session_gate?.status,result.session_critical_gate?.status].includes('FAIL'));
+   return blocked(pedagogicalRejection?'PIPELINE_PEDAGOGICAL_REJECTED':'PIPELINE_NOT_READY');
    }finally{try{await scope.close?.();}catch{}}
   });}catch(error){
    // Optional server-side diagnostics contain a code only; never forward

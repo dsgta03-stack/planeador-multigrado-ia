@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {buildCriticalClaimsReviewRequest,criticalClaimsGate} from '../critical-audit.mjs';
+import {hash} from '../../project-blueprint-v1/contracts.mjs';
 import {workedSemanticMissing} from '../../session-graph-v1/authoring.mjs';
 
 const fixture=JSON.parse(readFileSync(new URL('./fixtures/worked-observed-2108f54d.json',import.meta.url),'utf8'));
@@ -10,10 +11,11 @@ const results=fixture.records.filter(x=>x.kind==='RESULT').map(x=>x.record);
 
 // Isolated WORKED harness, not the original graph or an end-to-end approval.
 // No actions/evidence are invented. Other critical families are not represented.
-function replay(record,row){
+function replay(record,row,pdaObligations){
  const c=record.reviewer_claim;
  const input={
   blueprint:{final_outcome:{functional_requirements:[]}},
+  ...(pdaObligations?{pdaObligations}:{}),
   curriculum:{pdas:[{pda_id:c.pda_id,grade:c.grade,pda_official:c.official_pda}]},
   graph:{sessions:[{session_number:c.session_number,stage_ids:[],activities:[{
    activity_id:c.activity_id,evidence:c.activity_evidence,assessment_criteria:c.assessment_criteria,
@@ -43,7 +45,16 @@ for(const r of inputs){
  const result=results.find(x=>x.pda_id===r.pda_id);
  const missing=r.grade===5?'en la salud':'en casa y escuela';
 
- test(`${r.pda_id}: observed semantic false PASS is accepted by current literal validator`,()=>{
+ test(r.pda_id+': new certified inventory rejects the original incomplete PASS witness',()=>{
+  const text=r.official_pda_text,start=text.indexOf(missing),end=start+missing.length;
+  assert.ok(start>0);
+  const components=[[0,start],[start,end],[end,text.length]].filter(([a,b])=>a<b)
+   .map(([a,b])=>({component_id:'c'+a+'-'+b,official_span:text.slice(a,b)}));
+  const inventory={[r.pda_id]:{grade:r.grade,official_hash:hash(text),components}};
+  assert.equal(replay(r,result,inventory).gate.status,'NOT_EVALUABLE');
+ });
+
+ test(`${r.pda_id}: legacy validator reproduces the observed semantic false PASS`,()=>{
   const {claim,input_hash,gate}=replay(r,result);
   assert.deepEqual(claim,r.reviewer_claim);
   assert.notEqual(input_hash,r.input_hash,'isolated harness must not impersonate original graph');

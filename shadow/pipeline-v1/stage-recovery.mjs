@@ -1,3 +1,4 @@
+import {approvedEnvelopeObligations} from '../project-blueprint-v1/semantic-evidence.mjs';
 // Opt-in laboratory extension of the existing pipeline/store, never HTTP mounted.
 import {randomUUID} from 'node:crypto';
 import {hash,deepFreeze} from '../project-blueprint-v1/contracts.mjs';
@@ -145,6 +146,11 @@ export async function withStageRecovery({sources,drivers,options},continuePipeli
    const input={...state.sources,blueprint:snapshot.blueprintEnvelope.blueprint,approval:snapshot.blueprintApproval,graph:snapshot.graph};
    validateProjectComposition(snapshot.projectComposition,state.sources);
    checkArtifact('blueprintRunner',snapshot.blueprintEnvelope,[state.sources],state.graph_id);
+   if(options.requireWorkedInventory===true){
+    const obligations=approvedEnvelopeObligations(state.sources,snapshot.blueprintEnvelope);
+    if(!obligations)throw Error('STAGE_FINAL_PDA_OBLIGATION_INVENTORY_UNAVAILABLE');
+    input.pdaObligations=obligations;
+   }
    validateCompiledSessionGraph(snapshot.graph,input);
    const families=state.review_state.data.families,request=buildCriticalClaimsReviewRequest(input);
    for(const focus of ['WORKED','METHODOLOGY','FUNCTIONAL']){const f=families[focus];if(f?.status!=='COMPLETED'||f.input_hash!==request.input_hash||f.code_version!==bindings.code_version||f.result_hash!==hash(f.result)||f.result?.provider?.request_id!==f.request_id||f.result?.provider?.focus!==focus)throw Error('STAGE_FINAL_REVIEW_INCOMPLETE');}

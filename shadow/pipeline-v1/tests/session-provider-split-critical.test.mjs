@@ -93,3 +93,26 @@ test('split critical review fails closed if any partial audit changes input hash
  await assert.rejects(()=>driver.sessionCriticalReview({input,request:{...requestFixture(),claims:{worked:[],methodology_links:[],functional_links:[]}}}),/SESSION_CRITICAL_METHODOLOGY_INPUT_HASH_MISMATCH/);
  assert.equal(calls,2);
 });
+
+test('non-durable pilot keeps WORKED separate and requires equivalent operational families',async()=>{
+ const outputs={
+  worked_audits:[{activity_id:'a1',grade:1,pda_id:'p1',status:'PASS',component_checks:[],reason:'fixture'}],
+  methodology_link_audits:[{operation:'DIFUSION',activity_id:'a2',status:'PASS',exact_quote:'presenta al grupo',reason:'fixture'}],
+  functional_link_audits:[{requirement_id:'mounting',activity_id:'a3',status:'PASS',action_quote:'monta las piezas',evidence_quote:'piezas montadas',reason:'fixture'}],
+ };
+ async function run(combineOperationalReview,{omitFunctional=false,durableEvidence=false}={}){
+  const sent=[];
+  const driver=createSplitCriticalReview({endpoint,token,durableEvidence,minIntervalMs:0,combineOperationalReview,fetchImpl:async(_url,init)=>{
+   const body=JSON.parse(init.body);sent.push(body.prompt.review_focus);
+   const fields=body.response_schema.required.filter(key=>key!=='input_hash'&&(!omitFunctional||key!=='functional_link_audits'));
+   assert.equal(body.prompt.claims.worked!=null,body.prompt.review_focus==='WORKED');
+   return jsonResponse({output:{input_hash:'critical-hash',...Object.fromEntries(fields.map(key=>[key,outputs[key]]))}});
+  }});
+  return {audit:(await driver.sessionCriticalReview({input,request:requestFixture()})).audit,sent};
+ }
+ const baseline=await run(false),pilot=await run(true);
+ assert.deepEqual(pilot.audit,baseline.audit);
+ assert.deepEqual(pilot.sent,['WORKED','METHODOLOGY_FUNCTIONAL']);
+ assert.deepEqual((await run(true,{durableEvidence:true})).sent,baseline.sent);
+ await assert.rejects(run(true,{omitFunctional:true}),/SESSION_CRITICAL_FUNCTIONAL_ROWS_REQUIRED/);
+});

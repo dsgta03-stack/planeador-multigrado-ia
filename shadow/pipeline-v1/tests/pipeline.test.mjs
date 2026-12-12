@@ -152,29 +152,34 @@ test('pipeline retains compact post-provider repair diagnostics without changing
 const passCriticalReview=async ({request})=>({input_hash:request.input_hash,worked_audits:request.claims.worked.map(x=>({activity_id:x.activity_id,grade:x.grade,pda_id:x.pda_id,status:'PASS',component_checks:[{component:'fixture',satisfied:true,exact_quote:x.student_action}],reason:'ok'})),methodology_link_audits:request.claims.methodology_links.map(x=>({operation:x.operation,activity_id:x.activity_id,status:'PASS',exact_quote:x.common_student_action,reason:'ok'})),functional_link_audits:request.claims.functional_links.map(x=>({requirement_id:x.requirement_id,activity_id:x.activity_id,status:'PASS',action_quote:x.common_student_action,evidence_quote:x.evidence,reason:'ok'}))});
 
 test('approved Blueprint -> approved SessionGraph -> deterministic teacher projection',async()=>{const f=fixture();const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>f.proposal,sessionReview:passReview,sessionCriticalReview:passCriticalReview},options:{graphId:'g1'}});assert.equal(result.status,'READY_FOR_TEACHER');assert.equal(result.session_approval.status,'APPROVED');assert.equal(result.session_approval.approved_graph_hash,hash(result.session_graph));assert.equal(result.teacher_plan.source.approved_blueprint_hash,f.blueprintEnvelope.approved_blueprint_hash);assert.equal(result.teacher_plan.source.approved_graph_hash,result.session_approval.approved_graph_hash);assert.equal(result.teacher_plan.sessions[0].activities[1].title,'Planificamos');});
-for(const repairMode of ['exact-authorized-repair','unauthorized-resource'])test(`pipeline resource enum ${repairMode} ${repairMode==='exact-authorized-repair'?'reaches valid graph':'fails closed'}`,async()=>{
- const f=fixture(),bad=structuredClone(f.proposal);
- const invalidByLocation=[['PAPEL',0,0],['Lápiz',0,1],['PaPel',1,0]];
- for(const [invalid,sessionIndex,activityIndex] of invalidByLocation){const a=bad.sessions[sessionIndex].activities[activityIndex];a.resources[0]=invalid;a.execution.resource_use[0].resource=invalid;}
- let targetsSeen=[];
- const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>bad,sessionRepair:async ctx=>{
-  targetsSeen=repairTargetsFromContext(ctx);
-  assert.equal(targetsSeen.length,3);
-  assert.ok(targetsSeen.every(t=>t.rule_id==='AUTHORIZED_RESOURCE_ENUM'));
-  if(repairMode==='unauthorized-resource')return {proposal:ctx.previous_proposal};
-  const proposal=structuredClone(ctx.previous_proposal);
-  for(const target of targetsSeen){const a=proposal.sessions.find(s=>s.session_number===target.session)?.activities[target.activity_index],canonical=target.equivalent_resources[0];assert.ok(canonical);a.resources[target.resource_index]=canonical;for(const row of target.resource_use_rows)a.execution.resource_use[row.index].resource=canonical;}
-  return {proposal};
- },sessionReview:passReview,sessionCriticalReview:passCriticalReview},options:{graphId:`resource-enum-${repairMode}`}});
- assert.equal(targetsSeen.length,3);
- if(repairMode==='exact-authorized-repair'){
-  assert.equal(result.status,'READY_FOR_TEACHER');
-  for(const {session,activity_index,resource_index,equivalent_resources} of targetsSeen){const activity=result.teacher_plan.sessions.find(s=>s.session_number===session).activities[activity_index];assert.ok(equivalent_resources.includes(activity.resources[resource_index]));assert.equal(activity.execution.resource_use.find(row=>row.resource===activity.resources[resource_index])?.resource,activity.resources[resource_index]);}
- }else{
-  assert.equal(result.status,'SESSION_REPAIR_FAILED');
-  assert.equal(result.errors.at(-1).stage,'SESSION_REPAIR');
-  assert.match(result.errors.at(-1).message,/resources\[0\]: enum/);
+test('mechanical resource aliases preserve the semantic repair budget and an unapproved material fails',async()=>{
+ const f=fixture(),proposal=structuredClone(f.proposal);
+ const examples=[['PAPEL','papel',0,0],['Lápiz','lapiz',0,1],['PaPel','papel',1,0]];
+ for(const [alias,_canonical,session,activity] of examples){
+  const row=proposal.sessions[session].activities[activity];
+  row.resources[0]=alias;
+  row.execution.resource_use[0].resource=alias;
  }
+ let repairs=0;
+ const run=async()=>runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,
+  sessionAuthor:async()=>proposal,sessionRepair:async({previous_proposal})=>{repairs++;return previous_proposal;},
+  sessionReview:passReview,sessionCriticalReview:passCriticalReview},options:{graphId:'mechanical-resource-regression'}});
+ const first=await run();
+ assert.equal(first.status,'READY_FOR_TEACHER');
+ assert.equal(first.repair_count,0);
+ assert.equal(repairs,0);
+ for(const [_alias,canonical,session,activity] of examples){
+  const row=first.teacher_plan.sessions[session].activities[activity];
+  assert.equal(row.resources[0],canonical);
+  assert.equal(row.execution.resource_use[0].resource,canonical);
+ }
+ const changed=proposal.sessions[0].activities[0];
+ changed.resources[0]='tabletas';
+ changed.execution.resource_use[0].resource='tabletas';
+ const rejected=await run();
+ assert.equal(rejected.status,'SESSION_REPAIR_FAILED');
+ assert.equal(repairs,1);
+ assert.match(rejected.errors.at(-1).message,/resources\[0\]: enum/);
 });
 test('downstream author cannot mutate approved Blueprint authority',async()=>{const f=fixture();const before=hash(f.blueprintEnvelope.blueprint);const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async ctx=>{try{ctx.blueprint.guiding_question.question='cambiada';}catch{}return f.proposal},sessionReview:passReview,sessionCriticalReview:passCriticalReview},options:{graphId:'g2'}});assert.equal(result.status,'READY_FOR_TEACHER');assert.equal(hash(result.blueprint),before);assert.equal(result.teacher_plan.project.guiding_question.question,'¿Cómo mejoramos la convivencia?');});
 test('semantic failure allows at most one SessionGraph repair',async()=>{const f=fixture();let reviews=0,repairs=0;const review=async ({request})=>{reviews++;return {input_hash:request.input_hash,findings:Object.keys(SGS).map(rule_id=>({rule_id,status:reviews===1&&rule_id==='SGS-005'?'FAIL':'PASS',scope:'fixture',observed:reviews===1?'needs repair':'ok',expected:SGS[rule_id]}))}};const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>f.proposal,sessionReview:review,sessionCriticalReview:passCriticalReview,sessionRepair:async()=>{repairs++;return structuredClone(f.proposal)}},options:{graphId:'g3'}});assert.equal(result.status,'READY_FOR_TEACHER');assert.equal(result.repair_count,1);assert.equal(repairs,1);assert.equal(reviews,2);assert.equal(result.session_graph.revision,2);});
@@ -347,4 +352,93 @@ for(const mode of ['empty','absent','filtered','valid-renamed','valid-moved','de
   const e=result.errors.find(e=>e.stage==='SESSION_REPAIR');assert.equal(e.rule,'SGD-014');
   assert.deepEqual(e.global_post_repair_validation,{provider_responded:true,proposal_normalized:true,rejected_at:'GLOBAL_POST_REPAIR_VALIDATION',rule:'SGD-014',session:1,grade:3,attempt:2});
  }else {assert.equal(result.status,'READY_FOR_TEACHER');assert.equal(result.stages.find(s=>s.stage==='SESSION_REPAIR').status,'REPAIRED');}
+});
+
+test('offline acceptance: approved obligations, mechanical fix, targeted semantic repair, canonical hash and Word',async()=>{
+ const {canonicalLifecycleFromPipeline,assertCanonicalLifecycle}=await import('../../../lib/v0125/canonical-lifecycle.mjs');
+ const {exportCanonicalPlanDocx}=await import('../../../lib/v0125/canonical-plan-services.mjs');
+ const {semanticInputHash}=await import('../../project-blueprint-v1/gate.mjs');
+ const {canonicalPlanHash}=await import('../../../lib/v0125/blueprint-canonical-adapter.mjs');
+ const f=selectedPdaCoverageFixture(),bp=f.blueprintEnvelope.blueprint;
+ const p1=f.sources.curriculum.pdas[0],p3=f.sources.curriculum.pdas[1];
+ p1.pda_official='Explica una situación de convivencia; propone un acuerdo concreto para mejorarla.';
+ const spans=[['Explica una situación de convivencia; ','propone un acuerdo concreto para mejorarla.'],[p3.pda_official]];
+ const operation=[p1.pda_official,p3.pda_official].join(' ');
+ bp.project_stages[0].student_operation=operation;
+ for(const [i,c] of bp.grade_contributions.entries()){
+  c.project_contribution=spans[i].join('');
+  c.expected_evidence=spans[i].join('');
+ }
+ const approvedHash=hash(bp),stage=bp.project_stages[0];
+ const audit={pda_checks:f.sources.curriculum.pdas.map((p,i)=>{
+  const c=bp.grade_contributions[i];
+  return {pda_id:p.pda_id,grade:p.grade,contribution_ids:[c.contribution_id],stage_ids:[stage.stage_id],
+   artifact_ids:[stage.output_artifact_id],component_checks:spans[i].map(span=>({
+    official_span:span,anchor_quote:span.trim(),component_type:'ACTION',contribution_id:c.contribution_id,
+    contribution_quote:c.project_contribution,stage_id:stage.stage_id,operation_quote:operation,evidence_quote:c.expected_evidence,
+    bps004:'PASS',bps005:'PASS',
+   }))};
+ })};
+ const semantic={input_hash:semanticInputHash({...f.sources,blueprint:bp}),audit};
+ Object.assign(f.blueprintEnvelope,{approved_blueprint_hash:approvedHash,revisions:[{blueprint:bp,semantic}]});
+ f.blueprintEnvelope.gate.evaluated_blueprint_hash=approvedHash;
+ const before=structuredClone(f.proposal);
+ const alias=before.sessions[0].activities[0];
+ alias.resources[0]='PAPEL';
+ alias.execution.resource_use[0].resource='PAPEL';
+ let repairCalls=0,reviewCalls=0;
+ const drivers={blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async ctx=>{
+  assert.deepEqual(ctx.pdaObligations.p1.components.map(row=>row.official_span),spans[0]);
+  return before;
+ },
+  sessionRepair:async ctx=>{
+   repairCalls++;
+   assert.deepEqual(ctx.pdaObligations.p1.components.map(row=>row.official_span),spans[0]);
+   assert.match(ctx.compile_error.message,/PDA_WORKED_COVERAGE/);
+   assert.doesNotMatch(ctx.compile_error.message,/resources\[0\]: enum/);
+   assert.equal(ctx.previous_proposal.sessions[0].activities[0].resources[0],'papel');
+   return completeSelectedPdaCoverage(ctx.previous_proposal);
+  },
+  sessionReview:passReview,
+  sessionCriticalReview:async args=>{
+   reviewCalls++;
+   const result=await passCriticalReview(args);
+   for(const row of result.worked_audits){
+    const claim=args.request.claims.worked.find(c=>c.activity_id===row.activity_id&&c.grade===row.grade&&c.pda_id===row.pda_id);
+    row.component_checks=claim.obligations.map(c=>({component:c.official_span,component_id:c.component_id,
+     satisfied:true,exact_quote:claim.student_action,evidence_quote:claim.evidence}));
+   }
+   return result;
+  }};
+ const run=async ()=>runShadowPipeline({sources:f.sources,drivers,options:{graphId:'offline-reliability-cycle',requireWorkedInventory:true}});
+ const result=await run();
+ assert.equal(result.status,'READY_FOR_TEACHER',JSON.stringify(result.errors));
+ assert.equal(repairCalls,1);
+ assert.equal(reviewCalls,1);
+ const lifecycle=canonicalLifecycleFromPipeline({sources:f.sources,pipelineResult:result,run_id:'17ed50bc-a978-439c-95e7-aa26279e9b02'});
+ assert.equal(assertCanonicalLifecycle(lifecycle),true);
+ assert.equal(canonicalPlanHash(lifecycle.snapshot.plan),lifecycle.canonical_plan_hash);
+ const word=await exportCanonicalPlanDocx(lifecycle.export);
+ assert.equal(word.http_status,200);
+ assert.equal(word.buffer.subarray(0,4).toString('hex'),'504b0304');
+ const {default:JSZip}=await import('jszip');
+ const archive=await JSZip.loadAsync(word.buffer);
+ const document=await archive.file('word/document.xml').async('string');
+ assert.match(document,/<w:document[\s>]/);
+
+ const good=drivers.sessionCriticalReview;
+ for(const corrupt of [
+  row=>{row.component_checks.pop();},
+  row=>{row.component_checks[0].evidence_quote='prueba inventada';},
+ ]){
+  drivers.sessionCriticalReview=async args=>{
+   const candidate=await good(args);
+   corrupt(candidate.worked_audits.find(row=>row.pda_id==='p1'));
+   return candidate;
+  };
+  const rejected=await run();
+  assert.equal(rejected.status,'SESSION_REVIEW_UNAVAILABLE');
+  assert.equal(rejected.teacher_plan,undefined);
+  assert.equal(rejected.session_critical_gate.status,'NOT_EVALUABLE');
+ }
 });

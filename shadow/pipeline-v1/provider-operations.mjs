@@ -5,9 +5,38 @@ const scope=new AsyncLocalStorage();
 const wrappedFetches=new WeakSet();
 const copy=x=>structuredClone(x);
 export const PROVIDER_OPERATION_VERSION='PROVIDER_OPERATION_V1';
-export function withProviderOperations(context,fn){return scope.run(context,fn);}
+export function withProviderOperations(context,fn){
+ const budget=scope.getStore()?.budget;
+ return scope.run(budget?{...context,budget}:context,fn);
+}
+
+export function withProviderExecutionBudget(limits,fn){
+ if(scope.getStore()?.budget)return fn();
+ const requireLimit=value=>Number.isSafeInteger(value)&&value>0;
+ if(![limits.maxCalls,limits.maxElapsedMs,limits.maxReservedTokens].every(requireLimit)||
+  (limits.maxCostMicros!==undefined&&![limits.maxCostMicros,limits.maxPricePerMillionMicros].every(requireLimit)))
+  throw Error('PROVIDER_BUDGET_CONFIGURATION_INVALID');
+ const budget={...limits,starts:Date.now(),sends:0,reservedTokens:0};
+ return scope.run({...scope.getStore(),budget},fn);
+}
+
+function chargeNewSend(context,body,wire){
+ const budget=context.budget;
+ if(!budget||!['PROJECT_COMPOSITION','GENERATE','REVIEW','REPAIR'].includes(body.task))return;
+ const durableSends=Object.values(context.state?.provider_operations??{}).filter(op=>op.state!=='RESERVED').length;
+ // Conservative request envelope. The actual token counter is reported by the provider, not guessed.
+ const outputAllowance=body.output_diagnostic===true?65536:22000;
+ const reserved=budget.reservedTokens+Buffer.byteLength(wire,'utf8')+outputAllowance;
+ const reason=Date.now()-budget.starts>=budget.maxElapsedMs?'TIME':
+  Math.max(budget.sends,durableSends)>=budget.maxCalls?'CALLS':
+  reserved>budget.maxReservedTokens?'TOKEN_RESERVATION':
+  budget.maxCostMicros!==undefined&&Math.ceil(reserved*budget.maxPricePerMillionMicros/1_000_000)>budget.maxCostMicros?'COST_RESERVATION':null;
+ if(reason)throw Object.assign(Error('PROVIDER_BUDGET_EXHAUSTED'),{code:'PROVIDER_BUDGET_EXHAUSTED',reason});
+ budget.reservedTokens=reserved;
+ budget.sends++;
+}
 export async function reserveProviderOperation(id,body,family,version,{definitiveRetry=false}={}){
- const c=scope.getStore();if(!c)return id;
+ const c=scope.getStore();if(!c?.state)return id;
  if(!id)throw Error('DURABLE_PROVIDER_REQUEST_ID_REQUIRED');
  // Bind exactly the JSON representation sent on the wire (undefined omitted).
  const {request_id:ignored,...request}=JSON.parse(JSON.stringify(body));
@@ -33,7 +62,14 @@ export function durableOperationFetch(fetchImpl){
  if(wrappedFetches.has(fetchImpl))return fetchImpl;
  const wrapped=async function fetchWithReservation(url,options){
   const c=scope.getStore();if(!c)return fetchImpl(url,options);
-  const body=JSON.parse(options.body),id=body.request_id,r=c.state.provider_operations?.[id];
+  const wire=options?.body;
+  if(typeof wire!=='string'&&!c.state)return fetchImpl(url,options);
+  const body=JSON.parse(wire);
+  if(!c.state){
+   chargeNewSend(c,body,wire);
+   return fetchImpl(url,options);
+  }
+  const id=body.request_id,r=c.state.provider_operations?.[id];
   if(!r)throw Error('PROVIDER_OPERATION_NOT_RESERVED');
   const poll=body.task==='EVIDENCE_READ';
   if(poll&&body.part!=='result')return fetchImpl(url,options);
@@ -43,6 +79,7 @@ export function durableOperationFetch(fetchImpl){
     // The existing adapter will consult result using this SAME ID, never GENERATE.
     return Response.json({status:'ACCEPTED',request_id:id},{status:202});
    }
+   chargeNewSend(c,body,wire);
    r.state='SENT';await c.save();await c.guard?.();
   }else if(r.result){
    if(r.result_hash!==hash(r.result))throw Error('PROVIDER_RESULT_DIGEST_MISMATCH');

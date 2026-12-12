@@ -71,7 +71,7 @@ test('invalid input_ref removed: orphan is checked again against final normalize
  assert.deepEqual(n.sessions[0].activities[1].input_refs,[]);
  assert.throws(()=>validateSessionGraphAuthoring(n,f),/SGD-010/);
 });
-for(const grouping of ['En parejas','En equipos','Juntos'])test(`grouping ${grouping}`,()=>{
+for(const grouping of ['En parejas','En equipos','Juntos','Tres mesas con un representante de cada grado'])test(`grouping ${grouping}`,()=>{
  const f=executableSource();activity(f).execution.grouping=grouping;
  assert.equal(teacherExecutabilityMissing(activity(f)).includes('execution.grouping'),grouping==='Juntos');
  if(grouping==='Juntos')assert.throws(()=>validateSessionGraphAuthoring(f.proposal,f),/SGD-017/);

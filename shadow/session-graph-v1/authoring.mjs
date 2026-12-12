@@ -117,7 +117,9 @@ export function teacherExecutabilityMissing(activity){
  for(const key of ['preparation','instruction','contingency','connection'])concrete(e[key],`execution.${key}`);
  for(const [i,step] of (Array.isArray(e.student_steps)?e.student_steps:[]).entries())concrete(step,`execution.student_steps[${i}]`);
  if(new Set((e.student_steps||[]).map(normalized)).size!==(e.student_steps||[]).length)missing.push('execution.repeated_steps');
- if(!/\b(grupo|pareja|equip|individual|plenaria|circulo|grado|turno)/.test(normalized(e.grouping)))missing.push('execution.grouping');
+ const grouping=normalized(e.grouping).trim().replace(/[.!;]+$/,'');
+ if(/^(?:juntos?|juntas?|todos juntos|todas juntas)$/.test(grouping))missing.push('execution.grouping');
+ else concrete(e.grouping,'execution.grouping');
  for(const row of e.resource_use||[])if(!(a.resources||[]).includes(row.resource))missing.push('execution.unauthorized_resource');else concrete(row.use,'execution.resource_use');
  for(const resource of a.resources||[])if(!(e.resource_use||[]).some(row=>row.resource===resource))missing.push('execution.missing_resource_use');
  concrete(a.common_student_action,'common_student_action');concrete(a.teacher_role,'teacher_role');
@@ -199,6 +201,27 @@ export function sessionGraphAuthoringSchema(source){
 export function providerAuthoringShapeSchema(source){return projectShape(sessionGraphAuthoringSchema(source));}
 function projectShape(n){const o={};if(n.anyOf){o.type=n.anyOf.map(child=>child.type);return o;}if(n.type!==undefined)o.type=n.type;if(n.properties){o.properties={};for(const [k,v] of Object.entries(n.properties))o.properties[k]=projectShape(v);o.required=[...(n.required||[])];}if(n.items)o.items=projectShape(n.items);return o;}
 
+export function resourceLiteralKey(value){
+ return String(value??'').toLocaleLowerCase('es').normalize('NFD').replace(/\u0301/g,'')
+  .normalize('NFC').trim().replace(/\s+/g,' ');
+}
+
+function normalizeResourceReferences(activity,allowedResources){
+ if(!Array.isArray(activity.resources))return;
+ const replacements=new Map();
+ for(const resource of activity.resources){
+  if(allowedResources.includes(resource))continue;
+  const matches=allowedResources.filter(allowed=>resourceLiteralKey(allowed)===resourceLiteralKey(resource));
+  if(matches.length===1)replacements.set(resource,matches[0]);
+ }
+ activity.resources=activity.resources.map(resource=>replacements.get(resource)||resource);
+ if(Array.isArray(activity.execution?.resource_use)){
+  for(const row of activity.execution.resource_use){
+   if(row&&replacements.has(row.resource))row.resource=replacements.get(row.resource);
+  }
+ }
+}
+
 export function normalizeSessionGraphAuthoring(proposal,source,previousProposal=null){
  const copy=structuredClone(proposal);
  if(!Array.isArray(copy.sessions))return copy;
@@ -207,6 +230,7 @@ export function normalizeSessionGraphAuthoring(proposal,source,previousProposal=
  const selections=new Map((blueprint.ltg_strategy.selections||[]).map(s=>[s.project_id,s]));
  const ltgCatalog=new Map((curriculum.ltg||[]).map(p=>[p.project_id,p]));
  const allowedSupports=new Set(source.constraints.supports||[]);
+ const allowedResources=source.constraints.available_resources||[];
  const previousSessions=new Map((previousProposal?.sessions||[]).map(s=>[s.session_number,s]));
  for(const session of copy.sessions){
   const b=blueprint.session_progression.find(s=>s.session_number===session.session_number);
@@ -218,6 +242,7 @@ export function normalizeSessionGraphAuthoring(proposal,source,previousProposal=
   const seenActivityKeys=new Set();
   for(const activity of session.activities||[]){
    const previousActivity=(previousSession?.activities||[]).find(a=>a.activity_key===activity.activity_key);
+   normalizeResourceReferences(activity,allowedResources);
    activity.methodology_operations=(activity.methodology_operations||[]).filter(op=>methods.has(op));
    const authoredArtifactIds=Array.isArray(activity.contributes_to_artifact_ids)?activity.contributes_to_artifact_ids:[];
    activity.contributes_to_artifact_ids=authoredArtifactIds.filter(id=>artifacts.has(id));
@@ -305,8 +330,6 @@ export function validateSessionGraphAuthoring(proposal,source){
   const methods=new Set(b.methodology_operations||[]),artifacts=new Set(b.expected_output_artifact_ids||[]),pdas=new Set(b.pda_focus||[]);
   for(const a of row.activities||[]){
    if((a.methodology_operations||[]).some(op=>!methods.has(op)))errors.push(`$.sessions[${row.session_number}].${a.activity_key}: methodology operation outside session`);
-   const localAction=[a.common_student_action,...(a.grade_participation||[]).map(g=>g.student_action)].join(' ');
-   for(const op of a.methodology_operations||[]){const missing=methodologySemanticMissing(op,localAction);if(missing.length)errors.push(`$.sessions[${row.session_number}].${a.activity_key}: methodology ${op} missing ${missing.join(',')}`)}
     for(const reason of directArtifactErrors(a,[...artifacts]))errors.push(`$.sessions[${row.session_number}].${a.activity_key}: ${reason}`);
    if(a.contribution_mode==='COMPLEMENTARY'&&(a.contributes_to_artifact_ids||[]).length)errors.push(`$.sessions[${row.session_number}].${a.activity_key}: COMPLEMENTARY cannot claim artifact`);
    for(const id of a.functional_requirement_ids||[]){const r=reqById.get(id);if(!r||!(r.stage_ids||[]).some(x=>stageIds.has(x)))errors.push(`$.sessions[${row.session_number}].${a.activity_key}: functional requirement ${id} outside authorized stage`)}

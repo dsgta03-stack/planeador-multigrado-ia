@@ -53,12 +53,19 @@ test('transport schema removes project_id from both decisions and uses without c
 test('GENERATE and REPAIR actually send row-only schemas and resolve provider rows',async()=>{
  const {f,matrix,raw}=fixture(),ctx={sources:{constraints:f.constraints,curriculum:f.curriculum,methodology:f.methodology},blueprint:f.blueprint,approval:f.approval,previous_proposal:f.proposal};let sent,output=raw;
  const drivers=createSessionGraphDrivers({endpoint:'https://example.invalid/plan-project-blueprint-v1-shadow',token:'x'.repeat(64),durableEvidence:false,fetchImpl:async(_u,r)=>{sent=JSON.parse(r.body);return new Response(JSON.stringify({output}));}});
+ const official='Compara acuerdos de organización del aula.';
+ f.curriculum.pdas.find(row=>row.pda_id==='p1').pda_official=official;
+ const approved=[{component_id:'c0-'+official.length,official_span:official}];
+ ctx.pdaObligations={p1:{components:approved}};
  const result=await drivers.sessionAuthor(ctx);assert.equal(result.proposal.sessions[3].ltg_decisions[0].project_id,'ltg1');
+ assert.deepEqual(sent.prompt.worked_coverage_policy.selected_pdas.find(row=>row.pda_id==='p1').approved_obligations,approved);
  assert.deepEqual(sent.prompt.ltg_decision_authority.provider_rows,ltgDecisionAuthority(matrix).provider_rows);
  assert.ok(!('project_id' in sent.response_schema.properties.sessions.items.properties.ltg_decisions.items.properties));
  // Boundary rejection precedes normalization and any unrelated full-graph checks.
  ctx.compile_error={code:'SESSION_GRAPH_AUTHORING_INVALID',message:'SESSION_GRAPH_AUTHORING_CONTRACT: SGD-013 LTG decision/use mismatch session=4 project_id=ltg1 decision=USE concrete_use=absent'};
  output={status:'PROPOSAL',proposal:structuredClone(raw)};output.proposal.sessions[3].ltg_decisions[0].row_id='unknown';
  await assert.rejects(drivers.sessionRepair(ctx),/UNKNOWN_OR_NONLOCAL_ROW_ID/);
+ assert.deepEqual(sent.prompt.worked_coverage_policy.selected_pdas.find(row=>row.pda_id==='p1').approved_obligations,approved);
+ assert.match(sent.prompt.repair_completion_contract.rule,/si otra actividad válida conserva la cobertura integral/);
  assert.ok(!('project_id' in sent.response_schema.properties.proposal.properties.sessions.items.properties.activities.items.properties.ltg_use.items.properties));
 });

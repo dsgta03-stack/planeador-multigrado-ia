@@ -78,7 +78,7 @@ function assertSplitConfig({endpoint,token,identity,model}){
  if(model!==SESSION_PROVIDER_MODEL)throw Error('SESSION_PROVIDER_MODEL_LOCKED');
 }
 
-export function createSplitCriticalReview({endpoint,token,identity='multiplan-blueprint-shadow-test-v1',model=SESSION_PROVIDER_MODEL,durableEvidence=true,pollIntervalMs=3000,maxPolls=90,minIntervalMs=8200,fetchImpl=fetch,sleep=sleepDefault}={}){
+export function createSplitCriticalReview({endpoint,token,identity='multiplan-blueprint-shadow-test-v1',model=SESSION_PROVIDER_MODEL,durableEvidence=true,pollIntervalMs=3000,maxPolls=90,minIntervalMs=8200,combineOperationalReview=false,fetchImpl=fetch,sleep=sleepDefault}={}){
  assertSplitConfig({endpoint,token,identity,model});
  fetchImpl=durableOperationFetch(fetchImpl);
  let logicalCalls=0,lastStart=0;
@@ -96,23 +96,35 @@ export function createSplitCriticalReview({endpoint,token,identity='multiplan-bl
   const record=(status,extra={})=>recovery?.record(group.focus,{input_hash:request.input_hash,request_id,status,...extra});
   const claims=request?.claims?.[group.claim_key];
   if(!Array.isArray(claims))throw Error(`SESSION_CRITICAL_${group.focus}_CLAIMS_REQUIRED`);
+  const responseSchema=v2?v2.output_schema:partialShape(group.result_key,claims);
+  if(group.paired){
+   responseSchema.properties[group.paired.result_key]=functionalAuditShape(request.claims[group.paired.claim_key]);
+   responseSchema.required.push(group.paired.result_key);
+  }
+  if(!v2&&group.focus==='WORKED'&&claims.some(claim=>claim.obligations)){
+   const components=responseSchema.properties.worked_audits.items.properties.component_checks.items;
+   components.required.push('component_id','evidence_quote');
+  }
   const body={
    task:'REVIEW',
    prompt_version:SHADOW_PROMPT_VERSION,
    model,
-   system:'Eres un auditor semántico literal y adversarial de una PLANEACIÓN didáctica. Evalúa las operaciones futuras descritas y su evidencia prevista, no certifiques clases ya impartidas ni exijas trabajos históricos de alumnos. Ejecución real significa que la operación queda concretamente planificada, no sólo anunciada como intención. Evalúa exclusivamente la familia de claims indicada. No repares, no infieras acciones ausentes, no compenses un vínculo falso con otra actividad y no parafrasees evidencia.',
+   system:'Eres un auditor semántico literal y adversarial de una PLANEACIÓN didáctica. Evalúa las operaciones futuras descritas y su evidencia prevista, no certifiques clases ya impartidas ni exijas trabajos históricos de alumnos. Ejecución real significa que la operación queda concretamente planificada, no sólo anunciada como intención. Evalúa cada familia indicada con sus propios criterios. No repares, no infieras acciones ausentes, no compenses un vínculo falso con otra actividad y no parafrasees evidencia.',
    prompt:{
     provider_version:SESSION_PROVIDER_VERSION,
     audit_version:request.audit_version,
     input_hash:request.input_hash,
-    instruction:FOCUS_INSTRUCTIONS[group.focus],
+    instruction:group.focus==='WORKED'&&claims.some(claim=>claim.obligations)
+     ?FOCUS_INSTRUCTIONS.WORKED+' Para cada obligación usa su component_id exacto. Devuelve exactamente una fila por obligación y cita en exact_quote la acción y en evidence_quote el registro del mismo grado. Un componente sin evidencia debe ser FAIL.'
+     :FOCUS_INSTRUCTIONS[group.focus],
+    ...(group.paired?{instruction:FOCUS_INSTRUCTIONS.METHODOLOGY.replace(/Audita SOLO.*?Evalúa exclusivamente/u,'Para METHODOLOGY evalúa exclusivamente')+' '+FOCUS_INSTRUCTIONS.FUNCTIONAL.replace(/Audita SOLO.*?Evalúa únicamente/u,'Para FUNCTIONAL evalúa únicamente')}:{}),
     review_focus:group.focus,
     quote_policy:'Para cada PASS copia una cita CORTA, CONTIGUA y EXACTA de los campos del claim recibido. No resumas, no normalices, no unas fragmentos y no uses puntos suspensivos. Si no existe una cita literal que demuestre el claim, marca FAIL; nunca fabriques una cita aproximada.',
-    claims:{[group.claim_key]:claims},
-    output_contract:{input_hash:'repeat exact input_hash',[group.result_key]:request.output_contract?.[group.result_key]||`exactly one row per ${group.focus} claim`}
+    claims:{[group.claim_key]:claims,...(group.paired?{[group.paired.claim_key]:request.claims[group.paired.claim_key]}:{})},
+    output_contract:{input_hash:'repeat exact input_hash',...(group.paired?{functional_link_audits:request.output_contract?.functional_link_audits||'exactly one row per FUNCTIONAL claim'}:{}),[group.result_key]:request.output_contract?.[group.result_key]||`exactly one row per ${group.focus} claim`}
    },
    input:{constraints:input.constraints,curriculum:input.curriculum,methodology:input.methodology,blueprint:input.blueprint,graph:input.graph},
-   response_schema:v2?v2.output_schema:partialShape(group.result_key,claims),
+   response_schema:responseSchema,
    input_hash:request.input_hash,
    ...(request_id?{request_id}:{})
   };
@@ -152,9 +164,11 @@ export function createSplitCriticalReview({endpoint,token,identity='multiplan-bl
   const output=outputFromPayload(payload);
   if(output.input_hash!==request.input_hash)throw Error(`SESSION_CRITICAL_${group.focus}_INPUT_HASH_MISMATCH`);
   if(!Array.isArray(output[group.result_key]))throw Error(`SESSION_CRITICAL_${group.focus}_ROWS_REQUIRED`);
+  if(group.paired&&!Array.isArray(output[group.paired.result_key]))throw Error('SESSION_CRITICAL_FUNCTIONAL_ROWS_REQUIRED');
   if(group.focus==='WORKED')traceWorkedResults({claims,rows:output[group.result_key],request_id,input_hash:request.input_hash,token});
   const result={
    rows:output[group.result_key],
+   ...(group.paired?{functionalRows:output[group.paired.result_key]}:{}),
    provider:{focus:group.focus,request_id,model,finish_reason:payload.finish_reason||null,usage:payload.usage||payload.usageMetadata||null}
   };
   await record('COMPLETED',{result,result_hash:hashResult(result)});
@@ -163,13 +177,17 @@ export function createSplitCriticalReview({endpoint,token,identity='multiplan-bl
 
  const sessionCriticalReview=async({input,request,recovery=null})=>{
   if(!request||typeof request.input_hash!=='string'||!request.input_hash)throw Error('SESSION_CRITICAL_REQUEST_HASH_REQUIRED');
+  const combined=combineOperationalReview===true&&!durableEvidence&&!recovery&&
+   Array.isArray(request.claims?.methodology_links)&&Array.isArray(request.claims?.functional_links)&&
+   request.claims.methodology_links.length+request.claims.functional_links.length<=24;
+  const groups=combined?[GROUPS[0],{...GROUPS[1],focus:'METHODOLOGY_FUNCTIONAL',paired:GROUPS[2]}]:GROUPS;
   const parts=[];
-  for(const group of GROUPS)parts.push(await callGroup(group,{input,request,recovery}));
+  for(const group of groups)parts.push(await callGroup(group,{input,request,recovery}));
   const audit={
    input_hash:request.input_hash,
    worked_audits:parts[0].rows,
    methodology_link_audits:parts[1].rows,
-   functional_link_audits:parts[2].rows
+   functional_link_audits:combined?parts[1].functionalRows:parts[2].rows
   };
   return {audit,provider:{mode:SESSION_CRITICAL_REVIEW_MODE,model,requests:parts.map(x=>x.provider)}};
  };
