@@ -37,6 +37,7 @@ const outputFromPayload=payload=>{
 };
 const literalValues=values=>[...new Set(values.filter(value=>typeof value==='string'&&value.trim().length>0))];
 
+const MAX_FUNCTIONAL_QUOTE_ENUM_CHARS=400;
 const functionalAuditShape=claims=>{
  const shape=structuredClone(criticalAuditResponseShape.properties.functional_link_audits);
  const items=shape.items;
@@ -52,8 +53,11 @@ const functionalAuditShape=claims=>{
  items.properties.requirement_id.enum=literalValues(claims.map(claim=>claim.requirement_id));
  items.properties.activity_id.enum=literalValues(claims.map(claim=>claim.activity_id));
  items.properties.status.enum=['PASS','FAIL'];
- items.properties.action_quote.enum=['',...actionQuotes];
- items.properties.evidence_quote.enum=['',...evidenceQuotes];
+ const totalChars=[...actionQuotes,...evidenceQuotes].reduce((sum,value)=>sum+value.length,0);
+ if(totalChars<=MAX_FUNCTIONAL_QUOTE_ENUM_CHARS){
+  items.properties.action_quote.enum=['',...actionQuotes];
+  items.properties.evidence_quote.enum=['',...evidenceQuotes];
+ }
  return shape;
 };
 

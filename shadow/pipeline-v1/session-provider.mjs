@@ -54,6 +54,8 @@ const authoringGuardrails=ctx=>{
  const ltg_session_eligibility=ltgSessionEligibility(sessionSource(ctx));assertCoreLtgEligibility(sessionSource(ctx),ltg_session_eligibility);
  const selected=selectedPdaPolicy(ctx),pdas=(ctx.sources.curriculum.pdas||[]).filter(p=>selected.has(p.pda_id));
  return {
+  worked_coverage_policy:{selected_pdas:pdas.map(p=>({pda_id:p.pda_id,grade:p.grade,official_text:p.pda_official,eligible_sessions:(ctx.blueprint.session_progression||[]).filter(s=>(s.pda_focus||[]).includes(p.pda_id)).map(s=>s.session_number)})),rule:'Cada PDA seleccionado debe tener al menos una movilización WORKED auténtica en una actividad de sesión autorizada y de su grado. Una propuesta con todos los PDA seleccionados en DEVELOPING es incompleta y el validador la rechazará. Las filas parciales permanecen DEVELOPING; no cambies etiquetas sin completar acción/evidencia auténticas. No agregues sesiones, tiempo o recursos ni cambies el Blueprint. Si no cabe una acción completa y auténtica en la sesión autorizada, devuelve BLUEPRINT_REVISION_REQUIRED con la limitación concreta; nunca afirmes cobertura ni rebajes gates.'},
+  session_artifact_policy:(ctx.blueprint.session_progression||[]).map(s=>({session_number:s.session_number,expected_output_artifact_ids:[...(s.expected_output_artifact_ids||[])],authorized_artifacts:(ctx.blueprint.project_stages||[]).filter(stage=>(s.expected_output_artifact_ids||[]).includes(stage.output_artifact_id)).map(stage=>({artifact_id:stage.output_artifact_id,stage_id:stage.stage_id})),rule:(s.expected_output_artifact_ids||[]).length===1?'DIRECT sólo cuando la acción y output sean un componente observable del artefacto autorizado. Si lo son, usa exactamente el único ID listado; el normalizador liga ese único ID autorizado si contributes_to_artifact_ids llega vacío.':'DIRECT sólo cuando la acción y output sean un componente observable de un artifact_id exacto listado. Elige únicamente el ID que corresponda al resultado; si la relación no es inequívoca, no inventes ni selecciones uno por conveniencia y deja el defecto bloqueante para revisión.'})),
   planned_worked_evidence_instruction:PLANNED_WORKED_EVIDENCE_INSTRUCTION,
   planned_sequence_instruction:PLANNED_SEQUENCE_INSTRUCTION,
   ltg_session_eligibility,ltg_decision_authority:ltgDecisionAuthority(ltg_session_eligibility),ltg_session_eligibility_instruction:LTG_SESSION_ELIGIBILITY_INSTRUCTION,worked_complete_action_policy:WORKED_COMPLETE_ACTION_POLICY,
@@ -63,7 +65,7 @@ const authoringGuardrails=ctx=>{
   pda_status_policy:{allowed_statuses:['WORKED','DEVELOPING'],default_status:'DEVELOPING',rule:'Inicializa TODA movilización como DEVELOPING. Sólo cambia una fila a WORKED después de comprobar que student_action de ESA MISMA actividad satisface localmente todos los componentes y la finalidad del PDA. Si una parte ocurrió en una actividad anterior o posterior, esta fila sigue siendo DEVELOPING. Presentar o explicar en una sesión posterior no hereda la fuente, el contraste ni el registro de una indagación previa; del mismo modo, identificar una situación sin proponer explícitamente un acuerdo no puede ser WORKED.'},
   pda_grade_policy:(ctx.sources.constraints.grades||[]).map(grade=>({grade,allowed_pda_ids:pdas.filter(p=>p.grade===grade).map(p=>p.pda_id),rule:'En grade_participation de este grado sólo puedes incluir estos PDA. Nunca copies todos los PDA en todos los grados.'})),
   methodology_operation_policy:methodologyOperationPolicy(ctx.blueprint),
-  worked_pda_policy:pdas.map(p=>({pda_id:p.pda_id,grade:p.grade,official_text:p.pda_official,required_local_signals:workedRequirements(p),default_status:'DEVELOPING',rule:'WORKED sólo si student_action de la misma actividad ejecuta el PDA oficial completo y TODOS los required_local_signals están presentes localmente. Procura como máximo un WORKED auténtico por PDA; si ningún momento reúne todos los componentes, conserva DEVELOPING en todas las movilizaciones y no inventes acciones para fabricar un WORKED.'})),
+  worked_pda_policy:pdas.map(p=>({pda_id:p.pda_id,grade:p.grade,official_text:p.pda_official,required_local_signals:workedRequirements(p),default_status:'DEVELOPING',rule:'Antes de redactar, descompón el texto oficial completo de este PDA en sus acciones, objetos, condiciones y finalidad; conviértelos en una secuencia didáctica observable y ejecutable en student_action del grado propietario. Vincula cada componente sustantivo con el paso que lo ejecuta y con evidencia prevista, propia de esa misma fila y actividad; no uses una lista de verbos, una cita del PDA o una etiqueta WORKED como prueba. WORKED sólo si student_action de esa misma actividad ejecuta el PDA oficial completo y TODOS los required_local_signals están presentes localmente. Procura como máximo un WORKED auténtico por PDA. Las filas parciales se quedan DEVELOPING, pero no devuelvas la propuesta si un PDA seleccionado queda DEVELOPING en todas sus actividades: crea cobertura auténtica dentro del Blueprint o devuelve BLUEPRINT_REVISION_REQUIRED. No inventes acciones para fabricar un WORKED.'})),
   functional_requirement_policy:(ctx.blueprint.final_outcome?.functional_requirements||[]).map(r=>({requirement_id:r.requirement_id,criterion:r.criterion,stage_ids:r.stage_ids,evidence:r.evidence,rule:'Enlaza este ID sólo a una actividad que ejecute localmente el criterio y produzca o registre evidencia pertinente; no lo asignes por cobertura nominal ni a una preparación previa.'}))
  };
 };
@@ -90,7 +92,9 @@ const LOCAL_SIGNAL_IDS=Object.freeze([
  'INDAGA_OFFICIAL_SCOPE',
  'SHARE_OR_COMMUNICATE_PURPOSE'
 ]);
+const WORKED_COVERAGE_REPAIR_INSTRUCTION='Para este target, selecciona una actividad existente, autorizada por el pda_focus del Blueprint y coherente con su etapa, para que la acción del grado propietario planifique de forma auténtica el PDA oficial completo y su finalidad. Modifica la operación, student_action, differentiation y evidence sólo lo necesario para describir esa actividad real; marca WORKED únicamente después de completar la acción en esa misma actividad. No resuelvas el target cambiando etiquetas, agregando verbos de relleno, tomando acciones/evidencia de otra actividad, cambiando el PDA/Blueprint, agregando minutos, sesiones o recursos. Si no existe una continuación auténtica dentro del plan aprobado, devuelve BLUEPRINT_REVISION_REQUIRED con el conflicto concreto y proposal sin cambios; el pipeline no aprobará un grafo con la cobertura pendiente.';
 function repairRuleId(text=''){
+ if(text.includes('PDA_WORKED_COVERAGE missing'))return 'PDA_WORKED_COVERAGE';
  if(/\bSGD-009\b/.test(text))return 'SGD-009';
  if(/\bSGD-010\b/.test(text)||/\bDIRECT requires artifact\b/.test(text)||/\bCOMPLEMENTARY cannot claim artifact\b/.test(text))return 'SGD-010';
  if(/\bSGD-013\b/.test(text))return 'SGD-013';
@@ -99,6 +103,7 @@ function repairRuleId(text=''){
  if(/\bPDA .+ outside session\/grade\b/.test(text))return 'PDA_OUTSIDE_SESSION_GRADE';
  return LOCAL_SIGNAL_IDS.find(id=>text.includes(id))||'SESSION_REPAIR_TRIGGER';
 }
+function resourceLiteralKey(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLocaleLowerCase('es');}
 function repairRequirement(ruleId){
  if(ruleId==='SGD-009')return 'Cada input_ref debe ser un input_artifact_id autorizado por el Blueprint para esa sesión o el activity_key de una actividad anterior de ESA MISMA sesión. Elimina referencias a activity_key de otra sesión, actividades futuras, output_ref compilados o referencias inventadas. Si intentabas consumir un COMPLEMENTARY de otra sesión, resuelve ese consumo dentro de la sesión productora; no enlaces sesiones mediante activity_key.';
  if(ruleId==='SGD-010')return 'Si la actividad permanece COMPLEMENTARY, una actividad posterior real de ESA MISMA sesión debe consumir su activity_key mediante input_refs. Nunca satisfagas el consumidor en una sesión posterior. Si realmente produce un componente observable de un artefacto autorizado, puede ser DIRECT; no inventes artifact_id.';
@@ -124,7 +129,7 @@ export function repairTargetsFromContext(ctx={}){
  const expanded=[];
  for(const item of raw){
   if(!triggering&&item?.code==='SESSION_GRAPH_AUTHORING_INVALID'&&typeof item.message==='string'&&item.message.startsWith(AUTHORING_CONTRACT_PREFIX)){
-   const defects=item.message.slice(AUTHORING_CONTRACT_PREFIX.length).split(/;\s+(?=(?:\$\.sessions\[|SGD-\d{3}\b))/).map(x=>x.trim()).filter(Boolean);
+   const defects=item.message.slice(AUTHORING_CONTRACT_PREFIX.length).split(/;\s+(?=(?:\$\.sessions\[|SGD-\d{3}\b|PDA_WORKED_COVERAGE\b))/).map(x=>x.trim()).filter(Boolean);
    expanded.push(...defects.map(text=>({kind:'defect',text,source:'SESSION_COMPILE'})));
    continue;
   }
@@ -141,6 +146,25 @@ export function repairTargetsFromContext(ctx={}){
    return {target_id:`RT-${index+1}`,source:entry.source,scope:item.scope||null,rule_id,observed:entry.text,required:item.expected||repairRequirement(rule_id)};
   }
   const target=defectTarget(entry.text,index,entry.source);
+  const coverage=target.observed.match(/^PDA_WORKED_COVERAGE missing pda_id=(\S+) grade=(\d+)$/);
+  if(coverage){
+   const pda_id=coverage[1],grade=Number(coverage[2]),pda=ctx.sources?.curriculum?.pdas?.find(p=>p.pda_id===pda_id&&p.grade===grade);
+   const allowed_sessions=(ctx.blueprint?.session_progression||[]).filter(s=>(s.pda_focus||[]).includes(pda_id)).map(s=>s.session_number);
+   const prior=ctx.previous_proposal??ctx.previous_authoring_proposal;
+   const eligible_activity_refs=(prior?.sessions||[]).filter(s=>allowed_sessions.includes(s.session_number)).flatMap(s=>(s.activities||[]).filter(a=>(a.grade_participation||[]).some(g=>g.grade===grade)).map(a=>({session:s.session_number,activity_key:a.activity_key,pda_status:(a.grade_participation.find(g=>g.grade===grade)?.pda_mobilization||[]).find(m=>m.pda_id===pda_id)?.status??null})));
+   return {...target,rule_id:'PDA_WORKED_COVERAGE',field:'pda_worked_coverage',pda_id,grade,official_pda:pda?.pda_official??null,allowed_sessions,eligible_activity_refs,requirement:'one_authentic_full_pda_action_per_selected_pda',required:WORKED_COVERAGE_REPAIR_INSTRUCTION};
+  }
+  const resourceEnum=target.scope?.match(/^\$\.sessions\[(\d+)\]\.activities\[(\d+)\]\.resources\[(\d+)\]$/);
+  if(resourceEnum&&target.observed==='enum'){
+   const sessionIndex=Number(resourceEnum[1]),activityIndex=Number(resourceEnum[2]),resourceIndex=Number(resourceEnum[3]);
+   const prior=ctx.previous_proposal??ctx.previous_authoring_proposal;
+   const activity=prior?.sessions?.[sessionIndex]?.activities?.[activityIndex];
+   const invalid_resource=activity?.resources?.[resourceIndex]??null;
+   const allowed_resources=[...new Set(ctx.sources?.constraints?.available_resources||[])];
+   const equivalent_resources=allowed_resources.filter(resource=>resourceLiteralKey(resource)===resourceLiteralKey(invalid_resource));
+   const resource_use_rows=(activity?.execution?.resource_use||[]).flatMap((row,i)=>row?.resource===invalid_resource?[{index:i,use:row.use}]:[]);
+   return {...target,rule_id:'AUTHORIZED_RESOURCE_ENUM',session:activity?.session_number??sessionIndex+1,activity_key:activity?.activity_key??null,activity_index:activityIndex,resource_index:resourceIndex,invalid_resource,original_resources:[...(activity?.resources||[])],allowed_resources,equivalent_resources,resource_use_rows,field:'resources',requirement:'exact_authorized_resource_literal',required:`En activity.resources[${resourceIndex}] usa una cadena EXACTA de equivalent_resources, el subconjunto de allowed_resources que sólo difiere del valor rechazado por mayúsculas/minúsculas, acentos o espacios. Los valores son etiquetas autorizadas, no IDs ni texto libre. Corrige únicamente este elemento. Actualiza en la misma actividad execution.resource_use[].resource de cada fila que refería al valor rechazado para que coincida, carácter por carácter, con la opción autorizada elegida; conserva su explicación de uso sin cambios. No inventes, traduzcas, normalices ni sustituyas por un material diferente. Si equivalent_resources está vacío, no hay equivalencia verificable: no simules una equivalencia ni elimines evidencia y deja que la validación rechace la reparación.`};
+  }
    const direct=target.scope?.match(/^\$\.sessions\[(\d+)\]\.([^.[\]]+)$/);
    if(direct&&target.observed==='DIRECT requires artifact'){
     const session=Number(direct[1]),activity_key=direct[2];
@@ -210,14 +234,21 @@ export function repairFieldDiagnostics(previous,raw,normalized,source,targets){
 }
 
 export function validateRepairTargets(proposal,source,targets){
- const failures=[],target_diagnostics=[];
+ const failures=[],target_diagnostics=[],targetedResourceIndexes=new Set(targets.filter(t=>t.field==='resources').map(t=>`${t.session}|${t.activity_key}|${t.resource_index}`));
  for(const t of targets){
+  if(t.field==='pda_worked_coverage'){
+   const p=source.curriculum?.pdas?.find(row=>row.pda_id===t.pda_id&&row.grade===t.grade&&row.pda_official===t.official_pda);
+   const claims=(proposal.sessions||[]).filter(s=>t.allowed_sessions?.includes(s.session_number)).flatMap(s=>(s.activities||[]).flatMap(a=>(a.grade_participation||[]).filter(g=>g.grade===t.grade&&(g.pda_mobilization||[]).some(m=>m.pda_id===t.pda_id&&m.status==='WORKED')).map(g=>({activity:a,grade:g}))));
+   const validClaims=p?claims.filter(({activity,grade})=>workedSemanticMissing(p.pda_official,grade.student_action).length===0&&typeof grade.evidence==='string'&&grade.evidence.trim()&&typeof activity.evidence==='string'&&activity.evidence.trim()):[];
+   if(validClaims.length===0)failures.push(`${t.target_id}: PDA_WORKED_COVERAGE_INCOMPLETE`);
+   continue;
+  }
   if(t.source==='SESSION_CRITICAL_GATE'&&t.rule_id==='WORKED'){
    const diagnostic=validateWorkedCriticalTarget(proposal,source,t);target_diagnostics.push(diagnostic);
    if(!diagnostic.repair_applied_to_expected_claim)failures.push(`${t.target_id}: ${diagnostic.reason}`);
    continue;
   }
-  if(t.rule_id!=='WORKED_COGNITIVE_REQUIREMENTS'&&t.field!=='execution.grouping'&&t.field!=='execution.resource_use'&&t.field!=='contributes_to_artifact_ids')continue;
+  if(t.rule_id!=='WORKED_COGNITIVE_REQUIREMENTS'&&t.field!=='execution.grouping'&&t.field!=='execution.resource_use'&&t.field!=='resources'&&t.field!=='contributes_to_artifact_ids')continue;
   const a=proposal.sessions?.find(s=>s.session_number===t.session)?.activities?.find(a=>a.activity_key===t.activity_key);
   if(!a){failures.push(`${t.target_id}: activity missing`);continue;}
   if(t.field==='contributes_to_artifact_ids'){
@@ -225,6 +256,13 @@ export function validateRepairTargets(proposal,source,targets){
    for(const reason of directArtifactErrors(a,authorized))failures.push(`${t.target_id}: ${reason}`);
    // A pedagogically valid authored reclassification remains subject to the full authority.
    if(a.contribution_mode!=='DIRECT')validateSessionGraphAuthoring(proposal,source);
+  }else if(t.field==='resources'){
+   const chosen=a.resources?.[t.resource_index];
+   if(!t.allowed_resources?.includes(chosen)||!t.equivalent_resources?.includes(chosen))failures.push(`${t.target_id}: RESOURCE_NOT_AUTHORIZED_OR_NOT_EQUIVALENT`);
+   if(chosen===t.invalid_resource||a.resources?.length!==t.original_resources?.length||t.original_resources.some((resource,i)=>i!==t.resource_index&&a.resources?.[i]!==resource&&!targetedResourceIndexes.has(`${t.session}|${t.activity_key}|${i}`)))failures.push(`${t.target_id}: UNRELATED_RESOURCE_CHANGED`);
+   for(const row of t.resource_use_rows||[]){const current=a.execution?.resource_use?.[row.index];if(!current||current.resource!==chosen||current.use!==row.use)failures.push(`${t.target_id}: RESOURCE_USE_NOT_PRESERVED`);}
+   const reasons=teacherExecutabilityMissing(a).filter(reason=>reason.includes('resource_use'));
+   if(reasons.length)failures.push(`${t.target_id}: SGD-017 ${reasons.join(',')}`);
   }else if(t.field==='execution.resource_use'){
    const reasons=teacherExecutabilityMissing(a).filter(reason=>reason.includes('resource_use'));
    // Resource deletion is not a repair of the reported correspondence defect.

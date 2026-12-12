@@ -11,16 +11,25 @@ test('DIRECT target uses real session number and only session artifact authority
  assert.equal(t.session,1);assert.equal(t.activity_key,a.activity_key);assert.equal(t.contribution_mode,'DIRECT');assert.equal(t.field,'contributes_to_artifact_ids');
  assert.deepEqual(t.current_artifact_ids,[]);assert.deepEqual(t.authorized_artifact_ids,['artifact_1']);assert.match(t.required,/TODAS/);
 });
-for(const [ids,status,reason] of [[[],'NOT_PROVIDED',null],[['artifact_2'],'ALL_FILTERED','ARTIFACT_NOT_AUTHORIZED_FOR_SESSION'],[['invented'],'ALL_FILTERED','ARTIFACT_NOT_FOUND'],[['artifact_1'],'RETAINED',null]])test('DIRECT normalization and diagnostics '+status+' '+ids,()=>{
+for(const [ids,status,reason] of [[[],'LINKED_UNAMBIGUOUS',null],[['artifact_2'],'ALL_FILTERED','ARTIFACT_NOT_AUTHORIZED_FOR_SESSION'],[['invented'],'ALL_FILTERED','ARTIFACT_NOT_FOUND'],[['artifact_1'],'RETAINED',null]])test('DIRECT normalization and diagnostics '+status+' '+ids,()=>{
  const {f,a,targets}=setup();a.contributes_to_artifact_ids=ids;const before=structuredClone(f.proposal),n=normalizeSessionGraphAuthoring(f.proposal,f),d=directRepairDiagnostics(before,n,f.blueprint).find(d=>d.activity_key===a.activity_key);
- assert.equal(d.status,status);assert.deepEqual(d.artifact_ids_before_normalization,ids);assert.deepEqual(d.artifact_ids_after_normalization,status==='RETAINED'?ids:[]);assert.deepEqual(d.filtered_reasons,reason?[reason]:[]);
+ const expectedAfter=status==='RETAINED'?ids:status==='LINKED_UNAMBIGUOUS'?['artifact_1']:[];
+ assert.equal(d.status,status);assert.deepEqual(d.artifact_ids_before_normalization,ids);assert.deepEqual(d.artifact_ids_after_normalization,expectedAfter);assert.deepEqual(d.filtered_reasons,reason?[reason]:[]);
+ if(status==='LINKED_UNAMBIGUOUS')assert.equal(d.link_basis,'SINGLE_SESSION_AUTHORIZED_OUTPUT');
  assert.equal(n.sessions[0].activities[1].contribution_mode,'DIRECT');assert.deepEqual(f.proposal,before);
- if(status==='RETAINED'){assert.equal(validateRepairTargets(n,f,targets),true);assert.equal(validateDirectRepair(n,f),true);assert.equal(validateSessionGraphAuthoring(n,f),true);compileSessionGraph(n,f,{graph_id:'direct-test',revision:1});}
+ if(['RETAINED','LINKED_UNAMBIGUOUS'].includes(status)){assert.equal(validateRepairTargets(n,f,targets),true);assert.equal(validateDirectRepair(n,f),true);assert.equal(validateSessionGraphAuthoring(n,f),true);compileSessionGraph(n,f,{graph_id:'direct-test',revision:1});}
  else {assert.throws(()=>validateRepairTargets(n,f,targets),/DIRECT requires artifact/);assert.throws(()=>validateDirectRepair(n,f),/DIRECT requires artifact/);assert.throws(()=>validateSessionGraphAuthoring(n,f),/DIRECT requires artifact/);}
 });
 test('correcting target cannot hide another DIRECT defect',()=>{
  const {f,a,targets}=setup();a.contributes_to_artifact_ids=['artifact_1'];f.proposal.sessions[1].activities[0].contributes_to_artifact_ids=[];
  assert.equal(validateRepairTargets(f.proposal,f,targets),true);assert.throws(()=>validateDirectRepair(f.proposal,f),/sessions\[2\].b1: DIRECT requires artifact/);
+});
+test('DIRECT with multiple Blueprint outputs remains unresolved instead of guessing an artifact',()=>{
+ const f=executableSource(),a=f.proposal.sessions[0].activities[1];a.contributes_to_artifact_ids=[];
+ f.blueprint.session_progression[0].expected_output_artifact_ids=['artifact_1','artifact_2'];
+ const n=normalizeSessionGraphAuthoring(f.proposal,f);
+ assert.deepEqual(n.sessions[0].activities[1].contributes_to_artifact_ids,[]);
+ assert.throws(()=>validateSessionGraphAuthoring(n,f),/DIRECT requires artifact/);
 });
 test('COMPLEMENTARY behavior is unchanged',()=>{
  const f=executableSource();assert.equal(validateDirectRepair(f.proposal,f),true);assert.equal(validateSessionGraphAuthoring(f.proposal,f),true);
