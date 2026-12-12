@@ -1,0 +1,49 @@
+{
+  "source_project_ref": "dvcrwzxznuqongutnifn",
+  "target_project_ref": "uttzuegoegquowakyfoh",
+  "captured_on": "2026-12-10",
+  "table": "public.ltg_project_activities",
+  "row_count": 2364,
+  "project_count": 427,
+  "first_id": 1,
+  "last_id": 2364,
+  "sha256": "c4c8137914392d1c865c6802d56ef1329acfda6c6e2f6b5fe6d1df28958eb22c",
+  "encoding": "UTF-8",
+  "serialization": "PostgreSQL 17 to_jsonb(row)::text under UTC, in ascending numeric id, separated by LF without trailing LF",
+  "provenance": {
+    "verified": 2364,
+    "with_source_file_id": 2364,
+    "with_source_excerpt": 2364,
+    "extraction_method": {
+      "pdf_page_range_extraction": 880,
+      "pdf_text_verified": 1479,
+      "drive_pdf_text_verified": 5
+    }
+  },
+  "lab_baseline": [
+    [
+      "1030",
+      "8c7ed84d8ab3977af5a52384385c323b702d35f6721371cb2942840ddf79f54c"
+    ],
+    [
+      "1031",
+      "155c0c6586e5bd3ae3998ae439d40a96d3a90f82cad7070901e96c94b4fa4c8a"
+    ],
+    [
+      "1032",
+      "50bcb20927d189d5b8359b4745bc02678364d0abd310bfea34180e265f924929"
+    ],
+    [
+      "1033",
+      "f3e143b948d7bb0b3e1d6ffe7acb8b571174cae64c76db28660785eb986da520"
+    ],
+    [
+      "1034",
+      "bee2a9b74a3d03feae72585060f6be2f46252ee9b2ab816b3c9fa1357879b4e8"
+    ],
+    [
+      "1035",
+      "82f95938108fa82aa308e77fa3e31e7c60563cd5218572323e6c0c5f8905795e"
+    ]
+  ]
+}
