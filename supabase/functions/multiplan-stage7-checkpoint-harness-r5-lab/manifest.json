@@ -10,11 +10,11 @@
   "source_digest": "c76b2490a13cdbf10c52bfb819a736491b30a0ee034df4e3333a5ea131323800",
   "files": {
     "auth-owner.mjs": "407af292d5a3443128ad911ac748b1d69ad037758bb6ad418cc4ce9add624d1a",
-    "checkpoint-core.mjs": "79bff3125bca13faeaa4f27d2421dc20d4863dffb805501d8bda42409e113679",
+    "checkpoint-core.mjs": "0b012552a6f14417d9f8135a8fe4e26c7c7b42f74e9c5aa1c8fd042e6011bd09",
     "deno.json": "ad96607dc85ece9dedbce04676fa0cc7ac3904ba6672f2aed09ef0e2ea635f5b",
     "deno.lock": "475839abde8d36e71051f3ece56a709ea5e67950672c5249d775345cf9fed220",
-    "index.ts": "11fb7377fd5f881a73a40bf5a798021313d6426b17ded4a9cde4da9581f1bf3d",
-    "v18-primitives.mjs": "7b739300ecf95a21e9b4c48f114758edf55bd754ccb3f5f29c4d49f31420fba4",
+    "index.ts": "ebf0f1c722d1c7477facd6061e0ebb4ec51327acf85a9ca876f3f41f34cbc46e",
+    "v18-primitives.mjs": "1dc50e7896edcc307863c5d45ad3ae2f8623831cb3b4a739e5e6c3b64e114386",
     "vendor/canonical-store.mjs": "7b9e28411d538e0b39f646a9025c88b09e7c8a78ac075ad707d378d75419cba9",
     "vendor/catalog.mjs": "10b53ede16dc3eb6178266f04fb4565e113f6daaadfdc2452f84e25f05d894c1",
     "vendor/contracts.mjs": "51070f0133fb300e7dcfc79e67550bc8bd170c6e9b30bf3c7e08e556d447a467",
@@ -29,7 +29,8 @@
     "vendor/worker-core.mjs": "3c3a9fe5af9eef6afe008663b804a0d017555c8e8588fe2ffcfc9d546fa3862d"
   },
   "shared_dependencies": {
-    "supabase/functions/_shared/r5-coordinator-auth.mjs": "9b672c7c00575b6fbfe720e4ec0be8fbdf6ae68ef8b0cbe3ac912526dffa5f91",
-    "supabase/functions/_shared/r5-identity-assertion.mjs": "ed9c073b94febe9156dfb517cf50de35a63378a042dccf795509eaa0961c1e9b"
+    "supabase/functions/_shared/r5-coordinator-auth.mjs": "d171d152e1599296e6ce17d71b9f2f2eceb1da5ec29faaacdbe3a6cfdf0539d7",
+    "supabase/functions/_shared/r5-identity-assertion.mjs": "ed9c073b94febe9156dfb517cf50de35a63378a042dccf795509eaa0961c1e9b",
+    "supabase/functions/_shared/supabase-root-ca-2021.mjs": "de89b1a58429981e2049bc49c3a359f1ea2b76855337cac61135559a4e3d89b3"
   }
 }

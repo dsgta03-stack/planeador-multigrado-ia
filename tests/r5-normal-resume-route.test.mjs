@@ -39,7 +39,7 @@ function response(){let status,body;return {res:{writeHead:value=>{status=value;
 function helpers(){return {readBody:req=>new Promise((resolve,reject)=>{let raw='';req.on('data',chunk=>raw+=chunk);req.on('end',()=>resolve(raw));req.on('error',reject);}),bearer:req=>req.headers.authorization,json:(res,status,body)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify(body));}};}
 
 test('history resume UI script parses with explicit teacher-triggered recovery control',()=>{
- const script=HISTORY_UI.match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1];assert.ok(script);assert.doesNotThrow(()=>new Script(script));assert.match(script,/dataset\.resumeRun/);assert.match(script,/plan_run_mode:'RESUME'/);assert.match(script,/item\.recovery_available!==true/);assert.match(script,/avance guardado/);assert.match(script,/Último avance confirmado/);
+ const script=HISTORY_UI.match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1];assert.ok(script);assert.doesNotThrow(()=>new Script(script));assert.match(script,/dataset\.resumeRun/);assert.match(script,/plan_run_mode:'RESUME'/);assert.match(script,/item\.recovery_available!==true/);assert.match(script,/avance guardado/);assert.match(script,/Último avance confirmado/);assert.match(script,/R5_ACCEPTANCE_CHECKPOINT_PAUSED/);assert.match(script,/Pausa controlada confirmada/);assert.match(script,/R5_RECOVERY_LEASE_BUSY/);assert.match(script,/LAB_EVIDENCE_BLOCKED/);
 });
 
 test('normal LAB route initializes once, resumes through the durable coordinator, then persists the final snapshot',async()=>{
@@ -77,4 +77,107 @@ test('an unresolved durable provider result is surfaced safely and never treated
  const handler=createUnifiedPreviewServerRoute({env,...base,fetchImpl:ownerFetch,planRunPreflight:async()=>({mode:'RESUME',owner:ownerA,run_id:runId}),r5Resumer:async()=>({status:'BLOCKED',reason:'DURABLE_RESULT_UNAVAILABLE'}),snapshotPersister:async()=>{writes++;}});
  const out=response();await handler(request({plan_run_mode:'RESUME',run_id:runId},runId),out.res);
  assert.equal(out.read().status,409);assert.equal(out.read().body.code,'R5_RECOVERY_PENDING_EVIDENCE');assert.equal(out.read().body.plan,null);assert.equal(writes,0);
+});
+
+test('full LAB HTTP lifecycle: NEW pause -> history incomplete -> RESUME -> snapshot persist -> history ready -> valid DOCX export',async()=>{
+ const {createConsolidatedServer}=await import('../lib/consolidation-r1/server.mjs');
+ const {RESULT_GUARD}=await import('../lib/consolidation-r1/ui/result-guard-ui.mjs');
+ const {applyV084cUi}=await import('../lib/consolidation-r1/ui/v084c-ui.mjs');
+ const guardScript=RESULT_GUARD.match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1];
+ assert.ok(guardScript);assert.doesNotThrow(()=>new Script(guardScript));assert.match(guardScript,/R5_ACCEPTANCE_CHECKPOINT_PAUSED/);
+ assert.match(applyV084cUi('<body></body>'),/Pausa controlada R5 confirmada/);
+
+ const richTeacherPlan={
+  projection_version:'TEACHER_PLAN_PROJECTION_V1',
+  status:'READY_FOR_TEACHER',
+  source:{approved_blueprint_hash:'c'.repeat(64),approved_graph_hash:'d'.repeat(64)},
+  project:{
+   final_outcome:{name:'Feria escolar del cuidado del agua',purpose:'Promover hábitos responsables de uso del agua en la comunidad escolar.'},
+   grade_contributions:[{grade:5,contribution:'Investiga el consumo de agua y elabora carteles informativos.'}],
+   methodology:{id:'abp',selected_id:'abp',required_operations:['PRESENTEMOS','RECOLECTEMOS']},
+   ltg_strategy:{mode:'NONE',selections:[]}
+  },
+  sessions:[{
+   session_number:1,total_minutes:60,
+   session_project_goal:'Identificar el problema del desperdicio de agua en la escuela.',
+   project_state_after:'Lista de causas y compromisos iniciales.',
+   expected_partial_product:'Mapa de puntos de desperdicio de agua.',
+   next_session_dependency:'Usar el mapa para diseñar propuestas.',
+   pda_focus:[],methodology_operations:['PRESENTEMOS'],ltg_decisions:[],
+   activities:[{
+    title:'Recorrido escolar',minutes:60,common_student_action:'Recorren los lavabos y registran fugas.',
+    teacher_role:'Acompaña el recorrido y modela el registro.',output:'Tabla de observaciones',evidence:'Tabla completada',
+    assessment_criteria:['Registra al menos dos observaciones concretas.'],supports:[],ltg_use:[],
+    grade_participation:[{grade:5,student_action:'Mide y anota el estado de los lavabos.',differentiation:'Guía con lista de cotejo.',evidence:'Hoja de registro.'}],
+    execution:{preparation:'Preparar hojas de registro.',instruction:'Observar y anotar sin desperdiciar agua.',grouping:'Equipos de 4.',student_steps:['Observar lavabos','Registrar hallazgos'],guidance:['¿Dónde se pierde más agua?'],resource_use:[{resource:'Cuaderno',use:'Anotar observaciones.'}],contingency:'Usar casos ilustrados si no hay agua.',connection:'Compartir hallazgos para la sesión 2.'}
+   }]
+  }],
+  traceability:{}
+ };
+ richTeacherPlan.projection_hash=teacherProjectionHash(richTeacherPlan);
+ const richFinalResult={status:'READY_FOR_TEACHER',teacher_plan:richTeacherPlan};
+
+ let savedRow={run_id:runId,user_id:ownerA,created_at:'2026-12-09T20:00:00Z',updated_at:'2026-12-09T20:00:00Z',status:'GENERATING',engine_version:'MULTIPLAN_SHADOW_PIPELINE_V1',retrieval_version:'PLAN_RUN_PREFLIGHT_V1',input_json:{grados:[5],situacion_problema:'Cuidado del agua'},validator_json:null};
+ let resumeCalls=0;
+ const labFetch=async(input,init={})=>{
+  const u=new URL(String(input));
+  if(u.origin!==LAB)throw Error('TEST_NON_LAB_EGRESS');
+  if(u.pathname==='/auth/v1/user')return Response.json({id:ownerA,aud:'authenticated'});
+  if(u.pathname==='/functions/v1/initialize-plan-run-v1')return Response.json({code:'PLAN_RUN_INITIALIZED',run_id:runId,initialization_status:'CREATED'},{status:201});
+  if(u.pathname==='/functions/v1/persist-final-plan-snapshot-v1'){
+   const body=JSON.parse(String(init.body||'{}'));
+   const h=canonicalPlanHash(body.snapshot);
+   savedRow={...savedRow,validator_json:{final_output_snapshot:body.snapshot,final_output_snapshot_meta:{schema_version:'FINAL-PLAN-SNAPSHOT-V1',hash_sha256:h,captured_at:'2026-12-09T20:05:00Z',source:'VISIBLE_HTTP_RESPONSE'}}};
+   return Response.json({ok:true,code:'SNAPSHOT_CREATED',run_id:runId,snapshot_version:'FINAL-PLAN-SNAPSHOT-V1',hash_sha256:h},{status:201});
+  }
+  if(u.pathname==='/rest/v1/plan_runs')return Response.json([savedRow]);
+  throw Error('UNEXPECTED_LAB_CALL:'+u.pathname);
+ };
+ const server=createConsolidatedServer({
+  env:{...env,MULTIPLAN_STAGE7_R5_INITIALIZATION_ENABLED:'1',MULTIPLAN_STAGE7_R5_COORDINATOR_KEY_B64:'B'.repeat(43),MULTIPLAN_STAGE7_R5_ASSERTION_KEY_B64:'C'.repeat(43)},
+  fetchImpl:labFetch,
+  r5AttemptInitializer:async({run_id,request_id})=>({status:'CREATED',run_id,request_id,attempt_id:attemptId}),
+  r5Resumer:async()=>{
+   resumeCalls++;
+   if(resumeCalls===1)return {status:'BLOCKED',reason:'R5_ACCEPTANCE_CHECKPOINT_PAUSED'};
+   return {status:'LOCAL_READY',result:richFinalResult,sources};
+  },
+ });
+ assert.equal(server.requestTimeout,900_000);
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const {port}=server.address();
+ const baseUrl=`http://127.0.0.1:${port}`;
+ const authHeader={authorization:`Bearer ${'synthetic-teacher-jwt-'.repeat(3)}`,'content-type':'application/json'};
+ try{
+  const newRes=await fetch(`${baseUrl}/api/gemini-plan`,{method:'POST',headers:{...authHeader,'x-multiplan-initialization-id':runId},body:JSON.stringify({plan_run_mode:'NEW',grados:[5],situacion_problema:'Cuidado del agua'})});
+  assert.equal(newRes.status,409);
+  assert.equal((await newRes.json()).code,'R5_ACCEPTANCE_CHECKPOINT_PAUSED');
+
+  const resumeRes=await fetch(`${baseUrl}/api/v0125/unified-plan`,{method:'POST',headers:{...authHeader,'x-multiplan-initialization-id':runId},body:JSON.stringify({plan_run_mode:'RESUME',run_id:runId})});
+  assert.equal(resumeRes.status,200);
+  const resumeBody=await resumeRes.json();
+  assert.equal(resumeBody.status,'READY_FOR_TEACHER');
+  assert.equal(resumeBody.snapshot_persistence.status,'PERSISTED');
+
+  const listRes=await fetch(`${baseUrl}/api/history`,{headers:{authorization:authHeader.authorization}});
+  assert.equal(listRes.status,200);
+  const listBody=await listRes.json();
+  assert.equal(listBody.items[0].status,'READY_FOR_TEACHER');
+  assert.equal(listBody.items[0].has_output,true);
+  assert.equal(listBody.items[0].snapshot_source,'FINAL_OUTPUT_SNAPSHOT');
+
+  const detailRes=await fetch(`${baseUrl}/api/history/${runId}`,{headers:{authorization:authHeader.authorization}});
+  assert.equal(detailRes.status,200);
+  const detail=await detailRes.json();
+  assert.equal(detail.canonical_plan_hash,resumeBody.canonical_plan_hash);
+
+  const docxRes=await fetch(`${baseUrl}/api/export/docx`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({plan:detail.model_output_json,canonical_plan_hash:detail.canonical_plan_hash})});
+  assert.equal(docxRes.status,200);
+  assert.match(docxRes.headers.get('content-type')||'',/wordprocessingml\.document/);
+  const buf=Buffer.from(await docxRes.arrayBuffer());
+  assert.ok(buf.length>4000,'DOCX buffer must be non-empty');
+  assert.equal(buf.subarray(0,4).toString('hex'),'504b0304','DOCX must start with valid ZIP header PK\\x03\\x04');
+ }finally{
+  await new Promise(resolve=>server.close(resolve));
+ }
 });

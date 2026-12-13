@@ -1,4 +1,4 @@
-param([switch]$Start)
+param([switch]$Start,[switch]$EnableR5ForAuthorizedLabTest,[switch]$KeepProcessEnvironment)
 $ErrorActionPreference = 'Stop'
 
 # Process-only loader for the isolated Stage 7 LAB runtime. It reads only the
@@ -206,7 +206,7 @@ try {
     Write-Output ('R5_LAB_PROFILE_MISSING=' + (($missing | Select-Object -Unique) -join ','))
     Write-Output 'R5_LAB_PROFILE=BLOCKED'
     if ($Start) { throw 'R5_LAB_PROFILE_INCOMPLETE' }
-    return
+    throw 'R5_LAB_PROFILE_INCOMPLETE'
   }
 
   Write-Output 'R5_LAB_PROFILE=PASS'
@@ -219,7 +219,9 @@ try {
   $safe = $_.Exception.Message
   if ($safe -notmatch '^R5_[A-Z0-9_]{1,96}$') { $safe = 'R5_LAB_PROFILE_VALIDATION_FAILED' }
   Write-Output ('R5_LAB_PROFILE_ERROR=' + $safe)
-  $global:LASTEXITCODE = 1
+  # Propagate the sanitized failure to -File/call-operator callers. Setting
+  # LASTEXITCODE alone does not make a PowerShell script return nonzero.
+  throw $safe
 } finally {
   if ($coordinatorPtr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($coordinatorPtr) }
   if ($assertionPtr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($assertionPtr) }
@@ -236,5 +238,7 @@ try {
   $endpoint = $null
   $endpointUri = $null
   $versions = $null
-  foreach ($name in $loadedNames) { [Environment]::SetEnvironmentVariable($name, $saved[$name], 'Process') }
+  if (-not $KeepProcessEnvironment) {
+    foreach ($name in $loadedNames) { [Environment]::SetEnvironmentVariable($name, $saved[$name], 'Process') }
+  }
 }

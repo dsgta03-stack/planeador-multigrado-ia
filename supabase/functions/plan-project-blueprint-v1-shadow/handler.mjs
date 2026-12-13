@@ -8,6 +8,24 @@ import {isR5CoordinatorKey,sameR5CoordinatorKey,verifyR5ShadowCoordinatorRequest
 
 const LAB='https://uttzuegoegquowakyfoh.supabase.co';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const RETRYABLE_OVERLOAD_STATUSES=new Set([429,503]);
+const RETRYABLE_OVERLOAD_ERROR_STATUSES=new Set(['UNAVAILABLE','RESOURCE_EXHAUSTED']);
+const OVERLOAD_BACKOFF_MS=Object.freeze([2000,5000,10000,15000]);
+const MAX_PROVIDER_WALL_MS=175000;
+const defaultSleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function isRetryablePreInferenceOverload(status,raw){
+ if(!RETRYABLE_OVERLOAD_STATUSES.has(status))return false;
+ try{
+  const parsed=JSON.parse(raw);
+  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return false;
+  if(Array.isArray(parsed.candidates)&&parsed.candidates.length>0)return false;
+  const errStatus=typeof parsed.error?.status==='string'?parsed.error.status.toUpperCase():'';
+  if(errStatus)return RETRYABLE_OVERLOAD_ERROR_STATUSES.has(errStatus);
+  return typeof parsed.error?.code==='number'&&RETRYABLE_OVERLOAD_STATUSES.has(parsed.error.code);
+ }catch{
+  return false;
+ }
+}
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 const closed=(code,status=403)=>json({code},status);
 const keyMap=text=>{try{const x=JSON.parse(text??'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{};}catch{return {};}};
@@ -34,7 +52,7 @@ async function verifyTeacherScope({req,proof,publishableKey,fetchImpl}){
  * Edge request handler exported separately so security behavior can be tested in Node.
  * @param {{env?: {get: (name: string) => string | undefined}, fetchImpl?: typeof fetch, providerFetch?: typeof fetch, cryptoImpl?: Crypto, waitUntil?: (promise: Promise<unknown>) => unknown}} [options]
  */
-export function createShadowHandler({env={get:()=>undefined},fetchImpl=fetch,providerFetch=fetch,cryptoImpl=globalThis.crypto,waitUntil=(p)=>p.catch(()=>{})}={}){
+export function createShadowHandler({env={get:()=>undefined},fetchImpl=fetch,providerFetch=fetch,cryptoImpl=globalThis.crypto,waitUntil=(p)=>p.catch(()=>{}),sleep=defaultSleep}={}){
  return async function handleShadow(req){
   if(req.method!=='POST')return json({code:'METHOD_NOT_ALLOWED'},405);
   let raw='';try{raw=await req.text();}catch{return json({code:'INVALID_REQUEST'},400);}
@@ -59,7 +77,7 @@ export function createShadowHandler({env={get:()=>undefined},fetchImpl=fetch,pro
   const authorization=req.headers.get('authorization')??'';
   if(!/^Bearer [A-Za-z0-9._~-]{40,8192}$/.test(authorization)||req.headers.get('apikey')!==publishableKey)return closed('SHADOW_AUTH_REQUIRED',401);
   let proof;
-  try{proof=await verifyR5ShadowCoordinatorRequest({request:req,rawBody:raw,key:shadowCoordinatorKey,cryptoImpl});}catch{return closed('SHADOW_COORDINATOR_AUTH_REQUIRED');}
+  try{proof=await verifyR5ShadowCoordinatorRequest({request:req,rawBody:raw,key:shadowCoordinatorKey,cryptoImpl,onSafeFailure:code=>console.warn(code)});}catch{return closed('SHADOW_COORDINATOR_AUTH_REQUIRED');}
   if(!proof)return closed('SHADOW_COORDINATOR_AUTH_REQUIRED');
   const actor=await verifyTeacherScope({req,proof,publishableKey,fetchImpl});
   if(!actor)return closed('SHADOW_RUN_NOT_FOUND',404);
@@ -109,8 +127,20 @@ export function createShadowHandler({env={get:()=>undefined},fetchImpl=fetch,pro
    }
    const execute=async()=>{
     const start=Date.now();
-    const response=await providerFetch(`https://generativelanguage.googleapis.com/v1beta/models/${body.model}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':providerKey},body:JSON.stringify({systemInstruction:{parts:[{text:body.system}]},contents:[{role:'user',parts:[{text:JSON.stringify(body.prompt)}]}],generationConfig:{maxOutputTokens,responseFormat:{text:{mimeType:'APPLICATION_JSON',schema:body.response_schema}}}}),signal:AbortSignal.timeout(180000)});
-    const providerRaw=await response.text();
+    const deadline=start+MAX_PROVIDER_WALL_MS;
+    const providerEndpoint=`https://generativelanguage.googleapis.com/v1beta/models/${body.model}:generateContent`;
+    const providerBody=JSON.stringify({systemInstruction:{parts:[{text:body.system}]},contents:[{role:'user',parts:[{text:JSON.stringify(body.prompt)}]}],generationConfig:{maxOutputTokens,responseFormat:{text:{mimeType:'APPLICATION_JSON',schema:body.response_schema}}}});
+    let response,providerRaw='';
+    for(let attempt=0;attempt<=OVERLOAD_BACKOFF_MS.length;attempt++){
+     const remainingMs=Math.max(10000,Math.min(170000,deadline-Date.now()));
+     response=await providerFetch(providerEndpoint,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':providerKey},body:providerBody,signal:AbortSignal.timeout(remainingMs)});
+     providerRaw=await response.text();
+     if(!isRetryablePreInferenceOverload(response.status,providerRaw))break;
+     if(attempt>=OVERLOAD_BACKOFF_MS.length)break;
+     const waitMs=OVERLOAD_BACKOFF_MS[attempt];
+     if(deadline-Date.now()<=waitMs+15000)break;
+     await sleep(waitMs);
+    }
     return persistProviderResponse(providerRaw,{task:body.task,model:body.model,http_status:response.status,latency_ms:Date.now()-start,max_output_tokens:maxOutputTokens,diagnostic:body.output_diagnostic===true,secrets:[providerKey,storageKey,shadowCoordinatorKey,publishableKey,authorization],persist:(part,data)=>store.put({...scope,id:body.request_id,part,data})});
    };
    const job=(async()=>{

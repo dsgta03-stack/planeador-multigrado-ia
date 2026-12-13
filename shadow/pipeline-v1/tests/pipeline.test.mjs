@@ -19,6 +19,82 @@ function fixture(){
 }
 const passReview=async ({request})=>({input_hash:request.input_hash,findings:Object.keys(SGS).map(rule_id=>({rule_id,status:'PASS',scope:'fixture',observed:'ok',expected:SGS[rule_id]}))});
 
+function selectedPdaCoverageFixture(){
+ const f=fixture();f.sources.constraints.selected_pda_ids=['p1','p3'];
+ f.sources.curriculum.pdas.find(p=>p.pda_id==='p1').pda_official='Explica una situación de convivencia y propone un acuerdo concreto para mejorarla.';
+ f.sources.curriculum.pdas.find(p=>p.pda_id==='p3').pda_official='Indaga sobre las formas de convivencia del grupo, explica su importancia y la comparte.';
+ for(const session of f.proposal.sessions)for(const activity of session.activities)for(const grade of activity.grade_participation){
+  for(const mobilization of grade.pda_mobilization)if(['p1','p3'].includes(mobilization.pda_id))mobilization.status='DEVELOPING';
+  if(grade.grade===1)grade.student_action='Distingue situaciones observadas del aula.';
+  if(grade.grade===3)grade.student_action='Observa las formas de convivencia del grupo.';
+ }
+ return f;
+}
+function completeSelectedPdaCoverage(proposal){
+ const repaired=structuredClone(proposal),activity=repaired.sessions[0].activities.find(a=>a.activity_key==='a2');
+ const grade1=activity.grade_participation.find(g=>g.grade===1),grade3=activity.grade_participation.find(g=>g.grade===3);
+ grade1.student_action='Explica una situación de convivencia que observó en el aula y propone un acuerdo concreto para mejorar la escucha del grupo.';
+ grade1.evidence='Explicación de la situación observada y acuerdo concreto anotado.';grade1.pda_mobilization.find(m=>m.pda_id==='p1').status='WORKED';
+ grade3.student_action='Indaga consultando los recuerdos del grupo sobre formas de convivencia; compara las respuestas y registra los hallazgos en una tabla; explica su importancia y la comparte con otra pareja.';
+ grade3.evidence='Tabla de respuestas comparadas y explicación compartida con otra pareja.';grade3.pda_mobilization.find(m=>m.pda_id==='p3').status='WORKED';
+ return repaired;
+}
+function fourDirectUnlinkedFixture(){
+ const f=selectedPdaCoverageFixture();f.sources.constraints.minutes_per_session=120;
+ const first=f.proposal.sessions[0].activities[0],second=f.proposal.sessions[0].activities[1],later=f.proposal.sessions[1].activities[0];
+ Object.assign(first,{contribution_mode:'DIRECT',contribution_rationale:'produce un componente del plan acordado',common_student_action:'registran las decisiones que integran el plan del grupo',output:'componente escrito del plan',evidence:'decisiones del plan registradas'});
+ for(const activity of [first,second,later]){activity.contribution_mode='DIRECT';activity.contributes_to_artifact_ids=[];}
+ const fourth=structuredClone(later);fourth.activity_key='b2';fourth.title='Integramos el plan';fourth.contribution_rationale='añade otro componente observable del plan final';fourth.output='segundo componente escrito del plan';fourth.input_refs=['artifact_1'];
+ f.proposal.sessions[1].activities.push(fourth);
+ return f;
+}
+test('four DIRECT activities bind to each session’s sole Blueprint artifact without spending the PDA repair',async()=>{
+ const f=fourDirectUnlinkedFixture(),proposal=completeSelectedPdaCoverage(f.proposal);let repairs=0,criticalCalls=0;
+ const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>proposal,sessionRepair:async()=>{repairs++;return proposal;},sessionReview:passReview,sessionCriticalReview:async args=>{criticalCalls++;return passCriticalReview(args);}},options:{graphId:'four-direct-single-artifact'}});
+ assert.equal(result.status,'READY_FOR_TEACHER');assert.equal(repairs,0);assert.equal(criticalCalls,1);
+ const linked=result.session_graph.sessions.flatMap(s=>s.activities.map(a=>({session:s.session_number,mode:a.contribution_mode,ids:a.contributes_to_artifact_ids})));
+ assert.equal(linked.length,4);assert.ok(linked.every(x=>x.mode==='DIRECT'));
+ assert.deepEqual(linked.map(x=>x.ids),[['artifact_1'],['artifact_1'],['artifact_2'],['artifact_2']]);
+ assert.deepEqual(result.session_critical_gate.findings.filter(x=>x.claim_type==='WORKED').map(x=>x.key.split('|').slice(1)),[['1','p1'],['3','p3']]);
+});
+test('an explicit foreign DIRECT artifact is not replaced by the unique-artifact fallback',async()=>{
+ const f=fourDirectUnlinkedFixture(),proposal=completeSelectedPdaCoverage(f.proposal);proposal.sessions[0].activities[1].contributes_to_artifact_ids=['artifact_2'];let repairs=0,criticalCalls=0;
+ const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>proposal,sessionRepair:async()=>{repairs++;return proposal;},sessionReview:passReview,sessionCriticalReview:async args=>{criticalCalls++;return passCriticalReview(args);}},options:{graphId:'four-direct-foreign-artifact'}});
+ assert.equal(result.status,'SESSION_REPAIR_FAILED');assert.equal(repairs,1);assert.equal(criticalCalls,0);
+ assert.match(result.errors[0].message,/DIRECT requires artifact/);
+ assert.equal(result.session_critical_gate,null);
+});
+test('a partial WORKED action cannot pass after DIRECT bindings are normalized',async()=>{
+ const f=fourDirectUnlinkedFixture(),proposal=structuredClone(f.proposal);for(const activity of proposal.sessions[0].activities)for(const grade of activity.grade_participation)for(const mobilization of grade.pda_mobilization)if(['p1','p3'].includes(mobilization.pda_id))mobilization.status='DEVELOPING';
+ const activity=proposal.sessions[0].activities[1];activity.grade_participation.find(g=>g.grade===1).pda_mobilization.find(m=>m.pda_id==='p1').status='WORKED';activity.grade_participation.find(g=>g.grade===3).pda_mobilization.find(m=>m.pda_id==='p3').status='WORKED';let repairs=0,criticalCalls=0;
+ const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>proposal,sessionRepair:async()=>{repairs++;return proposal;},sessionReview:passReview,sessionCriticalReview:async args=>{criticalCalls++;return passCriticalReview(args);}},options:{graphId:'four-direct-partial-worked'}});
+ assert.equal(result.status,'SESSION_REPAIR_FAILED');assert.equal(repairs,1);assert.equal(criticalCalls,0);
+ assert.match(result.errors[0].message,/WORKED p1 missing/);assert.match(result.errors[0].message,/WORKED p3 missing/);
+});
+test('selected PDA coverage is repaired with full owned actions before both reviews',async()=>{
+ const f=selectedPdaCoverageFixture();let repairCalls=0,criticalCalls=0,reviewedClaims=[];
+ const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>f.proposal,sessionRepair:async ctx=>{
+  repairCalls++;const targets=repairTargetsFromContext(ctx);
+  assert.deepEqual(targets.map(t=>[t.rule_id,t.pda_id,t.grade]),[['PDA_WORKED_COVERAGE','p1',1],['PDA_WORKED_COVERAGE','p3',3]]);
+  assert.ok(targets.every(t=>t.required.includes('PDA oficial completo')&&t.official_pda));
+  return {proposal:completeSelectedPdaCoverage(ctx.previous_proposal)};
+ },sessionReview:passReview,sessionCriticalReview:async args=>{criticalCalls++;reviewedClaims=args.request.claims.worked.map(x=>({pda_id:x.pda_id,grade:x.grade,student_action:x.student_action}));return passCriticalReview(args);}},options:{graphId:'selected-pda-full-coverage'}});
+ assert.equal(result.status,'READY_FOR_TEACHER',JSON.stringify(result.errors));assert.equal(repairCalls,1);assert.equal(result.repair_count,1);assert.equal(criticalCalls,1);
+ assert.deepEqual(reviewedClaims.map(x=>[x.pda_id,x.grade]),[['p1',1],['p3',3]]);assert.ok(reviewedClaims.every(x=>x.student_action.length>40));
+ assert.equal(result.session_critical_gate.status,'PASS');
+});
+test('label-only repair cannot pass selected PDA coverage or reach an empty critical audit',async()=>{
+ const f=selectedPdaCoverageFixture();let repairCalls=0,criticalCalls=0;
+ const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>f.proposal,sessionRepair:async ctx=>{
+  repairCalls++;const targets=repairTargetsFromContext(ctx);assert.equal(targets.length,2);const proposal=structuredClone(ctx.previous_proposal),activity=proposal.sessions[0].activities.find(a=>a.activity_key==='a2');
+  for(const [gradeNumber,pdaId] of [[1,'p1'],[3,'p3']])activity.grade_participation.find(g=>g.grade===gradeNumber).pda_mobilization.find(m=>m.pda_id===pdaId).status='WORKED';
+  return {proposal};
+ },sessionReview:passReview,sessionCriticalReview:async args=>{criticalCalls++;return passCriticalReview(args);}},options:{graphId:'selected-pda-label-only'}});
+ assert.equal(result.status,'SESSION_REPAIR_FAILED');assert.equal(repairCalls,1);assert.equal(criticalCalls,0);
+ assert.match(result.errors.at(-1).message,/WORKED p1 missing/);assert.match(result.errors.at(-1).message,/WORKED p3 missing/);
+ assert.equal(result.session_critical_gate,null);
+});
+
 // Synthetic transition checks; these do not assert remote pedagogical validity.
 test('experimental V2 PASS cannot override V1 critical FAIL',async()=>{
  const f=fixture();
@@ -59,7 +135,7 @@ test('WORKED critical repair receives exact audit and cannot retry a second crit
  assert.equal(result.status,'SESSION_GRAPH_REJECTED');assert.equal(result.repair_count,1);assert.equal(repairs,1);assert.equal(result.session_critical_gate.status,'FAIL');assert.equal(result.stages.find(s=>s.stage==='SESSION_REPAIR').worked_critical_repair_diagnostics[0].missing_components_count,1);
 });
 test('pipeline retains compact post-provider repair diagnostics without changing ERROR status',async()=>{
- const f=fixture(),bad=structuredClone(f.proposal);bad.sessions[0].activities[0].contribution_mode='DIRECT';bad.sessions[0].activities[0].contributes_to_artifact_ids=[];
+ const f=fixture(),bad=structuredClone(f.proposal);bad.sessions[0].activities[0].contribution_mode='DIRECT';bad.sessions[0].activities[0].contributes_to_artifact_ids=['artifact_2'];
  const diagnostic={target_id:'RT-4',session:3,activity_key:'synthetic_action',grade:5,pda_id:'synthetic_pda',reason:'INDAGA_OFFICIAL_SCOPE'};
  const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>bad,sessionRepair:async()=>{
   const e=Error('SESSION_GRAPH_REPAIR_TARGET: RT-4: INDAGA_OFFICIAL_SCOPE');e.code='SESSION_GRAPH_AUTHORING_INVALID';
@@ -76,6 +152,30 @@ test('pipeline retains compact post-provider repair diagnostics without changing
 const passCriticalReview=async ({request})=>({input_hash:request.input_hash,worked_audits:request.claims.worked.map(x=>({activity_id:x.activity_id,grade:x.grade,pda_id:x.pda_id,status:'PASS',component_checks:[{component:'fixture',satisfied:true,exact_quote:x.student_action}],reason:'ok'})),methodology_link_audits:request.claims.methodology_links.map(x=>({operation:x.operation,activity_id:x.activity_id,status:'PASS',exact_quote:x.common_student_action,reason:'ok'})),functional_link_audits:request.claims.functional_links.map(x=>({requirement_id:x.requirement_id,activity_id:x.activity_id,status:'PASS',action_quote:x.common_student_action,evidence_quote:x.evidence,reason:'ok'}))});
 
 test('approved Blueprint -> approved SessionGraph -> deterministic teacher projection',async()=>{const f=fixture();const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>f.proposal,sessionReview:passReview,sessionCriticalReview:passCriticalReview},options:{graphId:'g1'}});assert.equal(result.status,'READY_FOR_TEACHER');assert.equal(result.session_approval.status,'APPROVED');assert.equal(result.session_approval.approved_graph_hash,hash(result.session_graph));assert.equal(result.teacher_plan.source.approved_blueprint_hash,f.blueprintEnvelope.approved_blueprint_hash);assert.equal(result.teacher_plan.source.approved_graph_hash,result.session_approval.approved_graph_hash);assert.equal(result.teacher_plan.sessions[0].activities[1].title,'Planificamos');});
+for(const repairMode of ['exact-authorized-repair','unauthorized-resource'])test(`pipeline resource enum ${repairMode} ${repairMode==='exact-authorized-repair'?'reaches valid graph':'fails closed'}`,async()=>{
+ const f=fixture(),bad=structuredClone(f.proposal);
+ const invalidByLocation=[['PAPEL',0,0],['Lápiz',0,1],['PaPel',1,0]];
+ for(const [invalid,sessionIndex,activityIndex] of invalidByLocation){const a=bad.sessions[sessionIndex].activities[activityIndex];a.resources[0]=invalid;a.execution.resource_use[0].resource=invalid;}
+ let targetsSeen=[];
+ const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>bad,sessionRepair:async ctx=>{
+  targetsSeen=repairTargetsFromContext(ctx);
+  assert.equal(targetsSeen.length,3);
+  assert.ok(targetsSeen.every(t=>t.rule_id==='AUTHORIZED_RESOURCE_ENUM'));
+  if(repairMode==='unauthorized-resource')return {proposal:ctx.previous_proposal};
+  const proposal=structuredClone(ctx.previous_proposal);
+  for(const target of targetsSeen){const a=proposal.sessions.find(s=>s.session_number===target.session)?.activities[target.activity_index],canonical=target.equivalent_resources[0];assert.ok(canonical);a.resources[target.resource_index]=canonical;for(const row of target.resource_use_rows)a.execution.resource_use[row.index].resource=canonical;}
+  return {proposal};
+ },sessionReview:passReview,sessionCriticalReview:passCriticalReview},options:{graphId:`resource-enum-${repairMode}`}});
+ assert.equal(targetsSeen.length,3);
+ if(repairMode==='exact-authorized-repair'){
+  assert.equal(result.status,'READY_FOR_TEACHER');
+  for(const {session,activity_index,resource_index,equivalent_resources} of targetsSeen){const activity=result.teacher_plan.sessions.find(s=>s.session_number===session).activities[activity_index];assert.ok(equivalent_resources.includes(activity.resources[resource_index]));assert.equal(activity.execution.resource_use.find(row=>row.resource===activity.resources[resource_index])?.resource,activity.resources[resource_index]);}
+ }else{
+  assert.equal(result.status,'SESSION_REPAIR_FAILED');
+  assert.equal(result.errors.at(-1).stage,'SESSION_REPAIR');
+  assert.match(result.errors.at(-1).message,/resources\[0\]: enum/);
+ }
+});
 test('downstream author cannot mutate approved Blueprint authority',async()=>{const f=fixture();const before=hash(f.blueprintEnvelope.blueprint);const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async ctx=>{try{ctx.blueprint.guiding_question.question='cambiada';}catch{}return f.proposal},sessionReview:passReview,sessionCriticalReview:passCriticalReview},options:{graphId:'g2'}});assert.equal(result.status,'READY_FOR_TEACHER');assert.equal(hash(result.blueprint),before);assert.equal(result.teacher_plan.project.guiding_question.question,'¿Cómo mejoramos la convivencia?');});
 test('semantic failure allows at most one SessionGraph repair',async()=>{const f=fixture();let reviews=0,repairs=0;const review=async ({request})=>{reviews++;return {input_hash:request.input_hash,findings:Object.keys(SGS).map(rule_id=>({rule_id,status:reviews===1&&rule_id==='SGS-005'?'FAIL':'PASS',scope:'fixture',observed:reviews===1?'needs repair':'ok',expected:SGS[rule_id]}))}};const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>f.proposal,sessionReview:review,sessionCriticalReview:passCriticalReview,sessionRepair:async()=>{repairs++;return structuredClone(f.proposal)}},options:{graphId:'g3'}});assert.equal(result.status,'READY_FOR_TEACHER');assert.equal(result.repair_count,1);assert.equal(repairs,1);assert.equal(reviews,2);assert.equal(result.session_graph.revision,2);});
 test('second semantic failure stops; no repair loop',async()=>{const f=fixture();let repairs=0;const failReview=async ({request})=>({input_hash:request.input_hash,findings:Object.keys(SGS).map(rule_id=>({rule_id,status:rule_id==='SGS-005'?'FAIL':'PASS',scope:'fixture',observed:'fail',expected:SGS[rule_id]}))});const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>f.proposal,sessionReview:failReview,sessionCriticalReview:passCriticalReview,sessionRepair:async()=>{repairs++;return structuredClone(f.proposal)}},options:{graphId:'g4'}});assert.equal(result.status,'SESSION_GRAPH_REJECTED');assert.equal(result.repair_count,1);assert.equal(repairs,1);});
@@ -221,7 +321,7 @@ test('blueprint failure preserves completed project composition trace',async()=>
 
 for(const mode of ['empty','absent','filtered','valid-renamed','valid-moved','developing','worked','transversal'])test('global post-repair preflight '+mode,async()=>{
  const f=fixture(),bad=structuredClone(f.proposal);
- bad.sessions[0].activities[0].contribution_mode='DIRECT';bad.sessions[0].activities[0].contributes_to_artifact_ids=[];
+ bad.sessions[0].activities[0].contribution_mode='DIRECT';bad.sessions[0].activities[0].contributes_to_artifact_ids=['artifact_2'];
  const repaired=structuredClone(f.proposal),session=repaired.sessions[0];
  for(const a of session.activities){
   a.activity_key='new_'+a.activity_key;

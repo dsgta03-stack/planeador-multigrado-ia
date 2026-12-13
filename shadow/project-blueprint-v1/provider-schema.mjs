@@ -22,6 +22,39 @@ export function providerResponseSchema(local){
  visit(schema,(keyword,path,node)=>{if(localOnly.has(keyword)){removed.push({keyword,path,local_value:node[keyword]});delete node[keyword];}});
  assertProviderSchema(schema);return {schema,removed,version:PROVIDER_SCHEMA_VERSION,profile:'STRICT'};
 }
+export function providerPdaReviewShapeSchema(strict){
+ const removed=[];
+ const project=(node,path='$',scope='root')=>{
+  if(typeof node==='boolean')return node;
+  if(!node||typeof node!=='object'||Array.isArray(node))throw Error(`PROVIDER_SCHEMA_INVALID_NODE: ${path}`);
+  const out={};
+  for(const [key,value]of Object.entries(node)){
+   const dropNestedEnum=key==='enum'&&['pda_item','pda_component'].includes(scope);
+   const dropComponentBound=['minItems','maxItems'].includes(key)&&scope==='pda_component_array';
+   if(dropNestedEnum||dropComponentBound){removed.push({keyword:key,path:`${path}.${key}`,local_value:structuredClone(value)});continue;}
+   if(key==='properties'){
+    out.properties=Object.fromEntries(Object.entries(value).map(([name,child])=>{
+     const childScope=scope==='root'&&name==='pda_checks'?'pda_array':scope==='pda_item'&&name==='component_checks'?'pda_component_array':scope;
+     return [name,project(child,`${path}.properties[${JSON.stringify(name)}]`,childScope)];
+    }));
+   }else if(key==='items'){
+    const childScope=scope==='pda_array'?'pda_item':scope==='pda_component_array'?'pda_component':scope;
+    out.items=project(value,`${path}.items`,childScope);
+   }else if(['anyOf','oneOf','prefixItems'].includes(key))out[key]=value.map((child,index)=>project(child,`${path}.${key}[${index}]`,scope));
+   else if(['$defs'].includes(key))out[key]=Object.fromEntries(Object.entries(value).map(([name,child])=>[name,project(child,`${path}.$defs[${JSON.stringify(name)}]`,scope)]));
+   else out[key]=structuredClone(value);
+  }
+  return out;
+ };
+ const schema=project(strict);
+ const component=schema.properties.pda_checks.items.properties.component_checks.items;
+ for(const key of ['official_span','anchor_quote','contribution_quote','operation_quote','evidence_quote'])component.properties[key]={type:'string'};
+ component.properties.component_type={type:'integer',minimum:0,maximum:8,description:'0 ACTION, 1 OBJECT, 2 QUANTITY, 3 LIMIT, 4 CONDITION, 5 REGULARITY, 6 RELATION, 7 PURPOSE, 8 OTHER'};
+ schema.properties.pda_reference_format={type:'string',enum:['PDA_COMPONENT_QUOTES_V1']};
+ schema.required.push('pda_reference_format');
+ assertProviderSchema(schema);
+ return {schema,removed,version:PROVIDER_SCHEMA_VERSION,profile:'PDA_REVIEW_SHAPE_V3_QUOTES'};
+}
 export function providerAuthoringShapeSchema(local){
  // Gemini 3.5 Flash-Lite rejects the full compact-authoring constraint graph with HTTP 400,
  // while the same field graph with decoder-shape constraints is accepted. Keep the strict

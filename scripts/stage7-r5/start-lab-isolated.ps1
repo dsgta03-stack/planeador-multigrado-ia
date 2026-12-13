@@ -69,7 +69,13 @@ $scoped = @{
   MULTIPLAN_PLAN_RUN_PREFLIGHT_EXPERIMENTAL = $(if ($EnableR5ForAuthorizedLabTest) { '1' } else { '0' })
   MULTIPLAN_STAGE7_R5_INITIALIZATION_ENABLED = $(if ($EnableR5ForAuthorizedLabTest) { '1' } else { '0' })
   MULTIPLAN_STAGE7_R5_PIPELINE_ENABLED = $(if ($EnableR5ForAuthorizedLabTest) { '1' } else { '0' })
+  MULTIPLAN_CERTIFIED_R2_ENABLED = $(if ($EnableR5ForAuthorizedLabTest) { '1' } else { '0' })
+  MULTIPLAN_CERTIFIED_R2_PROVIDER_ENABLED = $(if ($EnableR5ForAuthorizedLabTest) { '1' } else { '0' })
 }
+if ($env:NODE_TLS_REJECT_UNAUTHORIZED -eq '0') { throw 'R5_LAB_INSECURE_NODE_TLS_CONFIGURATION' }
+# Use the same Windows trust store as the profile's PowerShell HTTPS checks.
+# Hostname validation and certificate verification remain enabled in Node.
+$scoped['NODE_OPTIONS'] = (($env:NODE_OPTIONS, '--use-system-ca') -join ' ').Trim()
 $previous = @{}
 foreach ($name in $scoped.Keys) { $previous[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 try {

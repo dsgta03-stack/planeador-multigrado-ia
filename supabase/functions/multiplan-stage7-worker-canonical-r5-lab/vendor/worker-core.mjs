@@ -42,7 +42,7 @@ export function createAuthenticatedCanonicalLabWorker({enabled=false,target,publ
     if(!coordinatorProof?.nonce)return reply(403,'LAB_COORDINATOR_AUTH_REQUIRED');
    } else if(body.context!==undefined) return reply(403,'LAB_COORDINATOR_AUTH_REQUIRED');
    const proof=await boundary.verify({authorization:request.headers.get('authorization'),run_id:body.run_id});
-   const operationScopes={put_canonical_context:['put_canonical_context','read_canonical_context'],read_canonical_context:['read_canonical_context'],read_bundle:['read_bundle']};
+   const operationScopes={put_canonical_context:['put_canonical_context','read_canonical_context'],read_canonical_context:['read_canonical_context'],read_bundle:['read_canonical_context','read_bundle']};
    const result=await boundary.transaction(proof,identity=>database.transaction(async tx=>{
     // SET LOCAL ROLE and the signed assertion are established by the
     // transaction adapter before this callback; no client GUC is identity.
@@ -100,7 +100,15 @@ export function createAuthenticatedCanonicalLabWorker({enabled=false,target,publ
     }else if(body.operation==='read_canonical_context'){
      const saved=await createLabPostgresCanonicalContext(scope).exclusive(io=>io.read());if(!saved)fail('CANONICAL_CONTEXT_NOT_PERSISTED');c=validateContext(saved.data,identity,versions,codeVersion);
     }else{
-     bundle=await readLabPostgresRecoveryBundle(scope);c=validateContext(bundle.context.data,identity,versions,codeVersion);
+     const savedContext=await createLabPostgresCanonicalContext(scope).exclusive(io=>io.read());
+     if(!savedContext)fail('RECOVERY_ATTEMPT_NOT_FOUND');
+     try{
+      bundle=await readLabPostgresRecoveryBundle(scope);
+     }catch(bundleError){
+      if(bundleError?.code==='42501'&&bundleError?.message==='RECOVERY_FORBIDDEN')fail('RECOVERY_ATTEMPT_NOT_FOUND');
+      throw bundleError;
+     }
+     c=validateContext(bundle.context.data,identity,versions,codeVersion);
     }
     const unresolved=bundle?Object.values(bundle.checkpoint.data.provider_operations??{}).filter(o=>!['COMPLETED','FAILED'].includes(o.state)).map(o=>({request_id:o.request_id,state:o.state})):[];
     const incomplete=bundle?['WORKED','METHODOLOGY','FUNCTIONAL'].some(f=>bundle.checkpoint.data.review_state?.data?.families?.[f]?.status!=='COMPLETED')||Object.values(bundle.checkpoint.data.stages).some(r=>r.operation!=='COMPLETED'):false;
@@ -111,9 +119,10 @@ export function createAuthenticatedCanonicalLabWorker({enabled=false,target,publ
    if(privateDelivery)return reply(200,'LAB_PRIVATE_BUNDLE',result);
    return reply(200,result.unresolved?.length||result.review_incomplete?'LAB_EVIDENCE_BLOCKED':'LAB_EVIDENCE_VERIFIED',result);
   }catch(e){
-   const code=e?.code??e?.message;
-   try{onSafeFailure(typeof code==='string'&&/^[A-Z][A-Z0-9_]{1,95}$/.test(code)?code:'UNCLASSIFIED');}catch{}
    const codes={RECOVERY_AUTH_REQUIRED:401,RECOVERY_ACCESS_DENIED:403,RECOVERY_OWNED_RUN_NOT_FOUND:404,RECOVERY_FORBIDDEN:403,CANONICAL_CONTEXT_NOT_PERSISTED:404,RECOVERY_ATTEMPT_NOT_FOUND:404,RECOVERY_CHECKPOINT_NOT_PERSISTED:409,CANONICAL_CONTEXT_CORRUPT:409,CANONICAL_CONTEXT_IMMUTABLE:409,CANONICAL_CONTEXT_BINDING_MISMATCH:409,RECOVERY_VERSION_OR_BINDING_MISMATCH:409,CHECKPOINT_DIGEST_MISMATCH:409,PROVIDER_RESERVATION_CONFLICT:409,LAB_RESTRICTED_ROLE_REQUIRED:503,LAB_CONFIGURATION_REQUIRED:503,ORIGINAL_SOURCES_UNAVAILABLE:409};
+   const pgSqlState=e?.code==='P0001'||e?.code==='42501';
+   const code=pgSqlState&&typeof e?.message==='string'&&Object.hasOwn(codes,e.message)?e.message:e?.code==='42501'?'RECOVERY_FORBIDDEN':(e?.code??e?.message);
+   try{onSafeFailure(typeof code==='string'&&/^[A-Z0-9_]{1,96}$/.test(code)?code:'UNCLASSIFIED');}catch{}
    return Object.hasOwn(codes,code)?reply(codes[code],code):reply(503,'LAB_OPERATION_UNCONFIRMED');
   }
  };

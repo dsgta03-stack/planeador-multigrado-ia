@@ -3,7 +3,7 @@ import {compileAuthoring,assertCompositionOutcomeAuthoring,compositionOutcomeDia
 import {compileConstruction} from './construction.mjs';
 import {gradeContributionRepair} from './grade-contribution-contract.mjs';
 import {traceGradeCoverage} from './grade-coverage-trace.mjs';
-import {applyEvidenceAudit,stageReviewTelemetry} from './semantic-evidence.mjs';
+import {applyEvidenceAudit,stageReviewTelemetry,buildPdaCoverageRepairTargets,resolvePdaReviewReferences} from './semantic-evidence.mjs';
 import {randomUUID} from 'node:crypto';
 import {assertContract,hash,deepFreeze,sourceBinding} from './contracts.mjs';
 import {blueprintGate,semanticInputHash,functionalDiagnostics} from './gate.mjs';
@@ -15,13 +15,14 @@ export function structuralDiff(a,b,path='$'){
  return [{changed_field:path,previous_value:a??null,new_value:b??null}];
 }
 export async function reviewBlueprint(input,options={},provider=callProvider){
- if(provider!==callProvider){const r=await provider('REVIEW',input,options);return {input_hash:semanticInputHash(input),findings:r.output.audit_version?applyEvidenceAudit(input,r.output):r.output.findings,audit:r.output.audit_version?r.output:null,telemetry:{...r.telemetry,...(r.output.audit_version?{stages_review:stageReviewTelemetry(r.output,r.telemetry)}:{})}}}
+ if(provider!==callProvider){const r=await provider('REVIEW',input,options),audit=r.output.audit_version?resolvePdaReviewReferences(input,r.output):r.output;return {input_hash:semanticInputHash(input),findings:r.output.audit_version?applyEvidenceAudit(input,audit):r.output.findings,audit:r.output.audit_version?audit:null,telemetry:{...r.telemetry,...(r.output.audit_version?{stages_review:stageReviewTelemetry(r.output,r.telemetry)}:{})}}}
  const audit={audit_version:'LOCAL_EVIDENCE_V1'},calls=[];
  for(const reviewFocus of ['GLOBAL','PDA','STAGES','METHOD']){
   try{const r=await provider('REVIEW',input,{...options,reviewFocus});Object.assign(audit,r.output);calls.push({...r.telemetry,...(reviewFocus==='STAGES'?{stages_review:stageReviewTelemetry(r.output,r.telemetry)}:{})})}
   catch(e){e.telemetry={...e.telemetry,completed_review_calls:calls};throw e}
  }
- return {input_hash:semanticInputHash(input),findings:applyEvidenceAudit(input,audit),audit,telemetry:{task:'REVIEW',provider:'google',model:calls[0].model,prompt_version:calls[0].prompt_version,input_hash:semanticInputHash(input),output_hash:hash(audit),latency_ms:calls.reduce((n,c)=>n+c.latency_ms,0),calls}};
+ const resolvedAudit=resolvePdaReviewReferences(input,audit);
+ return {input_hash:semanticInputHash(input),findings:applyEvidenceAudit(input,resolvedAudit),audit:resolvedAudit,telemetry:{task:'REVIEW',provider:'google',model:calls[0].model,prompt_version:calls[0].prompt_version,input_hash:semanticInputHash(input),output_hash:hash(resolvedAudit),latency_ms:calls.reduce((n,c)=>n+c.latency_ms,0),calls}};
 }
 export function assertApproved(envelope){
  if(envelope.status!=='APPROVED'||envelope.gate.status!=='PASS'||hash(envelope.blueprint)!==envelope.approved_blueprint_hash||envelope.gate.evaluated_blueprint_hash!==envelope.approved_blueprint_hash)throw Error('APPROVED_BLUEPRINT_TAMPERED_OR_NOT_APPROVED');return true;
@@ -42,7 +43,8 @@ export async function generateShadow(sources,options={},provider=callProvider){
  }
  for(let revision=1;revision<=2;revision++){
   const previous=revisions.at(-1);
-  const semanticRepair=previous?{previous_blueprint:previous.blueprint,triggering_rules:[...previous.gate.deterministic_findings,...previous.gate.semantic_findings].filter(x=>x.status!=='PASS'),instruction:'Repara sólo el Blueprint. Conserva decisiones docentes, texto oficial, método y fuentes. No añadas frases para aparentar PASS.'}:null;
+  const pdaCoverageTargets=previous?.semantic?.audit?buildPdaCoverageRepairTargets({...frozen,blueprint:previous.blueprint},previous.semantic.audit):[];
+  const semanticRepair=previous?{previous_blueprint:previous.blueprint,triggering_rules:[...previous.gate.deterministic_findings,...previous.gate.semantic_findings].filter(x=>x.status!=='PASS'),...(pdaCoverageTargets.length?{pda_coverage_targets:pdaCoverageTargets}:{}),instruction:pdaCoverageTargets.length?'Repara únicamente los déficits del Blueprint anterior. Trata cada pda_coverage_target como una tarea separada para su owner_grade y pda_id, usando el official_text del snapshot como autoridad. Para cada término/componente oficial no anclado, diseña una acción observable y evidencia propia en la aportación del grado propietario y en etapas elegibles que efectivamente desarrollen ese PDA; no basta copiar el término, citarlo, cambiar el estado del claim ni repetir una justificación. Cada operación debe realizar el desempeño de forma pedagógicamente auténtica, apropiada al grado y viable dentro de las sesiones y minutos ya autorizados. Conserva las decisiones de composición, pregunta, producto, método, fuentes, límites y secuencia existente. No transfieras evidencia entre grados ni inventes pasos, sesiones, recursos o hechos. Si el desempeño completo no cabe auténticamente en el Blueprint, no simules cobertura: devuelve el Blueprint sin aprobar y deja que la validación existente lo rechace.':'Repara sólo el Blueprint. Conserva decisiones docentes, texto oficial, método y fuentes. No añadas frases para aparentar PASS.'}:null;
   const repair=constructionRepair||semanticRepair;constructionRepair=null;
   if(repair&&projectComposition)repair.binding_final_outcome=structuredClone(projectComposition.final_outcome);
 

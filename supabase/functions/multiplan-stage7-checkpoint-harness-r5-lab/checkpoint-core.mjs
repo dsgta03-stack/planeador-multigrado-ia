@@ -108,7 +108,7 @@ function windowEnabled(env,now=Date.now()){
  if(!z.test(env.startsAt)||!z.test(env.expiresAt))return false;
  const start=Date.parse(env.startsAt),end=Date.parse(env.expiresAt);return Number.isFinite(start)&&Number.isFinite(end)&&end>start&&end-start<=600000&&now>=start&&now<end;
 }
-export function createStage7CheckpointHarness({enabled=false,target,publishableKey,fetchImpl=fetch,database,loadSeed,ackLossProbeEnabled=false,window={},verifyCoordinatorRequest}={}){
+export function createStage7CheckpointHarness({enabled=false,target,publishableKey,fetchImpl=fetch,database,loadSeed,ackLossProbeEnabled=false,window={},verifyCoordinatorRequest,onSafeFailure=()=>{}}={}){
  if(!enabled||!windowEnabled({enabled:window.enabled,startsAt:window.startsAt,expiresAt:window.expiresAt}))return async()=>reply(404,'LAB_CHECKPOINT_HARNESS_DISABLED');
  if(target?.project_ref!==LAB||database?.project_ref!==LAB||typeof database?.transaction!=='function'||typeof loadSeed!=='function'||typeof ackLossProbeEnabled!=='boolean')fail('LAB_CONFIGURATION_REQUIRED');
  return async request=>{
@@ -218,11 +218,13 @@ export function createStage7CheckpointHarness({enabled=false,target,publishableK
    const blocked=output.blocked===true;
    return reply(output.status==='CREATED'?201:200,output.status==='CREATED'?'LAB_CHECKPOINT_INITIALIZED':blocked?'LAB_CHECKPOINT_BLOCKED':'LAB_CHECKPOINT_STATE',{run_id:identity.run_id,attempt_id:body.attempt_id,...output,generation_authorized:false,review_authorized:false,publication_authorized:false});
   }catch(error){
-  const statuses={LAB_AUTH_REQUIRED:401,LAB_AUTH_INVALID:401,LAB_RLS_DENIED:403,LAB_OWNED_RUN_NOT_FOUND:404,LAB_SEED_UNAVAILABLE:409,LAB_SEED_BINDING_INVALID:409,LAB_ATTEMPT_BINDING_CONFLICT:409,LAB_ATTEMPT_CREATE_UNCONFIRMED:503,LAB_OPERATION_TRANSITION_DENIED:409,LAB_DYNAMIC_ATTEMPT_REQUIRED:409,LAB_DYNAMIC_TRANSITION_DENIED:409,PROVIDER_RESERVATION_CONFLICT:409,UNCERTAIN_PROVIDER_OPERATION_CANNOT_RETRY:409,CHECKPOINT_DIGEST_MISMATCH:409,STALE_RECOVERY_REVISION:409,RECOVERY_BUSY:409,STALE_RECOVERY_LEASE:409,LAB_RPC_NOT_ALLOWED:400,LAB_DYNAMIC_BINDING_INVALID:409,LAB_DYNAMIC_CHECKPOINT_INVALID:409,LAB_CHECKPOINT_WRITE_UNCONFIRMED:503,LAB_LEASE_UNCONFIRMED:503,CHECKPOINT_INVALID:409};
-  // PostgreSQL uses SQLSTATE P0001 for these intentional R5 business errors.
+  const statuses={LAB_AUTH_REQUIRED:401,LAB_AUTH_INVALID:401,LAB_RLS_DENIED:403,RECOVERY_FORBIDDEN:403,LAB_OWNED_RUN_NOT_FOUND:404,LAB_SEED_UNAVAILABLE:409,LAB_SEED_BINDING_INVALID:409,LAB_ATTEMPT_BINDING_CONFLICT:409,LAB_ATTEMPT_CREATE_UNCONFIRMED:503,LAB_OPERATION_TRANSITION_DENIED:409,LAB_DYNAMIC_ATTEMPT_REQUIRED:409,LAB_DYNAMIC_TRANSITION_DENIED:409,PROVIDER_RESERVATION_CONFLICT:409,UNCERTAIN_PROVIDER_OPERATION_CANNOT_RETRY:409,CHECKPOINT_DIGEST_MISMATCH:409,STALE_RECOVERY_REVISION:409,RECOVERY_BUSY:409,STALE_RECOVERY_LEASE:409,LAB_RPC_NOT_ALLOWED:400,LAB_DYNAMIC_BINDING_INVALID:409,LAB_DYNAMIC_CHECKPOINT_INVALID:409,LAB_CHECKPOINT_WRITE_UNCONFIRMED:503,LAB_LEASE_UNCONFIRMED:503,CHECKPOINT_INVALID:409};
+  // PostgreSQL uses SQLSTATE P0001/42501 for intentional R5 business/auth errors.
   // Translate only known, fixed messages; never surface arbitrary SQL errors.
-  let code=error?.code==='P0001'&&Object.hasOwn(statuses,error?.message)?error.message:(error?.code??error?.message);
+  const pgSqlState=error?.code==='P0001'||error?.code==='42501';
+  let code=pgSqlState&&typeof error?.message==='string'&&Object.hasOwn(statuses,error.message)?error.message:error?.code==='42501'?'RECOVERY_FORBIDDEN':(error?.code??error?.message);
   if(code==='40P01')code='RECOVERY_BUSY';
+  try{onSafeFailure(typeof code==='string'&&/^[A-Z0-9_]{1,96}$/.test(code)?code:'UNCLASSIFIED');}catch{}
    return reply(statuses[code]??503,statuses[code]?code:'LAB_CHECKPOINT_OPERATION_UNCONFIRMED');
   }
  };

@@ -8,7 +8,7 @@ import {sources} from '../shadow/project-blueprint-v1/fixtures/build.mjs';
 import {canonical,hash,constraintsHash,snapshotHash,sourceBinding} from '../shadow/project-blueprint-v1/contracts.mjs';
 
 const LAB='uttzuegoegquowakyfoh',API=`https://${LAB}.supabase.co`,owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',other='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-const run='11111111-1111-4111-8111-111111111111',attempt='22222222-2222-4222-8222-222222222222',requestId='33333333-3333-4333-8333-333333333333';
+const run='11111111-1111-4111-8111-111111111111',attempt='22222222-2222-5222-8222-222222222222',requestId='33333333-3333-4333-8333-333333333333';
 const token=`Bearer ${'synthetic-teacher-jwt-'.repeat(3)}`,key=randomBytes(32).toString('base64url'),pub='sb_publishable_local_only';
 const versions={canonical_store:'POSTGRES_CANONICAL_V1',fixture:'R5_DYNAMIC_HTTP_TEST_V1'},code='a'.repeat(64),src=sources({grades:[1,2,3,4,5,6],selectedGrades:[5,6],method:'abp'});
 const context={context_version:'CANONICAL_RECOVERY_CONTEXT_V1',context_id:hash({owner,run_id:run}),owner,run_id:run,versions,code_version:code,sources:src,sources_hash:hash(src),source_bindings:sourceBinding(src)};
@@ -16,7 +16,7 @@ const checkpoint={version:'PIPELINE_STAGE_CHECKPOINT_V1',bindings:{owner,run_id:
 const window={enabled:'1',startsAt:new Date(Date.now()-1000).toISOString(),expiresAt:new Date(Date.now()+60000).toISOString()};
 const authFetch=async(input,init)=>{const url=new URL(input instanceof Request?input.url:String(input)),headers=new Headers(init?.headers??(input instanceof Request?input.headers:undefined)),auth=headers.get('authorization');const actor=auth?.includes('teacher-B')?other:owner;if(url.pathname==='/auth/v1/user')return Response.json({id:actor,aud:'authenticated'});if(url.pathname==='/rest/v1/plan_runs')return Response.json(actor===owner?[{run_id:run,user_id:owner}]:[]);throw Error('unexpected auth endpoint');};
 
-test('canonical worker accepts dynamic context only through a signed coordinator delivery after Auth/RLS',async()=>{
+test('canonical worker accepts per-run context and UUIDv5 attempt only through signed coordinator delivery after Auth/RLS',async()=>{
  let db=0,seenNonce='',stored=null;
  const handler=createAuthenticatedCanonicalLabWorker({
   enabled:true,
@@ -146,4 +146,84 @@ test('dynamic checkpoint continues from durable evidence, reserves one PENDING r
  state.payload=`${state.payload} `;
  const corrupted=await signed({operation:'continue_dynamic_attempt',delivery:'coordinator',run_id:run,attempt_id:attempt});
  assert.equal(corrupted.status,409);assert.equal((await corrupted.json()).code,'CHECKPOINT_DIGEST_MISMATCH');assert.equal(appendCalls,beforeUnknownRecovery,'corrupt durable state cannot cause a new reservation');
+});
+
+test('canonical worker and checkpoint harness translate PostgreSQL SQLSTATE 42501/P0001 and emit safe diagnostic codes',async()=>{
+ const seenWorkerCodes=[];
+ let dbError=Object.assign(Error('RECOVERY_FORBIDDEN'),{code:'42501'});
+ const worker=createAuthenticatedCanonicalLabWorker({
+  enabled:true,
+  target:{project_ref:LAB,url:API,database_host:'aws-1-us-east-1.pooler.supabase.com',pooler_mode:'session-ipv4',sslmode:'verify-full',authorized_isolated:true},
+  publishableKey:pub,fetchImpl:authFetch,versions,codeVersion:code,expectedLoginRole:'multiplan_stage7_isolated_login',
+  verifyCoordinatorRequest:args=>verifyR5CoordinatorRequest({...args,key}),
+  onSafeFailure:c=>seenWorkerCodes.push(c),
+  database:{project_ref:LAB,transaction:async()=>{throw dbError;}}
+ });
+ const callWorker=async()=>{
+  const body=JSON.stringify({operation:'read_canonical_context',run_id:run,attempt_id:attempt,delivery:'coordinator'});
+  const headers=await createR5CoordinatorHeaders({key,pathname:R5_COORDINATOR_FUNCTION_PATH,nonce:randomUUID(),rawBody:body});
+  return worker(new Request(`${API}${R5_COORDINATOR_FUNCTION_PATH}`,{method:'POST',headers:{authorization:token,'content-type':'application/json',...headers},body}));
+ };
+ const r42501=await callWorker();assert.equal(r42501.status,403);assert.equal((await r42501.json()).code,'RECOVERY_FORBIDDEN');
+ dbError=Object.assign(Error('CANONICAL_CONTEXT_IMMUTABLE'),{code:'P0001'});
+ const rP0001=await callWorker();assert.equal(rP0001.status,409);assert.equal((await rP0001.json()).code,'CANONICAL_CONTEXT_IMMUTABLE');
+ dbError=Object.assign(Error('self-signed certificate in certificate chain'),{code:'SELF_SIGNED_CERT_IN_CHAIN'});
+ const rTls=await callWorker();assert.equal(rTls.status,503);assert.equal((await rTls.json()).code,'LAB_OPERATION_UNCONFIRMED');
+ assert.deepEqual(seenWorkerCodes,['RECOVERY_FORBIDDEN','CANONICAL_CONTEXT_IMMUTABLE','SELF_SIGNED_CERT_IN_CHAIN']);
+
+ const seenCpCodes=[];
+ const cp=createStage7CheckpointHarness({
+  enabled:true,window,target:{project_ref:LAB},publishableKey:pub,fetchImpl:authFetch,loadSeed:async()=>null,
+  verifyCoordinatorRequest:args=>verifyR5CoordinatorRequest({...args,key}),
+  onSafeFailure:c=>seenCpCodes.push(c),
+  database:{project_ref:LAB,transaction:async()=>{throw Object.assign(Error('RECOVERY_FORBIDDEN'),{code:'42501'});}}
+ });
+ const cpBody=JSON.stringify({operation:'read_state',run_id:run,attempt_id:attempt});
+ const cpRes=await cp(new Request(`${API}${R5_COORDINATOR_CHECKPOINT_PATH}`,{method:'POST',headers:{authorization:token,'content-type':'application/json'},body:cpBody}));
+ assert.equal(cpRes.status,403);assert.equal((await cpRes.json()).code,'RECOVERY_FORBIDDEN');
+ assert.deepEqual(seenCpCodes,['RECOVERY_FORBIDDEN']);
+});
+
+test('read_bundle returns 404 RECOVERY_ATTEMPT_NOT_FOUND when owned run has no persisted canonical context yet',async()=>{
+ const seenScopes=[];const seenSql=[];
+ const worker=createAuthenticatedCanonicalLabWorker({
+  enabled:true,
+  target:{project_ref:LAB,url:API,database_host:'aws-1-us-east-1.pooler.supabase.com',pooler_mode:'session-ipv4',sslmode:'verify-full',authorized_isolated:true},
+  publishableKey:pub,fetchImpl:authFetch,versions,codeVersion:code,expectedLoginRole:'multiplan_stage7_isolated_login',
+  verifyCoordinatorRequest:args=>verifyR5CoordinatorRequest({...args,key}),
+  database:{project_ref:LAB,transaction:async(fn,identity,attemptId,scopes)=>{
+   seenScopes.push(scopes);
+   return fn({query:async sql=>{
+    seenSql.push(sql);
+    if(sql.includes('effective_role'))return [{effective_role:'multiplan_recovery_canonical_executor',login:'multiplan_stage7_isolated_login',login_canlogin:true,login_super:false,login_bypass:false,login_createdb:false,login_createrole:false,login_replication:false,login_inherit:false,executor_super:false,executor_bypass:false,executor_createdb:false,executor_createrole:false,executor_replication:false,executor_canlogin:false,can_set_owner:false,can_set_broad_executor:false,can_set_checkpoint_executor:false,executor_can_set_owner:false,executor_can_set_broad_executor:false,executor_can_set_checkpoint_executor:false,can_put:true,can_read_context:true,can_read_bundle:true,can_create_stage:false,can_acquire:false,can_append_stage:false,can_read_state:false,table_read:false,table_insert:false,checkpoint_update:false,direct_table_privilege_count:0,callable_isolated_function_count:3,identity_assertion_present:true}];
+    if(sql.includes('.read_canonical_context('))return [{lab_result:null}];
+    throw Error('read_bundle must not be called when canonical context is absent');
+   }});
+  }}
+ });
+ const body=JSON.stringify({operation:'read_bundle',run_id:run,attempt_id:attempt,delivery:'coordinator'});
+ const headers=await createR5CoordinatorHeaders({key,pathname:R5_COORDINATOR_FUNCTION_PATH,nonce:randomUUID(),rawBody:body});
+ const res=await worker(new Request(`${API}${R5_COORDINATOR_FUNCTION_PATH}`,{method:'POST',headers:{authorization:token,'content-type':'application/json',...headers},body}));
+ assert.equal(res.status,404);assert.equal((await res.json()).code,'RECOVERY_ATTEMPT_NOT_FOUND');
+ assert.deepEqual(seenScopes,[['read_canonical_context','read_bundle']]);
+ assert.ok(seenSql.some(s=>s.includes('.read_canonical_context(')));
+
+ // When canonical_context already exists for this verified owner/run/attempt
+ // but attempts row has not been created yet, read_bundle SQL raises 42501;
+ // worker maps it to 404 RECOVERY_ATTEMPT_NOT_FOUND after read_canonical_context passed.
+ const partialWorker=createAuthenticatedCanonicalLabWorker({
+  enabled:true,
+  target:{project_ref:LAB,url:API,database_host:'aws-1-us-east-1.pooler.supabase.com',pooler_mode:'session-ipv4',sslmode:'verify-full',authorized_isolated:true},
+  publishableKey:pub,fetchImpl:authFetch,versions,codeVersion:code,expectedLoginRole:'multiplan_stage7_isolated_login',
+  verifyCoordinatorRequest:args=>verifyR5CoordinatorRequest({...args,key}),
+  database:{project_ref:LAB,transaction:async fn=>fn({query:async sql=>{
+   if(sql.includes('effective_role'))return [{effective_role:'multiplan_recovery_canonical_executor',login:'multiplan_stage7_isolated_login',login_canlogin:true,login_super:false,login_bypass:false,login_createdb:false,login_createrole:false,login_replication:false,login_inherit:false,executor_super:false,executor_bypass:false,executor_createdb:false,executor_createrole:false,executor_replication:false,executor_canlogin:false,can_set_owner:false,can_set_broad_executor:false,can_set_checkpoint_executor:false,executor_can_set_owner:false,executor_can_set_broad_executor:false,executor_can_set_checkpoint_executor:false,can_put:true,can_read_context:true,can_read_bundle:true,can_create_stage:false,can_acquire:false,can_append_stage:false,can_read_state:false,table_read:false,table_insert:false,checkpoint_update:false,direct_table_privilege_count:0,callable_isolated_function_count:3,identity_assertion_present:true}];
+   if(sql.includes('.read_canonical_context('))return [{lab_result:{payload:canonical(context),payload_sha256:hash(context)}}];
+   if(sql.includes('.read_bundle('))throw Object.assign(Error('RECOVERY_FORBIDDEN'),{code:'42501'});
+   throw Error('unexpected');
+  }})}
+ });
+ const h2=await createR5CoordinatorHeaders({key,pathname:R5_COORDINATOR_FUNCTION_PATH,nonce:randomUUID(),rawBody:body});
+ const res2=await partialWorker(new Request(`${API}${R5_COORDINATOR_FUNCTION_PATH}`,{method:'POST',headers:{authorization:token,'content-type':'application/json',...h2},body}));
+ assert.equal(res2.status,404);assert.equal((await res2.json()).code,'RECOVERY_ATTEMPT_NOT_FOUND');
 });

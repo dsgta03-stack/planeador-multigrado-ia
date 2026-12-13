@@ -33,11 +33,16 @@ test('GENERATE keeps approved Blueprint out of protected endpoint input and send
  assert.equal(sent.prompt.blueprint.blueprint_id,'bp1');
  assert.equal(sent.prompt.provider_version,'SESSION_GRAPH_PROVIDER_V1_R2');
  assert.match(sent.prompt.preflight_checklist.worked_policy,/WORKED/i);
+ assert.match(sent.prompt.preflight_checklist.selected_pda_coverage,/al menos una movilización WORKED auténtica/);
+ assert.match(sent.prompt.worked_coverage_policy.rule,/todos los PDA seleccionados en DEVELOPING es incompleta/i);
+ assert.deepEqual(sent.prompt.session_artifact_policy,[{session_number:1,expected_output_artifact_ids:['artifact_1'],authorized_artifacts:[{artifact_id:'artifact_1',stage_id:'s1'}],rule:'DIRECT sólo cuando la acción y output sean un componente observable del artefacto autorizado. Si lo son, usa exactamente el único ID listado; el normalizador liga ese único ID autorizado si contributes_to_artifact_ids llega vacío.'}]);
  assert.match(sent.prompt.dependency_policy.rule,/misma sesión/i);
  assert.deepEqual(sent.prompt.dependency_policy.sessions,[{session_number:1,allowed_session_input_refs:['source_1'],rule:'Cualquier otro input_ref sólo puede ser el activity_key de una actividad ya declarada antes en activities de esta misma sesión.'}]);
  assert.deepEqual(sent.prompt.pda_status_policy.allowed_statuses,['WORKED','DEVELOPING']);
  assert.deepEqual(sent.prompt.pda_grade_policy,[{grade:1,allowed_pda_ids:['p1'],rule:'En grade_participation de este grado sólo puedes incluir estos PDA. Nunca copies todos los PDA en todos los grados.'}]);
  assert.equal(sent.prompt.worked_pda_policy[0].official_text,curriculumText(f));
+ assert.match(sent.prompt.worked_pda_policy[0].rule,/descompón el texto oficial completo/i);
+ assert.match(sent.prompt.worked_pda_policy[0].rule,/evidencia prevista, propia de esa misma fila y actividad/i);
  assert.equal(sent.prompt.functional_requirement_policy[0].requirement_id,'r1');
  assert.equal(sent.prompt.methodology_operation_policy[0].operation,'IDENTIFICACION');
  assert.match(sent.prompt.methodology_operation_policy[0].required,/identifica/i);
@@ -49,14 +54,16 @@ test('GENERATE keeps approved Blueprint out of protected endpoint input and send
 function curriculumText(f){return f.ctx.sources.curriculum.pdas[0].pda_official}
 
 test('REPAIR preserves Blueprint as immutable context, runs full preflight, and validates repaired proposal',async()=>{
- const f=fixture();let sent;
- const fetchImpl=async (_url,init)=>{sent=JSON.parse(init.body);return jsonResponse({provider:'google',finish_reason:'STOP',output:{status:'PROPOSAL',reason:'microarquitectura corregida',proposal:f.proposal}})};
+ const f=fixture();let sent;const repaired=structuredClone(f.proposal),grade=repaired.sessions[0].activities[0].grade_participation[0];
+ grade.student_action='Explica una situación de convivencia observada y propone un acuerdo concreto para mejorarla.';grade.evidence='Explicación y acuerdo concreto registrados por el grupo.';grade.pda_mobilization[0].status='WORKED';
+ const fetchImpl=async (_url,init)=>{sent=JSON.parse(init.body);return jsonResponse({provider:'google',finish_reason:'STOP',output:{status:'PROPOSAL',reason:'microarquitectura corregida',proposal:repaired}})};
  const drivers=createSessionGraphDrivers({endpoint,token,durableEvidence:false,fetchImpl});
  const result=await drivers.sessionRepair({...f.ctx,previous_proposal:f.proposal,compile_error:{rule:'SGD-010',message:'bad contribution'}});
  assert.equal(result.proposal.sessions.length,1);
  assert.equal(sent.task,'REPAIR');
  assert.match(sent.prompt.planned_worked_evidence_instruction,/cada componente sustantivo/);
  assert.match(sent.prompt.planned_sequence_instruction,/transforma cada insumo autorizado/);
+ assert.match(sent.prompt.worked_coverage_policy.rule,/todos los PDA seleccionados en DEVELOPING es incompleta/i);
  assert.equal(sent.input.blueprint.blueprint_id,'bp1');
  assert.equal(sent.prompt.previous_proposal.authoring_version,'SESSION_GRAPH_AUTHORING_V1');
  assert.equal(sent.prompt.triggering_rules[0].rule,'SGD-010');

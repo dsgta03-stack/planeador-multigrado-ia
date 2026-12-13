@@ -18,8 +18,8 @@ const sharedCoordinatorKey=randomBytes(32).toString('base64url');
 const assertionKey=randomBytes(32).toString('base64url');
 const ok=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}});
 
-function setup({bucketPublic=false,providerResponse=null}={}){
- const objects=new Map(),jobs=[],providerCalls=[],requests=[];
+function setup({bucketPublic=false,providerResponse=null,providerHandler=null,sleep=async()=>{}}={}){
+ const objects=new Map(),jobs=[],providerCalls=[],requests=[],sleeps=[];
  const env=new Map([['SUPABASE_URL',LAB],['SUPABASE_PUBLISHABLE_KEYS',JSON.stringify({default:pub})],['SUPABASE_SECRET_KEYS',JSON.stringify({default:storage,other:'sb_secret_unaccepted_other'})],['MULTIPLAN_STAGE7_R5_COORDINATOR_KEY_B64',sharedCoordinatorKey],['MULTIPLAN_STAGE7_R5_ASSERTION_KEY_B64',assertionKey],['MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64',shadowCoordinatorKey],['Multiplan',providerKey]]);
  let handler;
  const fetchImpl=async(input,init={})=>{
@@ -54,9 +54,9 @@ function setup({bucketPublic=false,providerResponse=null}={}){
   }
   throw Error('UNEXPECTED_FETCH_TARGET');
  };
- const providerFetch=async(_url,init)=>{providerCalls.push(init);return providerResponse??ok({candidates:[{content:{parts:[{text:JSON.stringify({status:'SYNTHETIC'})}]}}]});};
- handler=createShadowHandler({env:{get:key=>env.get(key)},fetchImpl,providerFetch,cryptoImpl:webcrypto,waitUntil:job=>jobs.push(job)});
- return {env,objects,jobs,providerCalls,requests,handler,fetchImpl,providerFetch};
+ const providerFetch=async(url,init)=>{providerCalls.push(init);if(providerHandler)return providerHandler(url,init,providerCalls.length);return providerResponse??ok({candidates:[{content:{parts:[{text:JSON.stringify({status:'SYNTHETIC'})}]}}]});};
+ handler=createShadowHandler({env:{get:key=>env.get(key)},fetchImpl,providerFetch,cryptoImpl:webcrypto,waitUntil:job=>jobs.push(job),sleep:async ms=>{sleeps.push(ms);return sleep(ms);}});
+ return {env,objects,jobs,providerCalls,requests,sleeps,handler,fetchImpl,providerFetch};
 }
 
 function scopeFetch(s,{owner=ownerA,run=runA,authorization=tokenA}={}){
@@ -233,4 +233,62 @@ test('successful provider output and durable evidence redact configured credenti
  for(const secret of [providerKey,tokenA,shadowCoordinatorKey,storage])assert.equal(durable.includes(secret),false);
  const parsed=JSON.parse(durable);
  assert.deepEqual(parsed.body.output,{safe:'ok',nested:{echo:'[REDACTED]'},items:['[REDACTED]','[REDACTED]']});
+});
+
+test('Shadow retries explicit pre-inference 503 UNAVAILABLE and 429 RESOURCE_EXHAUSTED inside the same request_id',async()=>{
+ const s=setup({
+  providerHandler:(_url,_init,call)=>{
+   if(call===1)return ok({error:{code:503,status:'UNAVAILABLE',message:'High demand'}},503);
+   if(call===2)return ok({error:{code:429,status:'RESOURCE_EXHAUSTED',message:'Rate limit'}},429);
+   return ok({candidates:[{content:{parts:[{text:JSON.stringify({recovered:true})}]}}]});
+  }
+ });
+ const send=scopeFetch(s),request_id=randomUUID();
+ const accepted=await send(R5_SHADOW_LAB_ENDPOINT,{method:'POST',body:JSON.stringify(generationBody(request_id))});
+ assert.equal(accepted.status,202);
+ await Promise.all(s.jobs);
+ assert.equal(s.providerCalls.length,3);
+ assert.deepEqual(s.sleeps,[2000,5000]);
+ const result=await send(R5_SHADOW_LAB_ENDPOINT,{method:'POST',body:JSON.stringify({task:'EVIDENCE_READ',request_id,part:'result'})});
+ const durable=await result.json();
+ assert.equal(durable.http_status,200);
+ assert.deepEqual(durable.body.output,{recovered:true});
+ assert.equal([...s.objects.keys()].filter(key=>key.endsWith(`/${request_id}/request.json`)).length,1);
+ assert.equal([...s.objects.keys()].filter(key=>key.endsWith(`/${request_id}/result.json`)).length,1);
+});
+
+test('Shadow never retries ambiguous 500/502/504, network errors, or responses with candidates',async()=>{
+ for(const [status,payload] of [
+  [500,{error:{code:500,status:'INTERNAL',message:'Internal error'}}],
+  [502,{error:{code:502,status:'BAD_GATEWAY',message:'Bad gateway'}}],
+  [504,{error:{code:504,status:'DEADLINE_EXCEEDED',message:'Timeout'}}],
+  [503,{candidates:[{content:{parts:[{text:'{}'}]}}],error:{code:503,status:'UNAVAILABLE'}}],
+ ]){
+  const s=setup({providerHandler:()=>ok(payload,status)});
+  const send=scopeFetch(s),request_id=randomUUID();
+  assert.equal((await send(R5_SHADOW_LAB_ENDPOINT,{method:'POST',body:JSON.stringify(generationBody(request_id))})).status,202);
+  await Promise.all(s.jobs);
+  assert.equal(s.providerCalls.length,1,`status ${status} must not be retried`);
+  assert.deepEqual(s.sleeps,[]);
+ }
+ const netErr=setup({providerHandler:()=>{throw Error('ECONNRESET');}});
+ const sendNet=scopeFetch(netErr),netId=randomUUID();
+ assert.equal((await sendNet(R5_SHADOW_LAB_ENDPOINT,{method:'POST',body:JSON.stringify(generationBody(netId))})).status,202);
+ await Promise.all(netErr.jobs);
+ assert.equal(netErr.providerCalls.length,1);
+ const netResult=await (await sendNet(R5_SHADOW_LAB_ENDPOINT,{method:'POST',body:JSON.stringify({task:'EVIDENCE_READ',request_id:netId,part:'result'})})).json();
+ assert.equal(netResult.body.code,'SHADOW_EXECUTION_FAILED');
+});
+
+test('Shadow persists final 503 UNAVAILABLE cleanly after exhausting bounded retries',async()=>{
+ const s=setup({providerHandler:()=>ok({error:{code:503,status:'UNAVAILABLE',message:'Still overloaded'}},503)});
+ const send=scopeFetch(s),request_id=randomUUID();
+ assert.equal((await send(R5_SHADOW_LAB_ENDPOINT,{method:'POST',body:JSON.stringify(generationBody(request_id))})).status,202);
+ await Promise.all(s.jobs);
+ assert.equal(s.providerCalls.length,5);
+ assert.deepEqual(s.sleeps,[2000,5000,10000,15000]);
+ const durable=await (await send(R5_SHADOW_LAB_ENDPOINT,{method:'POST',body:JSON.stringify({task:'EVIDENCE_READ',request_id,part:'result'})})).json();
+ assert.equal(durable.http_status,502);
+ assert.equal(durable.body.provider_status,503);
+ assert.equal(durable.body.code,'PROVIDER_ERROR');
 });
