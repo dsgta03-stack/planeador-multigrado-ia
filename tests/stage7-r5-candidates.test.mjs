@@ -139,7 +139,12 @@ test('R5 PostgreSQL adapters SET only their distinct least-privilege roles with 
   const postgres=(_url,opts)=>{options=opts;return {begin:async fn=>fn(tx),end:async()=>{}};};
   const primitives=p.factory({env,fetchImpl:async()=>Response.json({}),postgres});
   assert.equal(await primitives.asIsolatedWorker(A,RUN_A,ATT_A,['read_state'],async()=> 'ok'),'ok');
-  assert.ok(sqlCalls.includes(`SET LOCAL ROLE ${p.role}`));assert.ok(sqlCalls.some(s=>s.includes('pg_current_xact_id')));assert.ok(sqlCalls.some(s=>s.includes('identity_assertion')));assert.equal(options.ssl.rejectUnauthorized,true);assert.equal(options.max,1);
+  assert.ok(sqlCalls.includes(`SET LOCAL ROLE ${p.role}`));assert.ok(sqlCalls.some(s=>s.includes('pg_current_xact_id')));assert.ok(sqlCalls.some(s=>s.includes('identity_assertion')));assert.equal(options.ssl.rejectUnauthorized,true);assert.match(options.ssl.ca??'',/BEGIN CERTIFICATE/);assert.equal(options.ssl.servername,pooler);assert.equal(options.max,1);
+  if(p.count===5){
+   const roleSql=sqlCalls.find(s=>s.includes('effective_role'))??'';
+   assert.match(roleSql,/as can_put/i);assert.match(roleSql,/as can_read_context/i);assert.match(roleSql,/as can_read_bundle/i);
+   assert.match(roleSql,/::integer as direct_table_privilege_count/i);assert.match(roleSql,/::integer as callable_isolated_function_count/i);
+  }
  }
  assert.notEqual(profiles[0].login,profiles[1].login);assert.notEqual(profiles[0].role,profiles[1].role);
 });

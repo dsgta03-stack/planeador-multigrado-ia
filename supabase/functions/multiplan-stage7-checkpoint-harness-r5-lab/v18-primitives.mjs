@@ -1,6 +1,7 @@
 ﻿// Generated from exact downloaded v18; env/fetch injection and explicit TLS certificate validation.
 // Isolated namespace profile: isolated-r4.
 import {signR5IdentityAssertion} from '../_shared/r5-identity-assertion.mjs';
+import {SUPABASE_ROOT_2021_CA_PEM} from '../_shared/supabase-root-ca-2021.mjs';
 export function createV18Primitives({env,fetchImpl,postgres}){
 const REF='uttzuegoegquowakyfoh',EXPECTED_API=`https://${REF}.supabase.co`,DB_ENV='MULTIPLAN_STAGE7_CHECKPOINT_DB_URL',DB_LOGIN='multiplan_stage7_checkpoint_login',EXECUTOR='multiplan_recovery_checkpoint_executor';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;const isUuid=v=>typeof v==='string'&&uuid.test(v);
@@ -40,9 +41,11 @@ async function verifyTeacher(request) {
 async function asWorker(actor, runId, attemptId, scopes, operation, assertionNonce) {
   const connectionString = dbUrl()
   if (!connectionString) throw new Error('WORKER_DB_NOT_CONFIGURED')
+  const poolerHost = new URL(connectionString).hostname
   const client = postgres(connectionString, {
-    max: 1, prepare: false, ssl: {rejectUnauthorized:true}, connect_timeout: 8,
-    idle_timeout: 5, max_lifetime: 30,
+    max: 1, prepare: false,
+    ssl: {rejectUnauthorized:true, ca:SUPABASE_ROOT_2021_CA_PEM, servername:poolerHost, minVersion:'TLSv1.2'},
+    connect_timeout: 8, idle_timeout: 5, max_lifetime: 30,
   })
   try {
     return await client.begin(async (tx) => {
@@ -75,6 +78,9 @@ async function asWorker(actor, runId, attemptId, scopes, operation, assertionNon
           pg_has_role(current_user,'multiplan_recovery_isolated_owner','SET') as executor_can_set_owner,
           pg_has_role(current_user,'multiplan_recovery_isolated_executor','SET') as executor_can_set_broad_executor,
           pg_has_role(current_user,'multiplan_recovery_canonical_executor','SET') as executor_can_set_canonical_executor,
+          has_function_privilege(current_user,'multiplan_recovery_isolated.put_canonical_context(uuid,uuid,text,text,text)','EXECUTE') as can_put,
+          has_function_privilege(current_user,'multiplan_recovery_isolated.read_canonical_context(uuid,uuid)','EXECUTE') as can_read_context,
+          has_function_privilege(current_user,'multiplan_recovery_isolated.read_bundle(uuid,uuid)','EXECUTE') as can_read_bundle,
           has_function_privilege(current_user,'multiplan_recovery_isolated.create_stage_attempt(uuid,uuid,jsonb,jsonb,jsonb)','EXECUTE') as can_create_stage,
           has_function_privilege(current_user,'multiplan_recovery_isolated.acquire(uuid,uuid,bigint,jsonb,jsonb,integer)','EXECUTE') as can_acquire,
           has_function_privilege(current_user,'multiplan_recovery_isolated.append_stage_state(uuid,uuid,bigint,bigint,text,text)','EXECUTE') as can_append_stage,
@@ -86,9 +92,9 @@ async function asWorker(actor, runId, attemptId, scopes, operation, assertionNon
           (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
              where n.nspname='multiplan_recovery_isolated' and c.relkind in ('r','p')
              and (has_table_privilege(current_user,c.oid,'SELECT') or has_table_privilege(current_user,c.oid,'INSERT')
-               or has_table_privilege(current_user,c.oid,'UPDATE') or has_table_privilege(current_user,c.oid,'DELETE'))) as direct_table_privilege_count,
+               or has_table_privilege(current_user,c.oid,'UPDATE') or has_table_privilege(current_user,c.oid,'DELETE')))::integer as direct_table_privilege_count,
           (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-             where n.nspname='multiplan_recovery_isolated' and has_function_privilege(current_user,p.oid,'EXECUTE')) as callable_isolated_function_count`
+             where n.nspname='multiplan_recovery_isolated' and has_function_privilege(current_user,p.oid,'EXECUTE'))::integer as callable_isolated_function_count`
       if (state[0]?.effective_role !== EXECUTOR ||
           state[0]?.login !== DB_LOGIN ||
           state[0]?.identity_assertion_present !== true ||

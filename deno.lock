@@ -119,7 +119,8 @@
   "workspace": {
     "packageJson": {
       "dependencies": [
-        "npm:docx@9.7.1"
+        "npm:docx@9.7.1",
+        "npm:postgres@3.4.3"
       ]
     }
   }

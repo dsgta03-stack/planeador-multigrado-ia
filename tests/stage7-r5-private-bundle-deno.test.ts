@@ -39,7 +39,7 @@ Deno.test('Deno HTTP worker returns full bundle only to signed coordinator after
    if(url.pathname==='/rest/v1/plan_runs')return Response.json([{run_id:RUN,user_id:OWNER}]);
    throw Error('unexpected auth request');
   },
-  verifyCoordinatorRequest:({request,rawBody}:{request:Request;rawBody:string})=>import('../supabase/functions/_shared/r5-coordinator-auth.mjs').then(m=>m.verifyR5CoordinatorRequest({request,rawBody,key})),
+  verifyCoordinatorRequest:({request,rawBody}:{request:Request;rawBody:string})=>import('../supabase/functions/_shared/r5-coordinator-auth.mjs').then(m=>m.verifyR5CoordinatorRequest({request,rawBody,key,expectedPath:PATH,onSafeFailure:(code:string)=>{safeFailure=code;}})),
   database:{project_ref:REF,transaction:async(fn:any,identity:any,attempt:string,scopes:string[],nonce?:string)=>{
    dbCalls++;nonceSeen=nonce??'';try{return await fn({query:async(sql:string)=>{sqlSeen=sql;
     if(sql.includes('effective_role'))return [{effective_role:'multiplan_recovery_canonical_executor',login:'multiplan_stage7_isolated_login',login_canlogin:true,
@@ -48,7 +48,11 @@ Deno.test('Deno HTTP worker returns full bundle only to signed coordinator after
      can_set_owner:false,can_set_broad_executor:false,can_set_checkpoint_executor:false,executor_can_set_owner:false,executor_can_set_broad_executor:false,executor_can_set_checkpoint_executor:false,
      can_put:true,can_read_context:true,can_read_bundle:true,can_create_stage:false,can_acquire:false,can_append_stage:false,can_read_state:false,
      table_read:false,table_insert:false,checkpoint_update:false,direct_table_privilege_count:0,callable_isolated_function_count:3,identity_assertion_present:true}];
-    if(!sql.includes(`read_bundle('${RUN}','${ATTEMPT}')`))throw Error('unexpected SQL');return [{lab_result:bundle}];
+    const contextRead=`SELECT multiplan_recovery_isolated.read_canonical_context('${RUN}','${ATTEMPT}') AS lab_result;`;
+    const bundleRead=`SELECT multiplan_recovery_isolated.read_bundle('${RUN}','${ATTEMPT}') AS lab_result;`;
+    if(sql===contextRead)return [{lab_result:bundle.canonical}];
+    if(sql===bundleRead)return [{lab_result:bundle}];
+    throw Error('unexpected SQL');
    }});}catch(e){sqlSeen=`ERROR:${(e as Error)?.message??'unknown'}`;throw e;}
   }}
  });

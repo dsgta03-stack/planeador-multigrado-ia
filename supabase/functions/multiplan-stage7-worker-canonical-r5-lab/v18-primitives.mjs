@@ -1,6 +1,7 @@
 // Generated from exact downloaded v18; env/fetch injection and explicit TLS certificate validation.
 // Isolated namespace profile: isolated-r4.
 import {signR5IdentityAssertion} from '../_shared/r5-identity-assertion.mjs';
+import {SUPABASE_ROOT_2021_CA_PEM} from '../_shared/supabase-root-ca-2021.mjs';
 export function createV18Primitives({env,fetchImpl,postgres}){
 const REF='uttzuegoegquowakyfoh',EXPECTED_API=`https://${REF}.supabase.co`,DB_ENV='MULTIPLAN_STAGE7_CANONICAL_DB_URL',DB_LOGIN='multiplan_stage7_isolated_login',EXECUTOR='multiplan_recovery_canonical_executor';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;const isUuid=v=>typeof v==='string'&&uuid.test(v);
@@ -40,9 +41,11 @@ async function verifyTeacher(request) {
 async function asWorker(actor, runId, attemptId, scopes, operation, assertionNonce) {
   const connectionString = dbUrl()
   if (!connectionString) throw new Error('WORKER_DB_NOT_CONFIGURED')
+  const poolerHost = new URL(connectionString).hostname
   const client = postgres(connectionString, {
-    max: 1, prepare: false, ssl: {rejectUnauthorized:true}, connect_timeout: 8,
-    idle_timeout: 5, max_lifetime: 30,
+    max: 1, prepare: false,
+    ssl: {rejectUnauthorized:true, ca:SUPABASE_ROOT_2021_CA_PEM, servername:poolerHost, minVersion:'TLSv1.2'},
+    connect_timeout: 8, idle_timeout: 5, max_lifetime: 30,
   })
   try {
     return await client.begin(async (tx) => {

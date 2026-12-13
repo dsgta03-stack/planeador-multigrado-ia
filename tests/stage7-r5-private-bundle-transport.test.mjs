@@ -32,6 +32,27 @@ test('private bundle transport signs a bounded server request and returns only a
  assert.equal(received.bundle_version,'RECOVERY_BUNDLE_V1');assert.equal(validated.context.digest,hash(context));assert.equal(validated.checkpoint.digest,checkpoint.digest);assert.equal(validated.revision,4);
 });
 
+test('canonical context write sends actual context only inside the signed coordinator delivery and verifies receipt hashes',async()=>{
+ let captured;
+ const transport=createR5PrivateBundleTransport({coordinatorKey:key,fetchImpl:async(url,init)=>{
+  const request=new Request(url,init),raw=await request.clone().text();
+  const proof=await verifyR5CoordinatorRequest({request,rawBody:raw,key});
+  assert.ok(proof?.nonce);assert.equal(request.headers.get('authorization'),authorization);
+  captured=JSON.parse(raw);
+  assert.deepEqual(Object.keys(captured).sort(),['attempt_id','context','delivery','operation','run_id']);
+  assert.deepEqual(captured,{operation:'put_canonical_context',run_id:run,attempt_id:attempt,delivery:'coordinator',context});
+  return Response.json({code:'LAB_PRIVATE_BUNDLE',operation:'put_canonical_context',owner_id:owner,run_id:run,attempt_id:attempt,context_hash:hash(context),sources_hash:context.sources_hash},{headers:{'cache-control':'no-store'}});
+ }});
+ const receipt=await transport.putCanonicalContext({authorization,owner,run_id:run,attempt_id:attempt,context});
+ assert.deepEqual(captured,{operation:'put_canonical_context',run_id:run,attempt_id:attempt,delivery:'coordinator',context});
+ assert.equal(receipt.context_hash,hash(context));assert.equal(receipt.sources_hash,context.sources_hash);
+});
+
+test('canonical worker request-contract rejection is preserved as a safe diagnostic',async()=>{
+ const transport=createR5PrivateBundleTransport({coordinatorKey:key,fetchImpl:async()=>Response.json({code:'LAB_REQUEST_INVALID'},{status:400})});
+ await assert.rejects(transport.putCanonicalContext({authorization,owner,run_id:run,attempt_id:attempt,context}),error=>error.code==='R5_PRIVATE_BUNDLE_CONTRACT_REJECTED'&&error.status===400);
+});
+
 test('private bundle transport fails closed on wrong target, invalid response, missing auth, or metadata-only response',async()=>{
  assert.throws(()=>createR5PrivateBundleTransport({endpoint:'https://production.invalid/functions/v1/multiplan-stage7-worker-canonical-r5-lab',coordinatorKey:key}),/R5_PRIVATE_TRANSPORT_CONFIGURATION_INVALID/);
  const noStore=createR5PrivateBundleTransport({coordinatorKey:key,fetchImpl:async()=>Response.json({code:'LAB_PRIVATE_BUNDLE',private_bundle:bundle})});

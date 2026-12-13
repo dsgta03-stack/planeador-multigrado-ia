@@ -16,3 +16,12 @@ verify_jwt = true
 
 [functions.multiplan-stage7-checkpoint-harness-r5-lab]
 verify_jwt = true
+
+[functions.evaluate-pda-gemini-lab]
+verify_jwt = true
+
+[functions.generate-teaching-material-lab]
+verify_jwt = true
+
+[functions.recommend-methodology-v1]
+verify_jwt = true

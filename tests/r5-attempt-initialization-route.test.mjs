@@ -54,6 +54,6 @@ test('R5 HTTP route hides cross-owner denial details and never echoes error text
 
 test('R5 HTTP route rejects unsupported methods and fails closed when runtime initializer is absent',async t=>{
   const app=await serve({env:{[R5_ATTEMPT_INITIALIZATION_FLAG]:'1'}});t.after(app.close);
-  const get=await fetch(app.url,{method:'GET'});assert.equal(get.status,405);assert.equal(get.headers.get('allow'),'POST');
+  const get=await fetch(app.url,{method:'GET'});assert.equal(get.status,405);assert.equal(get.headers.get('allow'),'POST');assert.deepEqual(await get.json(),{code:'METHOD_NOT_ALLOWED'});
   const postResponse=await post(app.url);assert.equal(postResponse.status,503);assert.deepEqual(await postResponse.json(),{code:'R5_INITIALIZER_UNAVAILABLE'});
 });

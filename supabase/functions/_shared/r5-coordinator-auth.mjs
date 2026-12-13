@@ -9,6 +9,11 @@ const PATH_OPERATIONS = new Map([
   [FUNCTION_PATH, new Set(['put_canonical_context','read_canonical_context','read_bundle'])],
   [CHECKPOINT_PATH, new Set(['initialize_stage_attempt','continue_dynamic_attempt'])],
 ]);
+const EDGE_PATHS = new Map(Array.from(PATH_OPERATIONS.keys(), pathname => [pathname.slice('/functions/v1'.length), pathname]));
+
+function coordinatorWirePath(runtimePath) {
+  return PATH_OPERATIONS.has(runtimePath) ? runtimePath : EDGE_PATHS.get(runtimePath);
+}
 function allowedSignedRequest(pathname, rawBody) {
   const allowed = PATH_OPERATIONS.get(pathname);
   if (!allowed || typeof rawBody !== 'string') return false;
@@ -69,15 +74,22 @@ export async function createR5CoordinatorHeaders({key,method='POST',pathname=FUN
   const sig=new Uint8Array(await cryptoImpl.subtle.sign('HMAC',k,new TextEncoder().encode(signedText({method,pathname,timestamp,nonce:nonce.toLowerCase(),digest:await digest(rawBody,cryptoImpl)}))));
   return Object.freeze({'x-multiplan-r5-timestamp':String(timestamp),'x-multiplan-r5-nonce':nonce.toLowerCase(),'x-multiplan-r5-signature':btoa(String.fromCharCode(...sig)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_')});
 }
-export async function verifyR5CoordinatorRequest({request,rawBody,key,nowSeconds=Math.floor(Date.now()/1000),cryptoImpl=globalThis.crypto}) {
+export async function verifyR5CoordinatorRequest({request,rawBody,key,expectedPath,nowSeconds=Math.floor(Date.now()/1000),cryptoImpl=globalThis.crypto,onSafeFailure}) {
+  const deny = code => { try { onSafeFailure?.(code); } catch {} return null; };
   try {
     const u=new URL(request.url),t=request.headers.get('x-multiplan-r5-timestamp')??'',nonce=request.headers.get('x-multiplan-r5-nonce')??'',signature=request.headers.get('x-multiplan-r5-signature')??'';
-    if(request.method!=='POST'||u.search||u.hash||!allowedSignedRequest(u.pathname,rawBody)||!/^\d{10}$/.test(t)||Math.abs(nowSeconds-Number(t))>30||!UUID_V4.test(nonce)||!/^[A-Za-z0-9_-]{43}$/.test(signature))return null;
+    // The hosted Edge runtime can expose /function-slug even though clients
+    // sign /functions/v1/function-slug. Keep one wire path per worker and
+    // derive it only from the exact request path, never forwarded headers.
+    const pathname = coordinatorWirePath(u.pathname);
+    if(request.method!=='POST'||u.search||u.hash||!pathname||(expectedPath&&pathname!==expectedPath)||!allowedSignedRequest(pathname,rawBody))return deny('R5_COORDINATOR_PATH_OR_OPERATION_REJECTED');
+    if(!/^\d{10}$/.test(t)||!UUID_V4.test(nonce)||!/^[A-Za-z0-9_-]{43}$/.test(signature))return deny('R5_COORDINATOR_HEADERS_REJECTED');
+    if(Math.abs(nowSeconds-Number(t))>30)return deny('R5_COORDINATOR_TIME_REJECTED');
     const keyObject=await cryptoImpl.subtle.importKey('raw',decodeKey(key),{name:'HMAC',hash:'SHA-256'},false,['verify']);
     const sig=Uint8Array.from(atob(signature.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
-    const valid=await cryptoImpl.subtle.verify('HMAC',keyObject,sig,new TextEncoder().encode(signedText({method:request.method,pathname:u.pathname,timestamp:Number(t),nonce,digest:await digest(rawBody,cryptoImpl)})));
-    return valid?Object.freeze({nonce:nonce.toLowerCase(),timestamp:Number(t)}):null;
-  } catch { return null; }
+    const valid=await cryptoImpl.subtle.verify('HMAC',keyObject,sig,new TextEncoder().encode(signedText({method:request.method,pathname,timestamp:Number(t),nonce,digest:await digest(rawBody,cryptoImpl)})));
+    return valid?Object.freeze({nonce:nonce.toLowerCase(),timestamp:Number(t)}):deny('R5_COORDINATOR_SIGNATURE_REJECTED');
+  } catch { return deny('R5_COORDINATOR_VERIFIER_FAILED'); }
 }
 // Shadow uses a distinct HKDF-derived HMAC key and audience. Its signatures
 // cannot be replayed as worker RPC or PostgreSQL identity assertions. A caller
@@ -88,16 +100,23 @@ export async function createR5ShadowCoordinatorHeaders({key,method='POST',pathna
   const sig=new Uint8Array(await cryptoImpl.subtle.sign('HMAC',k,new TextEncoder().encode(shadowSignedText({method,pathname,audience:SHADOW_AUDIENCE,timestamp,nonce:nonce.toLowerCase(),digest:await digest(rawBody,cryptoImpl)}))));
   return Object.freeze({'x-multiplan-r5-shadow-timestamp':String(timestamp),'x-multiplan-r5-shadow-nonce':nonce.toLowerCase(),'x-multiplan-r5-shadow-signature':btoa(String.fromCharCode(...sig)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_')});
 }
-export async function verifyR5ShadowCoordinatorRequest({request,rawBody,key,nowSeconds=Math.floor(Date.now()/1000),cryptoImpl=globalThis.crypto}){
+export async function verifyR5ShadowCoordinatorRequest({request,rawBody,key,nowSeconds=Math.floor(Date.now()/1000),cryptoImpl=globalThis.crypto,onSafeFailure}){
+  const deny = code => { try { onSafeFailure?.(code); } catch {} return null; };
   try{
     const u=new URL(request.url),t=request.headers.get('x-multiplan-r5-shadow-timestamp')??'',nonce=request.headers.get('x-multiplan-r5-shadow-nonce')??'',signature=request.headers.get('x-multiplan-r5-shadow-signature')??'';
-    if(request.method!=='POST'||u.origin!==SHADOW_ORIGIN||u.pathname!==SHADOW_PATH||u.search||u.hash||!allowedShadowRequest(u.pathname,rawBody)||!/^\d{10}$/.test(t)||Math.abs(nowSeconds-Number(t))>30||!UUID_V4.test(nonce)||!/^[A-Za-z0-9_-]{43}$/.test(signature))return null;
+    const shadowHost = new URL(SHADOW_ORIGIN).hostname;
+    const shortShadowPath = SHADOW_PATH.slice('/functions/v1'.length);
+    const pathname = u.pathname === SHADOW_PATH || u.pathname === shortShadowPath ? SHADOW_PATH : null;
+    const validHost = (u.protocol === 'https:' || u.protocol === 'http:') && u.hostname === shadowHost && !u.port && !u.username && !u.password;
+    if(request.method!=='POST'||!validHost||!pathname||u.search||u.hash||!allowedShadowRequest(pathname,rawBody))return deny('R5_SHADOW_PATH_OR_TASK_REJECTED');
+    if(!/^\d{10}$/.test(t)||!UUID_V4.test(nonce)||!/^[A-Za-z0-9_-]{43}$/.test(signature))return deny('R5_SHADOW_HEADERS_REJECTED');
+    if(Math.abs(nowSeconds-Number(t))>30)return deny('R5_SHADOW_TIME_REJECTED');
     const k=await shadowKey(key,cryptoImpl),sig=Uint8Array.from(atob(signature.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
-    const valid=await cryptoImpl.subtle.verify('HMAC',k,sig,new TextEncoder().encode(shadowSignedText({method:request.method,pathname:u.pathname,audience:SHADOW_AUDIENCE,timestamp:Number(t),nonce,digest:await digest(rawBody,cryptoImpl)})));
-    if(!valid)return null;
+    const valid=await cryptoImpl.subtle.verify('HMAC',k,sig,new TextEncoder().encode(shadowSignedText({method:request.method,pathname,audience:SHADOW_AUDIENCE,timestamp:Number(t),nonce,digest:await digest(rawBody,cryptoImpl)})));
+    if(!valid)return deny('R5_SHADOW_SIGNATURE_REJECTED');
     const body=JSON.parse(rawBody);
     return Object.freeze({nonce:nonce.toLowerCase(),timestamp:Number(t),owner_id:body.owner_id.toLowerCase(),run_id:body.run_id.toLowerCase(),task:body.task,request_id:body.request_id??null});
-  }catch{return null;}
+  }catch{return deny('R5_SHADOW_VERIFIER_FAILED');}
 }
 export const R5_COORDINATOR_FUNCTION_PATH=FUNCTION_PATH;
 export const R5_COORDINATOR_CHECKPOINT_PATH=CHECKPOINT_PATH;

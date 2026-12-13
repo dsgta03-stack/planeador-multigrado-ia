@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {randomBytes} from 'node:crypto';
 import {initializePlanRun,PLAN_RUN_ENGINE,PLAN_RUN_PREFLIGHT_VERSION} from '../supabase/functions/initialize-plan-run-v1/contract.mjs';
-import {authenticatedPlanRunPreflight} from '../lib/v0125/plan-run-preflight.mjs';
+import {authenticatedPlanRunPreflight,planRunPreflightFailure} from '../lib/v0125/plan-run-preflight.mjs';
 import {createUnifiedPreviewServerRoute} from '../lib/v0125/unified-preview-server-route.mjs';
 import {createCertifiedServerRoute} from '../lib/v0124/certified-server-route.mjs';
+import {deriveR5AttemptId} from '../shadow/pipeline-v1/r5-attempt-initialization.mjs';
 const owner='20000000-0000-4000-8000-000000000001',other='20000000-0000-4000-8000-000000000002',id='30000000-0000-4000-8000-000000000001';
 const authorization='Bearer synthetic-not-a-JWT',key='sb_publishable_synthetic_fixture';
 const input={grados:[1,2,3,4,5,6],pda_ids:['p5','p6'],contexto:'Synthetic protocol, no curricular sufficiency claim'};
@@ -81,6 +83,40 @@ test('flag ON: creation completes before runtime, canonical route receives verif
 test('initialization retry never automatically reruns pipeline after existing result',async()=>{
  const h=routeHarness();await h.send();const retry=await h.send();assert.equal(retry.status,409);assert.equal(retry.body.code,'PLAN_RUN_ALREADY_INITIALIZED');assert.equal(h.calls.runtime,1);assert.equal(h.dbFixture.s.rows.size,1);
 });
+test('admitted LAB R5 retry reuses the same owned plan_run only to finish R5 initialization',async()=>{
+ const f=fixture(),calls=[];
+ const invoke=async(requestBody=input)=>authenticatedPlanRunPreflight({body:requestBody,initializationId:id,authorization,publishableKey:key,fetchImpl:async(url,init)=>{
+  calls.push({url,method:init.method});
+  assert.match(String(url),/uttzuegoegquowakyfoh\.supabase\.co\/functions\/v1\/initialize-plan-run-v1$/);
+  const result=await initializePlanRun({db:f.db,authorization,body:JSON.parse(init.body)});
+  return new Response(JSON.stringify(result.body),{status:result.http_status});
+ },recoveryFirst:true,initializationUncertain:true,allowExistingForR5Initialization:true,supabaseUrl:'https://uttzuegoegquowakyfoh.supabase.co',labProjectRef:'uttzuegoegquowakyfoh'});
+ const first=await invoke();
+ assert.deepEqual(first,{run_id:id,mode:'NEW'});
+ const retry=await invoke();
+ assert.deepEqual(retry,{run_id:id,mode:'NEW',initialization_status:'EXISTING'});
+ await assert.rejects(invoke({...input,contexto:'changed request must conflict'}),{code:'PLAN_RUN_INITIALIZATION_CONFLICT'});
+ assert.equal(f.s.inserts,1);assert.equal(f.s.rows.size,1);assert.equal(calls.length,3);
+});
+test('LAB route sends an already-owned plan_run through the same R5 attempt initializer after idempotent retry',async()=>{
+ const shadowKey=randomBytes(32).toString('base64url'),attemptId=deriveR5AttemptId({owner,run_id:id,request_id:id}),seen={preflight:null,initializer:null,resumer:null};
+ const env={MULTIPLAN_V0125_UNIFIED_PREVIEW_ENABLED:'1',MULTIPLAN_PLAN_RUN_PREFLIGHT_EXPERIMENTAL:'1',MULTIPLAN_PLAN_RUN_RECOVERY_FIRST:'1',MULTIPLAN_AUTH_LAB_ENABLED:'1',SUPABASE_URL:'https://uttzuegoegquowakyfoh.supabase.co',SUPABASE_PUBLISHABLE_KEY:key,MULTIPLAN_STAGE7_R5_INITIALIZATION_ENABLED:'1',MULTIPLAN_STAGE7_R5_PIPELINE_ENABLED:'1',MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64:shadowKey,MULTIPLAN_STAGE7_R5_COORDINATOR_KEY_B64:randomBytes(32).toString('base64url'),MULTIPLAN_STAGE7_R5_ASSERTION_KEY_B64:randomBytes(32).toString('base64url'),MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT:'https://uttzuegoegquowakyfoh.supabase.co/functions/v1/plan-project-blueprint-v1-shadow'};
+ const handler=createUnifiedPreviewServerRoute({env,readBody:async req=>JSON.stringify(req.body),bearer:()=>authorization,json:(res,status,body)=>Object.assign(res,{status,body}),fetchImpl:async url=>{
+  const path=new URL(url).pathname;
+  if(path==='/auth/v1/user')return Response.json({id:owner});
+  if(path==='/rest/v1/plan_runs')return Response.json([{run_id:id,user_id:owner}]);
+  assert.fail('unexpected LAB request '+path);
+ },planRunPreflight:async options=>{seen.preflight=options;return {run_id:id,mode:'NEW',initialization_status:'EXISTING'};},
+  r5AttemptInitializer:async options=>{seen.initializer=options;return {status:'EXISTING',run_id:id,request_id:id,attempt_id:attemptId};},
+  r5Resumer:async options=>{seen.resumer=options;return {status:'BLOCKED',reason:'RECOVERY_BUSY'};},
+  runtimeFactory:()=>{assert.fail('ordinary generation pipeline must not start on R5 retry');},recoveryLeaseWaitMs:0});
+ const res={};await handler({method:'POST',body:JSON.stringify(input),headers:{authorization,'x-multiplan-initialization-id':id}},res);
+ assert.equal(seen.preflight.allowExistingForR5Initialization,true);
+ assert.equal(seen.preflight.recoveryFirst,true);
+ assert.deepEqual(seen.initializer,{authorization,run_id:id,request_id:id});
+ assert.deepEqual(seen.resumer,{authorization,run_id:id,attempt_id:attemptId});
+ assert.equal(res.status,409);assert.equal(res.body.code,'R5_RECOVERY_LEASE_BUSY');
+});
 test('invalid JWT at Edge preflight: no pipeline and lock released',async()=>{
  const h=routeHarness();h.dbFixture.s.invalidJWT=true;const r=await h.send();assert.equal(r.status,401);assert.equal(h.calls.runtime,0);h.dbFixture.s.invalidJWT=false;await h.send();assert.equal(h.calls.runtime,1);
 });
@@ -96,6 +132,9 @@ for(const [label,row] of [['own',{run_id:id,user_id:owner}],['foreign',{run_id:i
 });
 test('unavailable Edge reply is not retried and arbitrary error text is not reflected',async()=>{
  let n=0;await assert.rejects(authenticatedPlanRunPreflight({body:input,initializationId:id,authorization,publishableKey:key,fetchImpl:async()=>{n++;throw Error('secret-sentinel');}}),{message:'PLAN_RUN_INITIALIZATION_UNCONFIRMED'});assert.equal(n,1);
+});
+test('canonical worker request contract rejection has a safe 502 diagnostic',()=>{
+ assert.deepEqual(planRunPreflightFailure(Object.assign(Error('private details'),{code:'R5_PRIVATE_BUNDLE_CONTRACT_REJECTED'})),{code:'R5_PRIVATE_BUNDLE_CONTRACT_REJECTED',status:502});
 });
 test('direct certified alias uses same experimental preflight before providers',async()=>{
  let runtime=0;const handler=createCertifiedServerRoute({env:{MULTIPLAN_CERTIFIED_R2_ENABLED:'1',MULTIPLAN_PLAN_RUN_PREFLIGHT_EXPERIMENTAL:'1'},readBody:async()=>'{}',bearer:()=>authorization,json:(res,status,body)=>Object.assign(res,{status,body}),planRunPreflight:async()=>{throw Object.assign(Error('private-sentinel'),{code:'PLAN_RUN_INITIALIZATION_UNCONFIRMED'});},runtimeFactory:()=>{runtime++;}});

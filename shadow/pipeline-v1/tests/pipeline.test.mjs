@@ -181,6 +181,24 @@ test('mechanical resource aliases preserve the semantic repair budget and an una
  assert.equal(repairs,1);
  assert.match(rejected.errors.at(-1).message,/resources\[0\]: enum/);
 });
+
+test('pipeline exposes an unknown resource to semantic repair without changing the catalogue',async()=>{
+ const f=fixture(),bad=structuredClone(f.proposal);
+ const invalidByLocation=[['PAPEL',0,0],['Lápiz',0,1],['tabletas',1,0]];
+ for(const [invalid,sessionIndex,activityIndex] of invalidByLocation){const a=bad.sessions[sessionIndex].activities[activityIndex];a.resources[0]=invalid;a.execution.resource_use[0].resource=invalid;}
+ let targetsSeen=[];
+ const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>bad,sessionRepair:async ctx=>{
+  targetsSeen=repairTargetsFromContext(ctx);
+  assert.equal(targetsSeen.length,1);
+  assert.ok(targetsSeen.every(t=>t.rule_id==='AUTHORIZED_RESOURCE_ENUM'));
+  assert.deepEqual(targetsSeen[0].equivalent_resources,[]);
+  return {proposal:ctx.previous_proposal};
+ },sessionReview:passReview,sessionCriticalReview:passCriticalReview},options:{graphId:'unknown-resource-enum'}});
+ assert.equal(targetsSeen.length,1);
+ assert.equal(result.status,'SESSION_REPAIR_FAILED');
+ assert.equal(result.errors.at(-1).stage,'SESSION_REPAIR');
+ assert.match(result.errors.at(-1).message,/resources\[0\]: enum/);
+});
 test('downstream author cannot mutate approved Blueprint authority',async()=>{const f=fixture();const before=hash(f.blueprintEnvelope.blueprint);const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async ctx=>{try{ctx.blueprint.guiding_question.question='cambiada';}catch{}return f.proposal},sessionReview:passReview,sessionCriticalReview:passCriticalReview},options:{graphId:'g2'}});assert.equal(result.status,'READY_FOR_TEACHER');assert.equal(hash(result.blueprint),before);assert.equal(result.teacher_plan.project.guiding_question.question,'¿Cómo mejoramos la convivencia?');});
 test('semantic failure allows at most one SessionGraph repair',async()=>{const f=fixture();let reviews=0,repairs=0;const review=async ({request})=>{reviews++;return {input_hash:request.input_hash,findings:Object.keys(SGS).map(rule_id=>({rule_id,status:reviews===1&&rule_id==='SGS-005'?'FAIL':'PASS',scope:'fixture',observed:reviews===1?'needs repair':'ok',expected:SGS[rule_id]}))}};const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>f.proposal,sessionReview:review,sessionCriticalReview:passCriticalReview,sessionRepair:async()=>{repairs++;return structuredClone(f.proposal)}},options:{graphId:'g3'}});assert.equal(result.status,'READY_FOR_TEACHER');assert.equal(result.repair_count,1);assert.equal(repairs,1);assert.equal(reviews,2);assert.equal(result.session_graph.revision,2);});
 test('second semantic failure stops; no repair loop',async()=>{const f=fixture();let repairs=0;const failReview=async ({request})=>({input_hash:request.input_hash,findings:Object.keys(SGS).map(rule_id=>({rule_id,status:rule_id==='SGS-005'?'FAIL':'PASS',scope:'fixture',observed:'fail',expected:SGS[rule_id]}))});const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>f.proposal,sessionReview:failReview,sessionCriticalReview:passCriticalReview,sessionRepair:async()=>{repairs++;return structuredClone(f.proposal)}},options:{graphId:'g4'}});assert.equal(result.status,'SESSION_GRAPH_REJECTED');assert.equal(result.repair_count,1);assert.equal(repairs,1);});

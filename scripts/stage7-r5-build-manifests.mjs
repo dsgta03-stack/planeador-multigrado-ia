@@ -11,6 +11,7 @@ const selectedCandidates=process.argv.includes('--canonical-only')?candidates.sl
 const sharedDependencies=[
   'supabase/functions/_shared/r5-coordinator-auth.mjs',
   'supabase/functions/_shared/r5-identity-assertion.mjs',
+  'supabase/functions/_shared/supabase-root-ca-2021.mjs',
 ];
 const final6Path='artifacts/stage7-isolated-schema-candidate-20261124-r4-final6/migration.sql';
 const securityV2Path='artifacts/stage7-r5-security-v2-20261125/migration.sql';

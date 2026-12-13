@@ -98,7 +98,7 @@ test('same browser request resumes the original run id and stores only synthetic
     TextEncoder,
     sessionStorage:{getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)},
     document:{currentScript:{getAttribute:name=>name==='data-plan-run-preflight'?'1':null},getElementById:()=>null,querySelector:()=>null},
-    window:{fetch:async(_url,init)=>{calls.push({body:JSON.parse(init.body),headers:new Headers(init.headers)});return {ok:false,status:503,clone:()=>({json:async()=>({code:'R5_RECOVERY_BLOCKED'})})};}},
+    window:{fetch:async(url,init)=>{if(url==='/api/r5/window-probe')return new Response(JSON.stringify({code:'R5_WINDOW_NOT_ACTIVE',active:false}),{status:200});calls.push({body:JSON.parse(init.body),headers:new Headers(init.headers)});return {ok:false,status:503,clone:()=>({json:async()=>({code:'R5_RECOVERY_BLOCKED'})})};}},
   };
   const script=CANONICAL_CLIENT_BRIDGE_UI.replace(/^\s*<script[^>]*>/,'').replace(/<\/script>\s*$/,'');runInNewContext(script,sandbox);
   const input={plan:{synthetic:true},grados:[5]};
