@@ -50,3 +50,5 @@ node --test tests/pedagogical-pda-trace.test.mjs tests/stage-checkpoint-recovery
 ## Condiciones para integrar
 
 GO para revisión y continuación offline. NO-GO para fusionar, desplegar o activar el piloto remoto de nueve llamadas. La siguiente validación requiere un candidato sincronizado frente al checkout de Antigravity, el typecheck del entrypoint Edge con las dependencias verificadas y una prueba comparativa autorizada de calidad y tasa de aprobación. Antes de incorporar código nuevo a un runtime R5, se deben preservar los intentos existentes en su combinación original de código y Node. La huella del código cambia con estas modificaciones y la recuperación rechaza mezclar versiones. No se migraron ni invalidaron checkpoints en LAB.
+
+La segunda etapa documenta planificación flexible, reparación localizada, el cierre del bloqueo TLS y la reversión de una candidatura para LAB. [Integración reversible](./MULTIPLAN-RELIABILITY-INTEGRATION-2026-12-12.md)
