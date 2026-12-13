@@ -6,7 +6,9 @@ Actualización del 13 de diciembre de 2026. La rama candidata oficial es `codex/
 
 ## Catálogo curricular LAB · 13 de diciembre de 2026
 
-**GO en PostgreSQL local. NO-GO para ejecutar en LAB hasta confirmar el cierre de las cinco compuertas.** La lectura de Management API para `uttzuegoegquowakyfoh` devolvió HTTP 401 (`R5_MGMT_TOKEN_INVALID_OR_EXPIRED`). El perfil local inspeccionado no tenía diario ni línea base pendiente. Eso no confirma el estado remoto. PostgreSQL de LAB mostró nueve intentos y cero leases activos. No se modificaron.
+**GO para autorizar la instalación curricular v5 en LAB.** La inspección usaba WRITE, que la Management API rechazó con HTTP 401 y R5_MGMT_TOKEN_INVALID_OR_EXPIRED. La respuesta no distingue invalidación, revocación o vencimiento. La inspección fija ahora ADMIN para esta lectura y obtuvo HTTP 200 en uttzuegoegquowakyfoh desde Windows PowerShell 5.1. La administración de secretos sigue usando WRITE. Verificación local dirigida PASS 17/17. Corrección fijada en 85f61d398c7b491f8f02d926d339f9a2c680f1a3.
+
+Las cinco compuertas devolvieron PRESENT_CLOSED, incluido ACK-loss. Las ventanas del inicializador y del harness devolvieron ABSENT. La inspección registró NO_BASELINE y el perfil DPAPI efectivo no tenía diario pendiente ni marcadores de ventana. El mutex de administración estaba libre. La consulta PostgreSQL confirmó las cuatro huellas exactas del snapshot de partida, ausencia de pda_metadata y las RPC aditivas, nueve intentos y cero leases activos. Esta verificación se hizo por lectura.
 
 ### Paquete exacto y ensayo
 
@@ -19,13 +21,13 @@ Se reutiliza `MULTIPLAN_LAB_CONSOLIDATION_DEFINITIVE_20261211.zip`, SHA-256 `c27
 
 ### Procedimiento autorizable
 
-El auxiliar local `Invoke-MultiplanLabCurriculum.ps1` (SHA-256 `9ce5d19a337f2d8f6160d4f945f2e2a83c73d983588934ac5839d7548b75994f`) deja el modo por defecto en verificación local. Validar:
+El auxiliar local `Invoke-MultiplanLabCurriculum.ps1` (SHA-256 `cf7ef9c505ac8c43a8953dbbdabec00b12c94641a2da8928278cca6ee5259038`) deja el modo por defecto en verificación local. Validar:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $instalador -PackageZip $zip -SessionDirectory $sesionNueva
 ```
 
-Tras restablecer la lectura de secretos, confirmar cinco compuertas cerradas, ventanas ausentes, diario despejado y cero leases activos. Coordinar que no haya otra administración de LAB durante la instalación. Sólo tras autorización expresa, ejecutar el mismo auxiliar con el PostgreSQL 17.12 portable, el CA existente y el checkout integrado:
+Ejecutar desde PowerShell normal bajo la cuenta Windows propietaria del perfil DPAPI, sólo tras autorización expresa de instalación. El auxiliar vuelve a comprobar las compuertas, las dos ventanas, el diario, los leases y el snapshot dentro del mutex. Coordinar que no haya otra administración de LAB durante la instalación.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $instalador -PackageZip $zip -SessionDirectory $sesionNueva -PostgresBin $pgBin -CaFile $ca -IntegratedRepo $checkoutIntegrado -Apply
@@ -43,7 +45,7 @@ Verificar estado ACTIVE, JWT y contenido remoto por lectura. Comprobar la firma 
 
 Para revertir antes de que haya consumo del catálogo nuevo, restaurar primero el evaluador v172 si se llegó a sustituir. Usar desde la conexión LAB comprobada `catalog/rollback-after-authorization.psql` con `-v target_project_ref=uttzuegoegquowakyfoh -v rollback_before_use=1` tras autorización. Retira sólo las cuatro RPC nuevas y restaura las seis actividades originales. Conserva PDA, metadatos, proyectos y vínculos. Para devolver las cuatro tablas al estado previo, validar el dump en una base desechable y revisar dependencias antes de autorizar una restauración específica. No hacer limpieza automática de filas ni checkpoints.
 
-**Siguiente paso**. Recuperar la lectura de las cinco compuertas y confirmar ausencia de ventana. Después autorizar únicamente el respaldo y la instalación curricular. La activación R5 y el despliegue del evaluador se autorizan por separado.
+**Siguiente paso**. Autorizar únicamente el respaldo y la instalación curricular. Los cinco runtimes históricos faltantes quedan fuera de este procedimiento. La activación R5 y el despliegue del evaluador se autorizan por separado.
 
 ## Trabajo terminado y evidencias
 
