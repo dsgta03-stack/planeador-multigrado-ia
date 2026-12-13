@@ -151,3 +151,49 @@ test('a PDA without an eligible session is repaired before semantic review',asyn
  assert.deepEqual(tasks,['GENERATE','REPAIR','REVIEW']);
  assert.equal(result.revisions[0].gate.deterministic_findings.find(row=>row.rule_id==='BPD-PDA-OPPORTUNITY').status,'FAIL');
 });
+
+test('V2 allocates the catalog in evidence-bearing sessions and accepts non-adjacent inputs',async()=>{
+ const {compileAuthoring}=await import('../../project-blueprint-v1/authoring-proposal.mjs');
+ const flexible=constructionPlan(src,{flexible:true}),proposal=validProposal();
+ const stages={'planning':'session_1','production':'session_2','intervention':'session_3'};
+ for(const stage of proposal.project_stages){
+  stage.stage_id=stages[stage.stage_id];
+  stage.required_inputs=stage.stage_id==='session_3'?['artifact_session_1']:['input_context'];
+ }
+ const final=proposal.project_stages[2];
+ final.estimated_minutes=src.constraints.minutes_per_session;
+ for(const row of proposal.coverage){
+  row.stage_id=stages[row.stage_id];
+  if(row.operation==='PLANIFICACION'){
+   row.stage_id='session_2';row.action_quote=proposal.project_stages[1].student_operation;
+  }
+ }
+ const compile=value=>compileAuthoring(value,src,flexible,{blueprint_id:'fixture-flexible-blueprint'}).blueprint;
+ const built=compile(proposal);
+ assert.deepEqual(built.session_progression[2].input_artifact_ids,['artifact_session_1']);
+ assert.equal(built.session_progression[0].next_session_dependency,3);
+ assert.equal(built.session_progression[1].next_session_dependency,null);
+ assert.ok(built.session_progression[1].methodology_operations.includes('PLANIFICACION'));
+ assert.deepEqual(built.project_stages.flatMap(stage=>stage.methodology_operations),src.methodology.required_operations);
+ assert.deepEqual(built.project_stages[0].consumed_by,['session_3']);
+ const faulty=structuredClone(proposal);faulty.project_stages[0].required_inputs=['artifact_session_3'];
+ assert.throws(()=>compile(faulty),/BPD-015/);
+ const overflow=structuredClone(proposal);overflow.project_stages[2].estimated_minutes++;
+ assert.throws(()=>compile(overflow),/estimated_minutes|BPD-TIME/);
+ const reverse=structuredClone(proposal),row=reverse.coverage.find(row=>row.operation==='IDENTIFICACION');
+ row.stage_id='session_3';row.action_quote=final.student_operation;
+ assert.throws(()=>compile(reverse),/methodology|operations must follow/);
+});
+
+test('a local return to construction spends one REPAIR and rejects a second invalid design',async()=>{
+ const tasks=[];
+ const previous_blueprint={blueprint_id:'previous-fixture'};
+ const result=await generateShadow(src,{constructionPlan:plan,authoringCompact:true,downstreamRepair:{
+  previous_blueprint,triggering_rules:[{rule_id:'SESSION_BLUEPRINT_FEASIBILITY'}],instruction:'Ajustar la secuencia.'
+ }},async(task,_sources,options)=>{
+  tasks.push(task);assert.deepEqual(options.repair.previous_blueprint,previous_blueprint);
+  return {output:invalidBpd019(),telemetry:{task}};
+ });
+ assert.deepEqual(tasks,['REPAIR']);
+ assert.equal(result.repair_count,1);assert.equal(result.status,'CONSTRUCTION_REJECTED');
+});

@@ -57,7 +57,7 @@ const keyWorked=x=>`${x.activity_id}|${x.grade}|${x.pda_id}`;
 const keyMethod=x=>`${x.activity_id}|${x.operation}`;
 const keyFunctional=x=>`${x.activity_id}|${x.requirement_id}`;
 const exactRows=(expected,actual,key)=>{
- if(!Array.isArray(actual)||actual.length!==expected.length)return false;
+ if(!Array.isArray(actual)||actual.length!==expected.length||actual.some(row=>!row||typeof row!=='object'))return false;
  const e=new Set(expected.map(key));const a=actual.map(key);return a.length===new Set(a).size&&a.every(k=>e.has(k));
 };
 const nonEmpty=s=>typeof s==='string'&&s.trim().length>0;
@@ -67,7 +67,7 @@ const evidenceTexts=claim=>[claim?.output,claim?.evidence,...(claim?.grade_actio
 const validWorked=(row,claim)=>{
  if(!['PASS','FAIL'].includes(row.status)||typeof row.reason!=='string'||!Array.isArray(row.component_checks)||row.component_checks.length===0)return false;
  for(const c of row.component_checks){
-  if(typeof c.component!=='string'||typeof c.satisfied!=='boolean'||typeof c.exact_quote!=='string')return false;
+  if(typeof c?.component!=='string'||typeof c.satisfied!=='boolean'||typeof c.exact_quote!=='string')return false;
   if(c.satisfied&&!literalIn(c.exact_quote,[claim.student_action]))return false;
  }
  if(row.status==='PASS'){

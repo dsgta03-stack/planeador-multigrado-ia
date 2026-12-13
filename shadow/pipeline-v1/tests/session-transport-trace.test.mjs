@@ -4,10 +4,11 @@ import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {executableSource} from '../../session-graph-v1/tests/pedagogical-fixture.mjs';
 import {hash} from '../../project-blueprint-v1/contracts.mjs';
+import {SESSION_DEPENDENCY_POLICY} from '../../session-graph-v1/session-dependencies.mjs';
 import {createSessionTransportTrace} from '../session-transport-trace.mjs';
 import {PLANNED_WORKED_EVIDENCE_INSTRUCTION,PLANNED_SEQUENCE_INSTRUCTION} from '../../session-graph-v1/authoring.mjs';
 
-// These two intentional authoring-prompt additions are checked exactly, then
+// Intentional authoring-prompt edits are accounted for here, then
 // excluded from the older HEAD transport baseline. No other arguments, calls,
 // signals, waits, outputs or exceptions are excluded from equivalence checks.
 function transportWithApprovedPromptDelta(behavior){
@@ -18,13 +19,21 @@ function transportWithApprovedPromptDelta(behavior){
   assert.equal(call.body.prompt.planned_sequence_instruction,PLANNED_SEQUENCE_INSTRUCTION);
   delete call.body.prompt.planned_worked_evidence_instruction;
   delete call.body.prompt.planned_sequence_instruction;
+  for(const row of call.body.prompt.worked_pda_policy)row.rule=row.rule.replace('Procura como máximo un WORKED auténtico por PDA. ','');
+  const policy=call.body.prompt.dependency_policy;
+  if(policy.rule===SESSION_DEPENDENCY_POLICY){
+   for(const row of policy.sessions)assert.ok(Array.isArray(row.allowed_preparation_sessions));
+   call.body.system=call.body.system.replace('conserva sólo dependencias verificables del Blueprint',
+    'cada input_ref es un input_artifact_id autorizado para esa sesión o un activity_key anterior de esa misma sesión; nunca enlaces activity_key entre sesiones');
+  }else assert.match(policy.rule,/esa sesión/i);
+  call.body.prompt.dependency_policy=policy.sessions.map(({session_number,allowed_session_input_refs})=>({session_number,allowed_session_input_refs}));
  }
  return copy;
 }
 
 const providerUrl=new URL('../session-provider.mjs',import.meta.url);
 const current=readFileSync(providerUrl,'utf8');
-const previous=execFileSync('git',['show','HEAD:shadow/pipeline-v1/session-provider.mjs'],{encoding:'utf8'});
+const previous=execFileSync('git',['show','d525391:shadow/pipeline-v1/session-provider.mjs'],{encoding:'utf8'});
 const data=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
 async function load(source){
  source=source.replace(/from '([^']+)'/g,(match,path)=>{

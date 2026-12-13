@@ -4,6 +4,7 @@ import {compositionErrorMetadata} from '../project-composition-v1/provider-error
 import {randomUUID} from 'node:crypto';
 import {openLocalReviewRecovery} from './local-review-checkpoint.mjs';
 import {withStageRecovery} from './stage-recovery.mjs';
+import {preserveUnaffectedSessions} from './session-contribution-repair.mjs';
 import {emitRepairTrace} from './session-repair-trace.mjs';
 import {deepFreeze,hash} from '../project-blueprint-v1/contracts.mjs';
 import {compileSessionGraph} from '../session-graph-v1/session-graph.mjs';
@@ -43,13 +44,57 @@ function normalizeSemantic(result,code='SESSION_SEMANTIC_REVIEW_REQUIRED'){const
 async function defaultBlueprintRunner(sources,{blueprintOptions={},blueprintProvider}={}){const {generateShadow}=await import('../project-blueprint-v1/shadow.mjs');return generateShadow(sources,blueprintOptions,blueprintProvider);}
 function resultBase({status,stages,projectComposition=null,projectCompositionProvider=null,blueprintEnvelope=null,blueprintApproval=null,graph=null,graphGate=null,criticalGate=null,baseGraphApproval=null,graphApproval=null,repairCount=0,errors=[]}){return {pipeline_version:PIPELINE_VERSION,status,stages,...(projectComposition?{project_composition:projectComposition}:{}),...(projectCompositionProvider?{project_composition_provider:projectCompositionProvider}:{}),blueprint:blueprintEnvelope?.blueprint||null,blueprint_gate:blueprintEnvelope?.gate||null,blueprint_approval:blueprintApproval,session_graph:graph,session_gate:graphGate,session_critical_gate:criticalGate,session_graph_approval:baseGraphApproval,session_approval:graphApproval,repair_count:repairCount,errors};}
 
+function repairSessionScope(findings,graph){
+ const sessions=new Set();
+ for(const row of findings){
+  const scope=typeof row.scope==='string'?/^session=(\d+) activity_id=(\S+)(?: grade=[1-6] pda_id=\S+)?$/.exec(row.scope):null;
+  const activityId=typeof row.key==='string'?row.key.split('|',1)[0]:scope?.[2];
+  const session=graph.sessions.find(item=>(!scope||item.session_number===Number(scope[1]))&&
+   item.activities.some(activity=>activity.activity_id===activityId));
+  if(!session)return null;
+  sessions.add(session.session_number);
+ }
+ return [...sessions];
+}
+
+function mergeCriticalReviewRetry(original,retry,gate){
+ const unlabeled=gate.findings.some(row=>row.claim_type==='audit');
+ if(unlabeled)return retry;
+ const families={
+  WORKED:{field:'worked_audits',key:row=>[row.activity_id,row.grade,row.pda_id].join('|')},
+  METHODOLOGY_LINK:{field:'methodology_link_audits',key:row=>[row.activity_id,row.operation].join('|')},
+  FUNCTIONAL_LINK:{field:'functional_link_audits',key:row=>[row.activity_id,row.requirement_id].join('|')},
+ };
+ const merged={...original};
+ for(const [family,{field,key}] of Object.entries(families)){
+  const missing=gate.findings.filter(row=>row.claim_type===family&&row.status==='NOT_EVALUABLE');
+  if(!missing.length||!Array.isArray(retry[field]))continue;
+  if(missing.some(row=>row.key==='coverage'))merged[field]=retry[field];
+  else{
+   const pending=new Set(missing.map(row=>row.key));
+   merged[field]=[...original[field].filter(row=>!pending.has(key(row))),...retry[field].filter(row=>pending.has(key(row)))];
+  }
+ }
+ return merged;
+}
+
 export async function runShadowPipeline({sources,drivers={},options={}}){
  if(options.providerBudget){
   return withProviderExecutionBudget(options.providerBudget,()=>runShadowPipeline({sources,drivers,options:{...options,providerBudget:undefined}}));
  }
  if(options.stageRecovery)return withStageRecovery({sources,drivers,options},runShadowPipeline);
  const recovery=options.localReviewRecovery;
- if(!recovery)return runPipeline({sources,drivers,options});
+ if(!recovery){
+  const result=await runPipeline({sources,drivers,options});
+  if(options.allowLocalPedagogicalRecovery!==true||result.status!=='BLUEPRINT_REVISION_REQUIRED'||!result.blueprint)return result;
+  const downstreamRepair={previous_blueprint:result.blueprint,
+   triggering_rules:[{rule_id:'SESSION_BLUEPRINT_FEASIBILITY',status:'FAIL',scope:'session_progression',observed:result.reason}],
+   instruction:'Corrige la incompatibilidad concreta de ejecución. Conserva la composición y decisiones aprobadas, fuentes, PDA, método, duración y recursos. Revisa sólo el diseño que impide ejecutar las actividades. Describe acciones y evidencias auténticas.'};
+  const next=await runPipeline({sources,drivers:{...drivers,projectCompositionProvider:undefined},options:{...options,
+   projectCompositionInvoke:undefined,blueprintOptions:{...options.blueprintOptions,
+    ...(result.project_composition?{projectComposition:result.project_composition}:{}),downstreamRepair}}});
+  return deepFreeze({...next,blueprint_replans:1,stages:[...result.stages,{stage:'BLUEPRINT_REPLAN',status:next.status},...next.stages]});
+ }
  if(!exactSourceKeys(sources))throw Error('PIPELINE_REQUIRES_EXACT_SOURCE_ARTIFACTS');
  if(options.workedV2Experimental===true)throw Error('LOCAL_RECOVERY_V2_UNSUPPORTED');
  if(!recovery.store?.exclusive)throw Error('LOCAL_RECOVERY_STORE_REQUIRED');
@@ -72,6 +117,7 @@ async function runPipeline({sources,drivers={},options={}},recovery=null){
    : null;
 
  let projectCompositionProviderMeta=restored?.projectCompositionProviderMeta||null,workedV2Comparison=null;
+ let reviewRetryUsed=false;
 
  const pipelineResult=args=>({
   ...resultBase({
@@ -194,7 +240,34 @@ async function runPipeline({sources,drivers={},options={}},recovery=null){
   if(!restored)try{if(typeof drivers.sessionReview!=='function')throw Error('SESSION_REVIEW_DRIVER_REQUIRED');const request=buildSessionGraphReviewRequest(input);const reviewed=await drivers.sessionReview(freezeClone({input,request}));semantic=normalizeSemantic(reviewed);semanticProvider=reviewed.provider||null;}catch(e){errors.push({stage:'SESSION_REVIEW',attempt:attempt+1,...errorInfo(e)});return deepFreeze(pipelineResult({status:'SESSION_REVIEW_UNAVAILABLE',stages:[...stages,{stage:'SESSION_REVIEW',attempt:attempt+1,status:'UNAVAILABLE'}],blueprintEnvelope,blueprintApproval,graph,repairCount,errors}));}
   if(recovery)await recovery.capture({projectComposition,projectCompositionProviderMeta,blueprintEnvelope,blueprintApproval,graph,proposal,semantic,semanticProvider,repairCount,attempt:attempt+1,stages});
   try{if(typeof drivers.sessionCriticalReview!=='function')throw Error('SESSION_CRITICAL_REVIEW_DRIVER_REQUIRED');const request=buildCriticalClaimsReviewRequest(input);criticalAudit=normalizeSemantic(await drivers.sessionCriticalReview({...freezeClone({input,request}),...(recovery?{recovery}:{})}),'SESSION_CRITICAL_REVIEW_REQUIRED');}catch(e){errors.push({stage:'SESSION_CRITICAL_REVIEW',attempt:attempt+1,...errorInfo(e)});return deepFreeze(pipelineResult({status:'SESSION_REVIEW_UNAVAILABLE',stages:[...stages,{stage:'SESSION_REVIEW',attempt:attempt+1,status:'PASS'},{stage:'SESSION_CRITICAL_REVIEW',attempt:attempt+1,status:'UNAVAILABLE'}],blueprintEnvelope,blueprintApproval,graph,repairCount,errors}));}
-  graphGate=sessionGraphGate(input,semantic);criticalGate=criticalClaimsGate(input,criticalAudit);stages.push({stage:'SESSION_GATE',attempt:attempt+1,status:graphGate.status,graph_hash:graphGate.evaluated_graph_hash},{stage:'SESSION_CRITICAL_GATE',attempt:attempt+1,status:criticalGate.status,graph_hash:criticalGate.evaluated_graph_hash});
+  graphGate=sessionGraphGate(input,semantic);criticalGate=criticalClaimsGate(input,criticalAudit);
+  const missingGeneral=graphGate.semantic_findings.filter(row=>row.status==='NOT_EVALUABLE');
+  const missingCritical=criticalGate.findings.filter(row=>row.status==='NOT_EVALUABLE');
+  if(!recovery&&options.allowLocalPedagogicalRecovery===true&&!reviewRetryUsed&&(missingGeneral.length||missingCritical.length)){
+   reviewRetryUsed=true;
+   try{
+    if(missingGeneral.length){
+     const request=buildSessionGraphReviewRequest(input);
+     const candidate=normalizeSemantic(await drivers.sessionReview(freezeClone({input,request})));
+     if(candidate.input_hash===request.input_hash){
+      const pending=new Set(missingGeneral.map(row=>row.rule_id));
+      semantic={input_hash:request.input_hash,findings:[...graphGate.semantic_findings.filter(row=>!pending.has(row.rule_id)),
+       ...(candidate.findings||[]).filter(row=>pending.has(row.rule_id))]};
+      graphGate=sessionGraphGate(input,semantic);
+     }
+    }
+    if(missingCritical.length){
+     const request=buildCriticalClaimsReviewRequest(input);
+     const candidate=normalizeSemantic(await drivers.sessionCriticalReview(freezeClone({input,request})));
+     if(candidate.input_hash===request.input_hash){
+      criticalAudit=mergeCriticalReviewRetry(criticalAudit,candidate,criticalGate);
+      criticalGate=criticalClaimsGate(input,criticalAudit);
+     }
+    }
+   }catch(e){errors.push({stage:'SESSION_REVIEW_RETRY',attempt:attempt+1,code:e.code||'SESSION_REVIEW_RETRY_FAILED'});}
+   stages.push({stage:'SESSION_REVIEW_RETRY',attempt:attempt+1,status:graphGate.semantic_findings.some(row=>row.status==='NOT_EVALUABLE')||criticalGate.findings.some(row=>row.status==='NOT_EVALUABLE')?'INCOMPLETE':'COMPLETE'});
+  }
+  stages.push({stage:'SESSION_GATE',attempt:attempt+1,status:graphGate.status,graph_hash:graphGate.evaluated_graph_hash},{stage:'SESSION_CRITICAL_GATE',attempt:attempt+1,status:criticalGate.status,graph_hash:criticalGate.evaluated_graph_hash});
   if(options.workedV2Experimental===true){
    let v2;
    try{v2=typeof drivers.workedV2Review==='function'?await drivers.workedV2Review(freezeClone({input,request:buildCriticalClaimsReviewRequest(input)})):null;}
@@ -214,9 +287,9 @@ async function runPipeline({sources,drivers={},options={}},recovery=null){
    errors.push({stage:'SESSION_CRITICAL_GATE',attempt:attempt+1,rule:finding.claim_type||null,status:finding.status,scope:finding.key||null,message:String(finding.observed||''),expected:String(finding.expected||'')});
   }
   if(graphGate.status==='PASS'&&criticalGate.status==='PASS'){baseGraphApproval=approveSessionGraph(input,graphGate);graphApproval=approvePipelineSessionGraph(input,baseGraphApproval,criticalGate);stages.push({stage:'SESSION_APPROVAL',status:'APPROVED',hash:graphApproval.approved_graph_hash,critical_audit_hash:graphApproval.critical_audit_hash});break;}
-  if(graphGate.status==='NOT_EVALUABLE'||criticalGate.status==='NOT_EVALUABLE')return deepFreeze(pipelineResult({status:'SESSION_REVIEW_UNAVAILABLE',stages,blueprintEnvelope,blueprintApproval,graph,graphGate,criticalGate,repairCount,errors}));
+  if(graphGate.semantic_findings.some(row=>row.status==='NOT_EVALUABLE')||criticalGate.findings.some(row=>row.status==='NOT_EVALUABLE'))return deepFreeze(pipelineResult({status:'SESSION_REVIEW_UNAVAILABLE',stages,blueprintEnvelope,blueprintApproval,graph,graphGate,criticalGate,repairCount,errors}));
   if(!restored&&attempt===0&&maxRepairs&&typeof drivers.sessionRepair==='function'){
-   try{const triggering_rules=[...graphGate.deterministic_findings,...graphGate.semantic_findings,...criticalGate.findings].filter(x=>x.status!=='PASS');const repaired=normalizeProposal(await drivers.sessionRepair(freezeClone({...authoringContext,previous_proposal:proposal,graph,gate:graphGate,critical_gate:criticalGate,critical_audit:criticalAudit,triggering_rules})));if(repaired.revision_required)return deepFreeze({...pipelineResult({status:'BLUEPRINT_REVISION_REQUIRED',stages:[...stages,{stage:'SESSION_REPAIR',status:'BLUEPRINT_REVISION_REQUIRED'}],blueprintEnvelope,blueprintApproval,graph,graphGate,criticalGate,repairCount,errors}),reason:repaired.reason});proposal=globalPostRepairPreflight(repaired.proposal,source,{graph_id:graphId,revision:attempt+2,attempt:attempt+2,ltg_repair_diagnostics:repaired.ltg_repair_diagnostics,session_repair_trace:repaired.session_repair_trace});repairCount=1;stages.push({stage:'SESSION_REPAIR',status:'REPAIRED',...(repaired.worked_critical_repair_diagnostics?{worked_critical_repair_diagnostics:repaired.worked_critical_repair_diagnostics}:{}),reason:criticalGate.status==='FAIL'?'CRITICAL_SEMANTIC':'SEMANTIC'});continue;}catch(e){errors.push({stage:'SESSION_REPAIR',...errorInfo(e)});return deepFreeze(pipelineResult({status:'SESSION_REPAIR_FAILED',stages:[...stages,{stage:'SESSION_REPAIR',status:'ERROR'}],blueprintEnvelope,blueprintApproval,graph,graphGate,criticalGate,repairCount,errors}));}
+   try{const triggering_rules=[...graphGate.deterministic_findings,...graphGate.semantic_findings,...criticalGate.findings].filter(x=>x.status!=='PASS');const scoped=options.allowLocalPedagogicalRecovery===true&&!recovery?repairSessionScope(triggering_rules,graph):null;const repaired=normalizeProposal(await drivers.sessionRepair(freezeClone({...authoringContext,previous_proposal:proposal,graph,gate:graphGate,critical_gate:criticalGate,critical_audit:criticalAudit,triggering_rules,...(scoped?{repair_session_numbers:scoped}:{})})));if(repaired.revision_required)return deepFreeze({...pipelineResult({status:'BLUEPRINT_REVISION_REQUIRED',stages:[...stages,{stage:'SESSION_REPAIR',status:'BLUEPRINT_REVISION_REQUIRED'}],blueprintEnvelope,blueprintApproval,graph,graphGate,criticalGate,repairCount,errors}),reason:repaired.reason});proposal=globalPostRepairPreflight(preserveUnaffectedSessions(proposal,repaired.proposal,scoped),source,{graph_id:graphId,revision:attempt+2,attempt:attempt+2,ltg_repair_diagnostics:repaired.ltg_repair_diagnostics,session_repair_trace:repaired.session_repair_trace});repairCount=1;stages.push({stage:'SESSION_REPAIR',status:'REPAIRED',...(repaired.worked_critical_repair_diagnostics?{worked_critical_repair_diagnostics:repaired.worked_critical_repair_diagnostics}:{}),reason:criticalGate.status==='FAIL'?'CRITICAL_SEMANTIC':'SEMANTIC'});continue;}catch(e){errors.push({stage:'SESSION_REPAIR',...errorInfo(e)});return deepFreeze(pipelineResult({status:'SESSION_REPAIR_FAILED',stages:[...stages,{stage:'SESSION_REPAIR',status:'ERROR'}],blueprintEnvelope,blueprintApproval,graph,graphGate,criticalGate,repairCount,errors}));}
   }
   return deepFreeze(pipelineResult({status:'SESSION_GRAPH_REJECTED',stages,blueprintEnvelope,blueprintApproval,graph,graphGate,criticalGate,repairCount,errors}));
  }

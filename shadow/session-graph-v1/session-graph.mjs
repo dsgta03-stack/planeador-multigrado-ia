@@ -1,3 +1,4 @@
+import {authoredOutputRef,hasSessionArtifactLink,sessionBudgetFits} from './session-dependencies.mjs';
 import {deepFreeze,hash} from '../project-blueprint-v1/contracts.mjs';
 import {SESSION_GRAPH_VERSION,SESSION_GRAPH_PROPOSAL_VERSION,BLUEPRINT_APPROVAL_VERSION,CONTRIBUTION_MODES,PDA_MOBILIZATION_STATUSES} from './catalog.mjs';
 import {validateSessionGraphAuthoring,teacherExecutabilityMissing,ltgExecutionErrors,resolveLtgUse} from './authoring.mjs';
@@ -26,7 +27,7 @@ function validateProposalShape(proposal,blueprint){
  for(const row of proposal.sessions){
   if(!Array.isArray(row.activities)||row.activities.length===0)fail('SGD-004',`session ${row.session_number} has no activities`);
   const keys=row.activities.map(a=>a.activity_key);
-  if(keys.some(k=>!nonEmpty(k))||new Set(keys).size!==keys.length)fail('SGD-004',`session ${row.session_number} activity_key invalid/duplicate`);
+  if(keys.some(k=>!nonEmpty(k)||/^session_\d+:/.test(k))||new Set(keys).size!==keys.length)fail('SGD-004',`session ${row.session_number} activity_key invalid/duplicate`);
  }
 }
 
@@ -43,6 +44,7 @@ export function compileSessionGraph(proposal,source,{graph_id,revision=1}={}){
  const authorizedLtgActivities=new Set((blueprint.ltg_strategy.selections||[]).flatMap(x=>x.activity_ids||[]));
  const stagesByArtifact=new Map(blueprint.project_stages.map(s=>[s.output_artifact_id,s]));
  const compiledSessions=[];
+ const previousOutputs=new Map();
 
  for(const bSession of blueprint.session_progression){
   const authored=proposal.sessions.find(s=>s.session_number===bSession.session_number);
@@ -56,7 +58,6 @@ export function compileSessionGraph(proposal,source,{graph_id,revision=1}={}){
   for(let i=0;i<authored.activities.length;i++){
    const a=authored.activities[i];
    if(!CONTRIBUTION_MODES.includes(a.contribution_mode)||!nonEmpty(a.contribution_rationale)||!nonEmpty(a.title)||!nonEmpty(a.common_student_action)||!nonEmpty(a.teacher_role)||!nonEmpty(a.output)||!nonEmpty(a.evidence)||!Array.isArray(a.assessment_criteria)||!a.assessment_criteria.length||a.assessment_criteria.some(x=>!nonEmpty(x)))fail('SGD-011',`activity ${a.activity_key} incomplete`);
-   if(!Number.isInteger(a.minutes)||a.minutes<=0)fail('SGD-005',`activity ${a.activity_key} minutes`);
    if(!Array.isArray(a.grade_participation)||a.grade_participation.length===0)fail('SGD-007',`activity ${a.activity_key} grade participation required`);
    if(!Array.isArray(a.resources)||a.resources.some(x=>!availableResources.has(x)))fail('SGD-006',`activity ${a.activity_key} unauthorized resource`);
    if(!Array.isArray(a.supports)||a.supports.some(x=>!availableSupports.has(x)))fail('SGD-006',`activity ${a.activity_key} unauthorized support`);
@@ -83,7 +84,8 @@ export function compileSessionGraph(proposal,source,{graph_id,revision=1}={}){
    if(!Array.isArray(a.input_refs))fail('SGD-009',`activity ${a.activity_key} input_refs required`);
    for(const ref of a.input_refs){
     if(sessionInputs.has(ref)){resolvedInputs.push(ref);continue}
-    const prior=localKeys.get(ref);
+    const earlier=previousOutputs.get(ref);
+    const prior=localKeys.get(ref)??(earlier&&hasSessionArtifactLink(blueprint.session_progression,earlier.session,bSession.session_number)?earlier.row:null);
     if(!prior)fail('SGD-009',`activity ${a.activity_key} input ${ref} is not prior/session input`);
     resolvedInputs.push(prior.output_ref);
    }
@@ -95,6 +97,7 @@ export function compileSessionGraph(proposal,source,{graph_id,revision=1}={}){
     functional_requirement_ids:[...a.functional_requirement_ids],ltg_activity_ids:[...a.ltg_activity_ids],evidence:a.evidence,assessment_criteria:[...a.assessment_criteria]
    };
    activities.push(row);localKeys.set(a.activity_key,row);
+   previousOutputs.set(authoredOutputRef(bSession.session_number,a.activity_key),{session:bSession.session_number,row});
   }
   compiledSessions.push({
    session_id:`session_${bSession.session_number}`,session_number:bSession.session_number,stage_ids:stageIds,
@@ -131,20 +134,29 @@ export function validateCompiledSessionGraph(graph,source){
  if(graph.schema_version!==SESSION_GRAPH_VERSION||graph.source_blueprint.blueprint_hash!==h||graph.source_blueprint.approved_blueprint_hash!==h)fail('SGD-001','compiled source hash mismatch');
  if(graph.sessions.length!==blueprint.session_progression.length||graph.sessions.some((s,i)=>s.session_number!==i+1))fail('SGD-002','session sequence mismatch');
  const allActivityIds=new Set();
+ const outputs=new Map(),consumed=new Set();
  for(const s of graph.sessions){
   if(!Array.isArray(s.ltg_decisions))fail('SGD-013','LTG decisions array required');
   const b=blueprint.session_progression.find(x=>x.session_number===s.session_number);
   if(!b||s.project_state_before!==b.project_state_before||s.session_project_goal!==b.session_project_goal||s.project_state_after!==b.project_state_after||s.terminal!==b.terminal||s.next_session_dependency!==b.next_session_dependency||!sameSet(s.pda_focus,b.pda_focus)||!sameSet(s.methodology_operations,b.methodology_operations)||!sameSet(s.input_artifact_ids,b.input_artifact_ids)||!sameSet(s.expected_output_artifact_ids,b.expected_output_artifact_ids))fail('SGD-003',`session ${s.session_number} immutable projection mismatch`);
   if(!s.activities.length||s.activities.some((a,i)=>a.order!==i+1||allActivityIds.has(a.activity_id)||(allActivityIds.add(a.activity_id),false)))fail('SGD-004',`session ${s.session_number} activity identity/order`);
-  const total=s.activities.reduce((n,a)=>n+a.minutes,0);if(total>constraints.minutes_per_session)fail('SGD-005',`session ${s.session_number} budget exceeded`);
+  if(!sessionBudgetFits(s.activities,constraints.minutes_per_session))fail('SGD-005',`session ${s.session_number} budget exceeded`);
   const methods=new Set(s.activities.flatMap(a=>a.methodology_operations));if(s.methodology_operations.some(op=>!methods.has(op)))fail('SGD-008',`session ${s.session_number} uncovered methodology operation`);
-  const outputs=new Set(s.activities.map(a=>a.output_ref));
+  const sessionInputs=new Set(s.input_artifact_ids);
   for(const [i,a] of s.activities.entries()){
    if(!Array.isArray(a.ltg_use))fail('SGD-013','concrete LTG use array required');
    const missing=teacherExecutabilityMissing(a);if(missing.length)fail('SGD-017',`${a.activity_id}: ${missing.join(',')}`);
    for(const use of a.ltg_use||[]){const {reference,...authored}=use;if(hash(resolveLtgUse(authored,source.curriculum))!==hash(use))fail('SGD-013','LTG reference mismatch');}
-   for(const ref of a.input_refs)if(outputs.has(ref)){const producer=s.activities.findIndex(x=>x.output_ref===ref);if(producer<0||producer>=i)fail('SGD-009',`activity ${a.activity_id} future dependency`)}
-   if(a.contribution_mode==='COMPLEMENTARY'&&!s.activities.slice(i+1).some(n=>n.input_refs.includes(a.output_ref)))fail('SGD-010',`orphan complementary ${a.activity_id}`);
+   const expectedRef='activity_output_'+s.session_number+'_'+(i+1);
+   if(a.output_ref!==expectedRef||!Array.isArray(a.input_refs))fail('SGD-009','compiled reference identity mismatch');
+   for(const ref of a.input_refs){
+    if(sessionInputs.has(ref))continue;
+    const prior=outputs.get(ref);
+    if(!prior||prior.session!==s.session_number&&!hasSessionArtifactLink(blueprint.session_progression,prior.session,s.session_number))
+     fail('SGD-009','activity '+a.activity_id+' has an unauthorized or future dependency');
+    consumed.add(ref);
+   }
+   outputs.set(a.output_ref,{session:s.session_number,activity:a});
    if(a.contribution_mode==='DIRECT'&&!a.contributes_to_artifact_ids.length)fail('SGD-010',`direct activity ${a.activity_id} has no artifact`);
   }
   for(const artifact of s.expected_output_artifact_ids)if(!s.activities.some(a=>a.contribution_mode==='DIRECT'&&a.contributes_to_artifact_ids.includes(artifact)))fail('SGD-010',`session ${s.session_number} expected artifact uncovered`);
@@ -176,6 +188,8 @@ export function validateCompiledSessionGraph(graph,source){
     fail('SGD-014',`session ${s.session_number} grade ${g} PDA not mobilized`);
   }
  }
+ for(const [ref,{activity}] of outputs)if(activity.contribution_mode==='COMPLEMENTARY'&&!consumed.has(ref))
+  fail('SGD-010','orphan complementary '+activity.activity_id);
  for(const r of blueprint.final_outcome.functional_requirements){const hits=graph.sessions.flatMap(s=>s.activities.map(a=>({s,a}))).filter(x=>x.a.functional_requirement_ids.includes(r.requirement_id)&&r.stage_ids.some(id=>x.s.stage_ids.includes(id)));if(!hits.length)fail('SGD-012',`functional requirement ${r.requirement_id} uncovered`)}
  if(blueprint.ltg_strategy.mode==='NONE'&&graph.sessions.some(s=>s.activities.some(a=>a.ltg_activity_ids.length)))fail('SGD-013','LTG links present in NONE mode');
  const ltgErrors=ltgExecutionErrors(graph.sessions.map(s=>({...s,activities:s.activities.map(a=>({...a,ltg_use:(a.ltg_use||[]).map(({reference,...use})=>use)}))})),source);if(ltgErrors.length)fail('SGD-013',ltgErrors.join('; '));

@@ -2,7 +2,7 @@ import {literalEvidence} from './text-evidence.mjs';
 // Opt-in compact authoring for the isolated shadow runner.
 // This contract can reject authoring output; it cannot approve a Blueprint.
 import {assertContract,hash,schemaErrors,sourceBinding,schemaFor} from './contracts.mjs';
-import {constructionPlan,constructionTransport,compileConstruction} from './construction.mjs';
+import {constructionPlan,constructionTransport,compileConstruction,FLEXIBLE_CONSTRUCTION_VERSION} from './construction.mjs';
 import {transportSchema} from './transport-schema.mjs';
 import {FUNCTIONAL_PROFILES} from './catalog.mjs';
 import {functionalDiagnostics} from './gate.mjs';
@@ -65,7 +65,7 @@ function validateAuthoring(value,s,path='$'){
 function normalizeCoverageReferences(proposal,plan){
  const copy=structuredClone(proposal);
  for(const row of copy.coverage){
-  const link=plan.coverage_matrix.find(item=>item.operation===row.operation&&item.stage_id===row.stage_id);
+  const link=plan.coverage_matrix.find(item=>item.operation===row.operation&&(plan.version===FLEXIBLE_CONSTRUCTION_VERSION||item.stage_id===row.stage_id));
   if(!link)continue;
   const stage=copy.project_stages.find(item=>item.stage_id===link.stage_id);
   const quote=literalEvidence(stage?.student_operation,row.action_quote);
@@ -97,12 +97,13 @@ function validateCoverageCompleteness(proposal,plan){
   const rows=proposal.coverage.filter(r=>r.operation===link.operation);
   if(rows.length!==1){failures.push(`COVERAGE_OPERATION_COUNT_INVALID:${link.operation}`);continue;}
   const row=rows[0],stage=proposal.project_stages.find(s=>s.stage_id===row.stage_id),ref=row.evidence_ref;
-  const actionOk=row.stage_id===link.stage_id&&!!row.action_quote?.trim()&&!!stage?.student_operation?.includes(row.action_quote);
+  const stageOk=!!stage&&(plan.version===FLEXIBLE_CONSTRUCTION_VERSION||row.stage_id===link.stage_id);
+  const actionOk=stageOk&&!!row.action_quote?.trim()&&!!stage?.student_operation?.includes(row.action_quote);
   let evidenceText='';
   if(stage&&ref?.field==='expected_output'&&ref.index===null)evidenceText=stage.expected_output;
   else if(stage&&ref?.field==='acceptance_criteria'&&Number.isInteger(ref.index)&&ref.index>=0&&ref.index<stage.acceptance_criteria.length)evidenceText=stage.acceptance_criteria[ref.index];
   if(!actionOk||!evidenceText?.trim()){
-   if(row.stage_id!==link.stage_id||!stage)failures.push(`COVERAGE_STAGE_MISMATCH:${link.operation}`);
+   if(!stageOk)failures.push(`COVERAGE_STAGE_MISMATCH:${link.operation}`);
    if(!row.action_quote?.trim()||!stage?.student_operation?.includes(row.action_quote))failures.push(`ACTION_QUOTE_NOT_LITERAL:${link.operation}`);
    if(!evidenceText?.trim()){
     if(!['expected_output','acceptance_criteria'].includes(ref?.field))failures.push(`EVIDENCE_REF_FIELD_INVALID:${link.operation}`);
@@ -119,7 +120,7 @@ function validateCoverageCompleteness(proposal,plan){
 export function compileAuthoring(proposal,src,plan,{blueprint_id,revision=1,projectComposition=null}={}){
  if(!blueprint_id||![1,2].includes(revision))throw Error('AUTHORING_ENVELOPE_REQUIRED');
  for(const [name,key] of [['TeacherConstraintsV1','constraints'],['CurriculumSnapshotV1','curriculum'],['MethodologyDecisionV1','methodology']])assertContract(name,src[key]);
- if(hash(plan)!==hash(constructionPlan(src)))throw Error('AUTHORING_SOURCE_PLAN_MISMATCH');
+ if(hash(plan)!==hash(constructionPlan(src,{flexible:plan.version===FLEXIBLE_CONSTRUCTION_VERSION})))throw Error('AUTHORING_SOURCE_PLAN_MISMATCH');
  validateAuthoring(proposal,authoringSchema(src,plan));
  assertCompositionOutcomeAuthoring(proposal,projectComposition,revision);
  const normalizedProposal=normalizeCoverageReferences(proposal,plan);

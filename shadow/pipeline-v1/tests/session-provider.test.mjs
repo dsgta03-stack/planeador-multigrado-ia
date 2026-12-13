@@ -34,10 +34,10 @@ test('GENERATE keeps approved Blueprint out of protected endpoint input and send
  assert.equal(sent.prompt.provider_version,'SESSION_GRAPH_PROVIDER_V1_R2');
  assert.match(sent.prompt.preflight_checklist.worked_policy,/WORKED/i);
  assert.match(sent.prompt.preflight_checklist.selected_pda_coverage,/al menos una movilización WORKED auténtica/);
- assert.match(sent.prompt.worked_coverage_policy.rule,/todos los PDA seleccionados en DEVELOPING es incompleta/i);
+ assert.match(sent.prompt.worked_coverage_policy.rule,/sin cobertura integral de algún PDA es incompleta/i);
  assert.deepEqual(sent.prompt.session_artifact_policy,[{session_number:1,expected_output_artifact_ids:['artifact_1'],authorized_artifacts:[{artifact_id:'artifact_1',stage_id:'s1'}],rule:'DIRECT sólo cuando la acción y output sean un componente observable del artefacto autorizado. Si lo son, usa exactamente el único ID listado; el normalizador liga ese único ID autorizado si contributes_to_artifact_ids llega vacío.'}]);
  assert.match(sent.prompt.dependency_policy.rule,/misma sesión/i);
- assert.deepEqual(sent.prompt.dependency_policy.sessions,[{session_number:1,allowed_session_input_refs:['source_1'],rule:'Cualquier otro input_ref sólo puede ser el activity_key de una actividad ya declarada antes en activities de esta misma sesión.'}]);
+ assert.deepEqual(sent.prompt.dependency_policy.sessions,[{session_number:1,allowed_session_input_refs:['source_1'],allowed_preparation_sessions:[]}]);
  assert.deepEqual(sent.prompt.pda_status_policy.allowed_statuses,['WORKED','DEVELOPING']);
  assert.deepEqual(sent.prompt.pda_grade_policy,[{grade:1,allowed_pda_ids:['p1'],rule:'En grade_participation de este grado sólo puedes incluir estos PDA. Nunca copies todos los PDA en todos los grados.'}]);
  assert.equal(sent.prompt.worked_pda_policy[0].official_text,curriculumText(f));
@@ -63,7 +63,7 @@ test('REPAIR preserves Blueprint as immutable context, runs full preflight, and 
  assert.equal(sent.task,'REPAIR');
  assert.match(sent.prompt.planned_worked_evidence_instruction,/cada componente sustantivo/);
  assert.match(sent.prompt.planned_sequence_instruction,/transforma cada insumo autorizado/);
- assert.match(sent.prompt.worked_coverage_policy.rule,/todos los PDA seleccionados en DEVELOPING es incompleta/i);
+ assert.match(sent.prompt.worked_coverage_policy.rule,/sin cobertura integral de algún PDA es incompleta/i);
  assert.equal(sent.input.blueprint.blueprint_id,'bp1');
  assert.equal(sent.prompt.previous_proposal.authoring_version,'SESSION_GRAPH_AUTHORING_V1');
  assert.equal(sent.prompt.triggering_rules[0].rule,'SGD-010');
@@ -71,11 +71,11 @@ test('REPAIR preserves Blueprint as immutable context, runs full preflight, and 
  assert.equal(sent.prompt.repair_targets[0].target_id,'RT-1');
  assert.match(sent.prompt.repair_completion_contract.rule,/bloqueante/i);
  assert.match(sent.prompt.repair_completion_contract.rule,/SGD-009/);
- assert.match(sent.prompt.repair_completion_contract.rule,/input_ref/);
+ assert.match(sent.prompt.repair_completion_contract.rule,/dependency_policy/);
  assert.match(sent.prompt.repair_instruction,/TODOS los repair_targets/i);
  assert.match(sent.prompt.repair_instruction,/revisa TODAS/i);
  assert.match(sent.prompt.repair_instruction,/dependency_policy/i);
- assert.match(sent.prompt.repair_instruction,/otra sesión/i);
+ assert.match(sent.prompt.dependency_policy.rule,/session_N:activity_key/);
  assert.match(sent.prompt.repair_instruction,/pda_grade_policy/i);
  assert.match(sent.prompt.repair_instruction,/WORKED y DEVELOPING/i);
  assert.match(sent.prompt.repair_instruction,/methodology_operation_policy/i);
@@ -87,7 +87,10 @@ test('REPAIR preserves Blueprint as immutable context, runs full preflight, and 
 test('REPAIR rejects a partial proposal that still fails teacher executability',async()=>{
  const f=fixture();
  const partial=structuredClone(f.proposal);
- partial.sessions[0].activities[0].execution.grouping='organización flexible';
+ partial.sessions[0].activities[0].execution.grouping='Juntos';
+ const grade=partial.sessions[0].activities[0].grade_participation[0];
+ grade.student_action='Explica una situación de convivencia observada y propone un acuerdo concreto para mejorarla.';
+ grade.pda_mobilization[0].status='WORKED';
  const fetchImpl=async()=>jsonResponse({provider:'google',finish_reason:'STOP',output:{status:'PROPOSAL',reason:'reparación parcial',proposal:partial}});
  const drivers=createSessionGraphDrivers({endpoint,token,durableEvidence:false,fetchImpl});
  await assert.rejects(
@@ -121,7 +124,7 @@ test('compound authoring contract is expanded into independent blocking repair t
  assert.match(targets[3].required,/prohibido degradar/);
 });
 
-test('SGD-009 repair target forbids cross-session and future activity refs',()=>{
+test('SGD-009 repair target explains qualified cross-session references and rejects future refs',()=>{
  const compile_error={
   code:'SESSION_GRAPH_REJECTED',
   rule:'SGD-009',
@@ -130,10 +133,10 @@ test('SGD-009 repair target forbids cross-session and future activity refs',()=>
  const targets=repairTargetsFromContext({compile_error});
  assert.equal(targets.length,1);
  assert.equal(targets[0].rule_id,'SGD-009');
- assert.match(targets[0].required,/input_artifact_id/);
+ assert.match(targets[0].required,/insumo del Blueprint/);
  assert.match(targets[0].required,/actividad anterior/);
  assert.match(targets[0].required,/misma sesión/i);
- assert.match(targets[0].required,/otra sesión/i);
+ assert.match(targets[0].required,/sesión anterior vinculada/);
 });
 test('REPAIR can request Blueprint revision without rewriting it',async()=>{
  const f=fixture();

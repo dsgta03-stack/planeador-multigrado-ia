@@ -97,6 +97,6 @@ test('GENERATE/REPAIR share audit; complete repair resolves maxItems, orphan and
  assert.equal(validateSessionGraphAuthoring(repaired.proposal,f),true);
  assert.deepEqual(repaired.proposal.sessions[0].activities[0].ltg_use,[]);
  assert.equal(repaired.proposal.sessions[0].ltg_decisions[0].decision,'NOT_RECOMMENDED');
- for(const b of sent){const audit=b.prompt.preflight_checklist.final_authoring_audit;assert.match(audit,/máximo 20/);assert.match(audit,/TODAS/);assert.match(audit,/grouping/);assert.match(audit,/MISMA sesión/);}
+ for(const b of sent){const audit=b.prompt.preflight_checklist.final_authoring_audit;assert.match(audit,/máximo 20/);assert.match(audit,/TODAS/);assert.match(audit,/grouping/);assert.match(audit,/consumidor posterior real/);}
  assert.ok(sent[1].prompt.repair_targets.some(t=>t.maximum===20&&t.observed_count===21));
 });

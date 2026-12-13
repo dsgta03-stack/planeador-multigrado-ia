@@ -442,3 +442,89 @@ test('offline acceptance: approved obligations, mechanical fix, targeted semanti
   assert.equal(rejected.session_critical_gate.status,'NOT_EVALUABLE');
  }
 });
+
+test('one request repairs simultaneous curriculum findings, retains an unaffected session and exports Word',async()=>{
+ const f=selectedPdaCoverageFixture(),good=completeSelectedPdaCoverage(f.proposal);
+ const initial=structuredClone(good);
+ const alias=initial.sessions[0].activities[0];alias.resources[0]='PAPEL';alias.execution.resource_use[0].resource='PAPEL';
+ let reviews=0,critical=0,repairs=0;
+ const result=await runShadowPipeline({sources:f.sources,drivers:{
+  blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>initial,
+  sessionReview:async({request})=>{
+   const audit=await passReview({request});
+   if(++reviews===1)audit.findings=audit.findings.filter(row=>row.rule_id!=='SGS-004');
+   return audit;
+  },
+  sessionCriticalReview:async({request})=>{
+   const audit=await passCriticalReview({request});
+   if(++critical===1)for(const row of audit.worked_audits){
+    row.status='FAIL';row.component_checks.push({component:row.grade===1?'Acuerdo revisado con evidencia':'Contraste registrado con las fuentes',satisfied:false,exact_quote:''});
+   }
+   return audit;
+  },
+  sessionRepair:async ctx=>{
+   repairs++;assert.deepEqual(ctx.repair_session_numbers,[1]);
+   assert.deepEqual(repairTargetsFromContext(ctx).map(row=>row.pda_id).sort(),['p1','p3']);
+   assert.equal(ctx.previous_proposal.sessions[0].activities[0].resources[0],'papel');
+   const updated=structuredClone(ctx.previous_proposal);
+   const item=updated.sessions[0].activities[1];
+   item.grade_participation[0].student_action+=' Revisa el acuerdo con su pareja y anota la razón del cambio.';
+   item.grade_participation[1].student_action+=' Contrasta los hallazgos con el registro inicial y anota las coincidencias y diferencias.';
+   updated.sessions[1].activities[0].title='Cambio fuera del alcance';
+   return updated;
+  },
+ },options:{graphId:'single-request-with-repair',allowLocalPedagogicalRecovery:true}});
+ assert.equal(result.status,'READY_FOR_TEACHER',JSON.stringify(result.errors));
+ assert.equal(result.teacher_plan.sessions[1].activities[0].title,good.sessions[1].activities[0].title);
+ assert.equal(repairs,1);assert.equal(reviews,3);assert.equal(critical,2);
+ assert.match(result.teacher_plan.sessions[0].activities[1].grade_participation[0].student_action,/anota la razón/);
+ const {canonicalLifecycleFromPipeline}=await import('../../../lib/v0125/canonical-lifecycle.mjs');
+ const {exportCanonicalPlanDocx}=await import('../../../lib/v0125/canonical-plan-services.mjs');
+ const lifecycle=canonicalLifecycleFromPipeline({sources:f.sources,pipelineResult:result,run_id:'17ed50bc-a978-439c-95e7-aa26279e9b02'});
+ const word=await exportCanonicalPlanDocx(lifecycle.export);
+ const {default:JSZip}=await import('jszip');
+ const zip=await JSZip.loadAsync(word.buffer);
+ const xml=await zip.file('word/document.xml').async('string');
+ assert.match(xml,/anota la razón del cambio/);
+});
+
+test('review retry preserves a previously valid rejection and does not repair missing verdicts as pedagogy',async()=>{
+ const f=fixture();let reviews=0;
+ const result=await runShadowPipeline({sources:f.sources,drivers:{
+  blueprintRunner:async()=>f.blueprintEnvelope,sessionAuthor:async()=>f.proposal,
+  sessionReview:async({request})=>{
+   const audit=await passReview({request});
+   if(++reviews===1){
+    audit.findings=audit.findings.filter(row=>row.rule_id!=='SGS-004');
+    audit.findings.find(row=>row.rule_id==='SGS-005').status='FAIL';
+   }
+   return audit;
+  },sessionCriticalReview:passCriticalReview,
+ },options:{allowLocalPedagogicalRecovery:true,maxSessionRepairs:0}});
+ assert.equal(result.status,'SESSION_GRAPH_REJECTED');
+ assert.equal(result.session_gate.semantic_findings.find(row=>row.rule_id==='SGS-005').status,'FAIL');
+ assert.equal(result.session_gate.semantic_findings.find(row=>row.rule_id==='SGS-004').status,'PASS');
+ assert.equal(reviews,2);
+});
+
+test('bounded return to Blueprint uses existing sources and stops after the same decision repeats',async()=>{
+ for(const resolves of [true,false]){
+  const f=fixture();let blueprints=0,authors=0;
+  const result=await runShadowPipeline({sources:f.sources,drivers:{
+   blueprintRunner:async(sources,{blueprintOptions})=>{
+    assert.deepEqual(sources,f.sources);
+    blueprints++;
+    if(blueprints===2){
+     assert.equal(blueprintOptions.downstreamRepair.previous_blueprint.blueprint_id,'bp1');
+     assert.equal(blueprintOptions.downstreamRepair.triggering_rules[0].observed,'El producto necesita revisarse en la segunda sesión.');
+    }
+    return f.blueprintEnvelope;
+   },
+   sessionAuthor:async()=>++authors===1||!resolves?{status:'BLUEPRINT_REVISION_REQUIRED',reason:'El producto necesita revisarse en la segunda sesión.'}:f.proposal,
+   sessionReview:passReview,sessionCriticalReview:passCriticalReview,
+  },options:{allowLocalPedagogicalRecovery:true}});
+  assert.equal(result.blueprint_replans,1);
+  assert.equal(result.status,resolves?'READY_FOR_TEACHER':'BLUEPRINT_REVISION_REQUIRED');
+  assert.equal(blueprints,2);assert.equal(authors,2);
+ }
+});

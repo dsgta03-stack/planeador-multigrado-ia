@@ -39,7 +39,10 @@ test('boundary: self-reported justification fields do not constitute independent
   coverage_complete:true,semantically_verified:true,evidence_quote:'Afirmación genérica de cumplimiento.'});
  assert.equal(h.gate().status,'PASS');
  const properties=criticalAuditResponseShape.properties.worked_audits.items.properties.component_checks.items.properties;
- assert.deepEqual(Object.keys(properties).sort(),['component','exact_quote','satisfied']);
+ assert.equal(properties.coverage_complete,undefined);
+ assert.equal(properties.semantically_verified,undefined);
+ assert.equal(properties.evidence_quote.type,'string');
+ assert.equal(properties.component_id.type,'string');
 });
 test('unchanged negative: nonliteral witness is NOT_EVALUABLE',()=>{
  const h=harness();h.row.component_checks[0].exact_quote=official;

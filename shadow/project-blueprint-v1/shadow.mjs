@@ -43,19 +43,22 @@ export async function generateShadow(sources,options={},provider=callProvider){
    if(actualCompositionSource[key]!==expectedCompositionSource[key])throw Error(`PROJECT_COMPOSITION_SOURCE_MISMATCH:${key}`);
   }
  }
- for(let revision=1;revision<=2;revision++){
+ const downstream=options.downstreamRepair;
+ const maxRevisions=downstream?1:2;
+ for(let revision=1;revision<=maxRevisions;revision++){
   const previous=revisions.at(-1);
   const pdaCoverageTargets=previous?.semantic?.audit?buildPdaCoverageRepairTargets({...frozen,blueprint:previous.blueprint},previous.semantic.audit):[];
   const semanticRepair=previous?{previous_blueprint:previous.blueprint,triggering_rules:[...previous.gate.deterministic_findings,...previous.gate.semantic_findings].filter(x=>x.status!=='PASS'),...(pdaCoverageTargets.length?{pda_coverage_targets:pdaCoverageTargets}:{}),instruction:pdaCoverageTargets.length?'Repara únicamente los déficits del Blueprint anterior. Trata cada pda_coverage_target como una tarea separada para su owner_grade y pda_id, usando el official_text del snapshot como autoridad. Para cada término/componente oficial no anclado, diseña una acción observable y evidencia propia en la aportación del grado propietario y en etapas elegibles que efectivamente desarrollen ese PDA; no basta copiar el término, citarlo, cambiar el estado del claim ni repetir una justificación. Cada operación debe realizar el desempeño de forma pedagógicamente auténtica, apropiada al grado y viable dentro de las sesiones y minutos ya autorizados. Conserva las decisiones de composición, pregunta, producto, método, fuentes, límites y secuencia existente. No transfieras evidencia entre grados ni inventes pasos, sesiones, recursos o hechos. Si el desempeño completo no cabe auténticamente en el Blueprint, no simules cobertura: devuelve el Blueprint sin aprobar y deja que la validación existente lo rechace.':'Repara sólo el Blueprint. Conserva decisiones docentes, texto oficial, método y fuentes. No añadas frases para aparentar PASS.'}:null;
-  const repair=constructionRepair||semanticRepair;constructionRepair=null;
+  const repair=constructionRepair||semanticRepair||downstream;constructionRepair=null;
+  const task=repair?'REPAIR':'GENERATE';
   if(repair&&projectComposition)repair.binding_final_outcome=structuredClone(projectComposition.final_outcome);
 
-  let r;try{r=await provider(revision===1?'GENERATE':'REPAIR',frozen,{...options,projectComposition,repair,traceContext:{correlation_id:id,revision}})}catch(e){
-   errors.push({revision,task:revision===1?'GENERATE':'REPAIR',error:String(e),code:e.code||'PROVIDER_ERROR'});
-   telemetry.push({...e.telemetry,task:revision===1?'GENERATE':'REPAIR',error:String(e),repair_count:repairCount});
+  let r;try{r=await provider(task,frozen,{...options,projectComposition,repair,traceContext:{correlation_id:id,revision}})}catch(e){
+   errors.push({revision,task,error:String(e),code:e.code||'PROVIDER_ERROR'});
+   telemetry.push({...e.telemetry,task,error:String(e),repair_count:repairCount});
    break; // Preserve prior revisions; transport failure is not a pedagogical rejection.
   }
-  repairCount=revision-1;
+  repairCount=downstream?1:revision-1;
   telemetry.push({...r.telemetry,repair_count:repairCount});
   let raw=structuredClone(r.output);
   if(options.constructionPlan){
@@ -64,7 +67,7 @@ export async function generateShadow(sources,options={},provider=callProvider){
    catch(e){
     if(e.rule==='BPD-002')traceGradeCoverage({phase:'rejected',revision,correlation_id:id,composition_id:projectComposition?.composition_id,telemetry:r.telemetry,proposal:raw,plan:options.constructionPlan,error:e});
     construction_attempts.push({revision,status:'CONSTRUCTION_REJECTED',raw_proposal:raw,rule:e.rule||null,error:String(e),...(e.outcome_binding_diagnostics?{outcome_binding_diagnostics:e.outcome_binding_diagnostics}:{})});
-    const repairable=revision===1&&(e.code==='CONSTRUCTION_REJECTED'||e.code==='AUTHORING_CONTRACT_INVALID'||e.code==='AUTHORING_FIELD_EXCESSIVE_LENGTH'||String(e?.message||e)==='AUTHORING_EVIDENCE_REFERENCE_INVALID');
+    const repairable=revision<maxRevisions&&(e.code==='CONSTRUCTION_REJECTED'||e.code==='AUTHORING_CONTRACT_INVALID'||e.code==='AUTHORING_FIELD_EXCESSIVE_LENGTH'||String(e?.message||e)==='AUTHORING_EVIDENCE_REFERENCE_INVALID');
     if(repairable){constructionRepair={previous_authoring_proposal:structuredClone(raw),...(e.outcome_binding_diagnostics?{outcome_binding_diagnostics:e.outcome_binding_diagnostics}:{}),...(e.functional_profile_targets?{functional_profile_targets:structuredClone(e.functional_profile_targets)}:{}),triggering_rules:[{rule_id:e.rule||e.code||'AUTHORING_CONSTRUCTION',status:'FAIL',scope:'AUTHORING_CONSTRUCTION',observed:String(e),expected:'La propuesta de autoría debe superar sin excepciones el contrato y la construcción local estricta.'}],instruction:'Repara sólo la propuesta de autoría compacta que falló la construcción local. Corrige todas las incidencias reportadas sin alterar fuentes, plan de construcción ni decisiones no relacionadas. Para BPD-019 revisa TODAS las filas coverage contra la versión FINAL de project_stages. Toda coverage.action_quote que ya era válida en la propuesta anterior se considera inmutable: consérvala carácter por carácter como subcadena literal contigua dentro del student_operation final de su misma etapa. Si necesitas agregar una acción faltante, añádela sin reescribir ni cambiar puntuación o conjunciones de las citas válidas existentes. Sólo modifica una coverage.action_quote previamente inválida cuando sea necesario para que copie exactamente una subcadena literal contigua de la acción final. Antes de devolver la reparación verifica fila por fila que cada action_quote aparezca literalmente en su student_operation final y que cada evidence_ref siga apuntando a expected_output o acceptance_criteria de la misma etapa. No inventes evidencia, no relajes criterios y no cambies metadatos del compilador. Para BPD-019, cuando repares una cobertura inválida, conserva carácter por carácter como subcadena literal contigua cada coverage.action_quote que ya era válida en la propuesta anterior y mantenla dentro del student_operation de su mismo stage_id. Puedes reescribir libremente el resto del student_operation. Modifica únicamente las action_quote que eran inválidas o que deban citar una nueva acción añadida. Antes de responder, verifica todas las filas coverage contra los project_stages finales para confirmar que cada action_quote sigue siendo literal y contigua.'};
      const gradeCoverage=gradeContributionRepair(raw,options.constructionPlan,e);
      if(gradeCoverage){

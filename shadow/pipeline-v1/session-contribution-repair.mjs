@@ -1,3 +1,4 @@
+import {laterSessionConsumers,SESSION_DEPENDENCY_POLICY} from '../session-graph-v1/session-dependencies.mjs';
 import {deepFreeze} from '../project-blueprint-v1/contracts.mjs';
 import {complementaryConsumerMissing,validateSessionGraphAuthoring,directArtifactErrors} from '../session-graph-v1/authoring.mjs';
 
@@ -47,15 +48,29 @@ export function contributionRepairPreflight({previous_proposal,blueprint}){
     later_same_session_consumers:activities.slice(index+1)
      .filter(next=>next.input_refs?.includes(activity.activity_key))
      .map(next=>next.activity_key),
-    orphan_complementary:complementaryConsumerMissing(activities,index)
+    later_linked_session_consumers:laterSessionConsumers(previous_proposal.sessions,progression,session.session_number,activity.activity_key),
+    orphan_complementary:complementaryConsumerMissing(activities,index,{sessions:previous_proposal.sessions,progression,sessionNumber:session.session_number})
    }))
   };
  });
  return deepFreeze(structuredClone({
   version:'SESSION_CONTRIBUTION_REPAIR_PREFLIGHT_V1',
-  rule:'Esta tabla describe previous_proposal, no certifica el resultado. Resuelve cada orphan_complementary y después recalcula la tabla sobre proposal FINAL. Para cada COMPLEMENTARY comprueba un consumidor con posición mayor dentro de ESA MISMA sesión cuyo input_refs contenga exactamente activity_key. Un consumidor previo, en otra sesión o sólo mencionado en reason no cuenta. La última actividad de cada sesión no puede ser COMPLEMENTARY. No añadas un input_ref cosmético: el consumidor debe usar realmente el output de la actividad precedente. No conviertas automáticamente a DIRECT ni fabriques acciones, productos o artifact_id. DIRECT exige que la acción y el output produzcan auténticamente un componente observable de un allowed_output_artifact_id; el ID autorizado por sí solo no demuestra esto. Si necesitas reordenar actividades, vuelve a auditar SGD-009. Conserva las decisiones aprobadas, PDA y presupuestos. Primero escribe el JSON proposal corregido; sólo después declara status y reason. La explicación de una corrección nunca sustituye su presencia en el JSON. Los Gates y la revisión SGS-005 siguen siendo obligatorios.',
+  rule:'Esta tabla describe previous_proposal. Resuelve cada orphan_complementary y vuelve a comprobar la propuesta final. No conviertas automáticamente a DIRECT. El consumidor debe usar el resultado. Conserva decisiones aprobadas, PDA, artefactos y presupuestos. Los Gates y SGS-005 siguen siendo obligatorios. '+SESSION_DEPENDENCY_POLICY,
   sessions
  }));
+}
+
+export function preserveUnaffectedSessions(previous,repaired,sessionNumbers){
+ if(!sessionNumbers?.length)return repaired;
+ if(!Array.isArray(repaired?.sessions))throw Error('SESSION_REPAIR_SCOPED_PROPOSAL_REQUIRED');
+ const changed=new Map();
+ for(const row of repaired.sessions){
+  if(changed.has(row.session_number))throw Error('SESSION_REPAIR_DUPLICATE_SESSION');
+  changed.set(row.session_number,row);
+ }
+ if(sessionNumbers.some(number=>!changed.has(number)))throw Error('SESSION_REPAIR_TARGET_SESSION_MISSING');
+ const targets=new Set(sessionNumbers);
+ return {...previous,sessions:previous.sessions.map(row=>targets.has(row.session_number)?changed.get(row.session_number):row)};
 }
 
 export function validateContributionRepair(proposal,source){
