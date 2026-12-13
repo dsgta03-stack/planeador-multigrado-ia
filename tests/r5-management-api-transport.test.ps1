@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$root = 'C:\Users\Sanchez O\multiplan-consolidation-r1-test'
+$root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $root 'scripts\stage7-r5\Invoke-R5ManagementWindow.ps1') -LibraryOnly
 
 $script:transportCalls = [Collections.Generic.List[object]]::new()
@@ -103,6 +103,25 @@ try {
   try { [void](Invoke-R5ManagementApi -Method POST -Path '/v1/projects/uttzuegoegquowakyfoh/secrets' -Body $postBody) }
   catch { $missingWriter = $_.Exception.Message -ceq 'R5_MGMT_OPERATION_TOKEN_NOT_LOADED' }
   Assert-Check ($missingWriter -and $script:transportCalls.Count -eq 5) 'missing-writer-never-falls-back-to-admin-credential'
+
+  $script:testRouting = @{admin_file='synthetic-admin.dpapi';write_file='synthetic-write.dpapi'}
+  $script:selectedCredentialFile = $null
+  function Get-R5CredentialRouting { return $script:testRouting }
+  function Resolve-R5ManagedTokenFile([string]$Name) { return $Name }
+  function Get-R5ManagementToken([string]$TokenPath='synthetic-legacy.dpapi') {
+    $script:selectedCredentialFile = $TokenPath
+    $script:R5ManagementToken = "synthetic-token-for-$TokenPath"
+  }
+
+  Get-R5SecretsManagementToken -ReadOnlyInspection
+  [void](Invoke-R5ManagementApi -Method GET -Path '/v1/projects/uttzuegoegquowakyfoh/secrets')
+  Assert-Check ($script:selectedCredentialFile -ceq 'synthetic-admin.dpapi' -and $script:transportCalls[5].Authorization -ceq 'Bearer synthetic-token-for-synthetic-admin.dpapi') 'read-only-state-inspection-uses-routed-admin'
+  Get-R5SecretsManagementToken
+  [void](Invoke-R5ManagementApi -Method POST -Path '/v1/projects/uttzuegoegquowakyfoh/secrets' -Body $postBody)
+  Assert-Check ($script:selectedCredentialFile -ceq 'synthetic-write.dpapi' -and $script:transportCalls[6].Authorization -ceq 'Bearer synthetic-token-for-synthetic-write.dpapi') 'secret-administration-keeps-routed-writer'
+  $script:testRouting = $null
+  Get-R5SecretsManagementToken -ReadOnlyInspection
+  Assert-Check ($script:selectedCredentialFile -ceq 'synthetic-legacy.dpapi') 'read-only-state-inspection-retains-unrouted-legacy-profile'
 
   Write-Output ("R5_MANAGEMENT_API_TRANSPORT_TESTS={0}/{0} PASS" -f $passed)
 }

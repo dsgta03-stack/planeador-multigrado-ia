@@ -208,8 +208,13 @@ function Initialize-R5CanonicalCredentials([string]$AdminFile,[string]$WriteFile
 }
 
 function Get-R5SecretsManagementToken {
+  param([switch]$ReadOnlyInspection)
+
   $routing = Get-R5CredentialRouting
-  if ($routing) { Get-R5ManagementToken -TokenPath (Resolve-R5ManagedTokenFile -Name $routing.write_file) }
+  if ($routing) {
+    $credentialFile = if ($ReadOnlyInspection) { $routing.admin_file } else { $routing.write_file }
+    Get-R5ManagementToken -TokenPath (Resolve-R5ManagedTokenFile -Name $credentialFile)
+  }
   else { Get-R5ManagementToken }
 }
 
@@ -1626,7 +1631,7 @@ if ($script:R5AuthorizedTeacherId -and (-not $OpenWindow -or -not $script:R5Paus
 } elseif ($InspectExistingState -and -not $LibraryOnly) {
   $readExitCode = 0
   try {
-    Get-R5SecretsManagementToken
+    Get-R5SecretsManagementToken -ReadOnlyInspection
     Invoke-R5ExistingStateReadOnly
   } catch {
     $code = $_.Exception.Message
