@@ -4,6 +4,47 @@ Actualización del 13 de diciembre de 2026. La rama candidata oficial es `codex/
 
 **Dictamen**. GO para cerrar y conservar la integración local. NO-GO para activar LAB hasta resolver la compatibilidad de los intentos antiguos, fijar el arranque aislado y acotar el alcance curricular de la aceptación. La base oficial de desarrollo sigue apuntando a LAB como destino previsto.
 
+## Catálogo curricular LAB · 13 de diciembre de 2026
+
+**GO en PostgreSQL local. NO-GO para ejecutar en LAB hasta confirmar el cierre de las cinco compuertas.** La lectura de Management API para `uttzuegoegquowakyfoh` devolvió HTTP 401 (`R5_MGMT_TOKEN_INVALID_OR_EXPIRED`). El perfil local inspeccionado no tenía diario ni línea base pendiente. Eso no confirma el estado remoto. PostgreSQL de LAB mostró nueve intentos y cero leases activos. No se modificaron.
+
+### Paquete exacto y ensayo
+
+Se reutiliza `MULTIPLAN_LAB_CONSOLIDATION_DEFINITIVE_20261211.zip`, SHA-256 `c2768e3e24e34be243aa196dd434ab34234633868cd200fa54c4cc6f4da80e35`, del respaldo de `codex/lab-consolidation-prep`. Se verificaron 73 entradas y los 72 hashes del manifiesto. El candidato integrado ya contiene el catálogo fuente de los seis grados, el constructor de búsqueda y el evaluador. El importador exacto v5 vive además en el respaldo `7f90cafdec149177c051f9f5dd4b682f5ea852a4`, y el ZIP contiene sus SQL, actividades y reversión. El código del evaluador empaquetado coincide con el candidato al comparar LF.
+
+- PostgreSQL 17.12 desechable procesó 1 333 PDA, 1 333 metadatos, 427 proyectos, 1 418 vínculos y 2 364 actividades. Cobertura por grado: 168, 177, 229, 228, 255 y 276 PDA. La RPC v5 devolvió diez resultados por grado y los 1 333 vectores FTS coincidieron. Se comprobó que los roles y las RPC existentes siguen íntegros.
+- Coincidieron las cuatro huellas completas del snapshot local y la lectura de LAB. Pasaron la repetición idempotente de datos, el rechazo de una fila alterada, la reversión de la búsqueda y la restitución exacta de las seis actividades. La reversión se repitió sin cambios. El paquete mantiene los ocho identificadores provisionales y sólo reconcilia estados autorizados. Los tres textos PDA que citan los intentos conservaron su SHA-256 literal. El proyecto y las seis actividades históricas conservan ID y relación. Los nueve intentos guardan fuentes propias y no tienen claves foráneas a estas cuatro tablas.
+- Deno verificó el evaluador v5 con lock congelado y caché local. Diez pruebas de perfil y arranque pasaron en loopback con transporte simulado. El perfil persistente lab-profile.json y la contraseña de checkpoint protegida no estaban disponibles en el perfil local inspeccionado, así que quedó pendiente el arranque con credenciales reales. En modo LAB, la configuración faltante, el otro proyecto y los endpoints ajenos se rechazan. La prueba local con firma de coordinador aceptó un contexto nuevo y rechazó una lectura con huella anterior mediante HTTP 409, conservando el contexto.
+- No es necesario recuperar los cinco runtimes faltantes para instalar el catálogo. Para una futura ventana, reservar un UUID nuevo, vincularlo al propietario y a la huella integrada, excluir RESUME de los intentos históricos en la primera aceptación y mantener el rechazo criptográfico antes de proveedor o escrituras. La prueba local acredita la barrera de versión. El administrador actual fija la huella anterior y su operación de línea base exige dependencias incompatibles ausentes. Cualquier cambio de admisión para nuevas ejecuciones requiere revisión y autorización separadas. No editar esa comprobación ni los checkpoints en esta fase.
+
+### Procedimiento autorizable
+
+El auxiliar local `Invoke-MultiplanLabCurriculum.ps1` (SHA-256 `9ce5d19a337f2d8f6160d4f945f2e2a83c73d983588934ac5839d7548b75994f`) deja el modo por defecto en verificación local. Validar:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $instalador -PackageZip $zip -SessionDirectory $sesionNueva
+```
+
+Tras restablecer la lectura de secretos, confirmar cinco compuertas cerradas, ventanas ausentes, diario despejado y cero leases activos. Coordinar que no haya otra administración de LAB durante la instalación. Sólo tras autorización expresa, ejecutar el mismo auxiliar con el PostgreSQL 17.12 portable, el CA existente y el checkout integrado:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $instalador -PackageZip $zip -SessionDirectory $sesionNueva -PostgresBin $pgBin -CaFile $ca -IntegratedRepo $checkoutIntegrado -Apply
+```
+
+El auxiliar fija el pooler IPv4 y el usuario `postgres.uttzuegoegquowakyfoh` con `sslmode=verify-full`. Solicita la contraseña en psql/pg_dump y no la recibe como argumento. Conserva `lab-catalog-before.dump` y su SHA-256 con sólo las cuatro tablas curriculares. Verifica las huellas de partida, comprueba el respaldo y vuelve a verificar compuertas y snapshot. Ejecuta el lanzador existente del ZIP en orden: `001` metadatos/RLS, `002` datos v5, `003` RPC aditivas y `004` actividades. Las cuatro transacciones son independientes. Una falla detiene las posteriores. Los verificadores del paquete comprueban conteos, FTS, privilegios y huella LTG. No se instala otra vez el esquema base.
+
+La única Edge Function necesaria para usar la búsqueda nueva es `evaluate-pda-gemini-lab`. El paquete `edge-evaluator/` conserva JWT. Tras el PASS de SQL y una autorización de despliegue separada, comprobar secretos por nombre y conservar el respaldo de la v172. Sus tres fuentes exactas, configuración JWT y manifiesto quedaron en la carpeta local de revisión edge-rollback-v172, con hash remoto d6537b3484ded3560a3bbc0198fec805029faab4267ceddf2f1691e8cb2d7814. Supabase CLI 3.4.0 confirmó estos parámetros locales de ayuda:
+
+```powershell
+& $supabase --workdir $edgeEvaluator functions deploy evaluate-pda-gemini-lab --remote=uttzuegoegquowakyfoh --use-api
+```
+
+Verificar estado ACTIVE, JWT y contenido remoto por lectura. Comprobar la firma de v5, roles/RLS y la cobertura de seis grados antes de admitir tráfico. Materiales y revisión pedagógica quedan en sus paquetes separados, fuera de este mínimo.
+
+Para revertir antes de que haya consumo del catálogo nuevo, restaurar primero el evaluador v172 si se llegó a sustituir. Usar desde la conexión LAB comprobada `catalog/rollback-after-authorization.psql` con `-v target_project_ref=uttzuegoegquowakyfoh -v rollback_before_use=1` tras autorización. Retira sólo las cuatro RPC nuevas y restaura las seis actividades originales. Conserva PDA, metadatos, proyectos y vínculos. Para devolver las cuatro tablas al estado previo, validar el dump en una base desechable y revisar dependencias antes de autorizar una restauración específica. No hacer limpieza automática de filas ni checkpoints.
+
+**Siguiente paso**. Recuperar la lectura de las cinco compuertas y confirmar ausencia de ventana. Después autorizar únicamente el respaldo y la instalación curricular. La activación R5 y el despliegue del evaluador se autorizan por separado.
+
 ## Trabajo terminado y evidencias
 
 - Los 14 cruces quedaron resueltos. La prueba offline llega de la solicitud a Word, con reparación pedagógica, pausa, recuperación del mismo UUID, aislamiento, snapshot y lectura de historial. [Casos y decisiones de integración](MULTIPLAN-R5-CONTROLLED-INTEGRATION-2026-12-13.md).
