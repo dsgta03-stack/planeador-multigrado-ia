@@ -47,5 +47,19 @@ export function literalEvidence(source, quote) {
   if (typeof source !== 'string' || typeof quote !== 'string' || !quote.trim()) return '';
   if (source.includes(quote)) return quote;
   const trimmed = quote.trim().replace(/[.,;:]+$/, '').trimEnd();
-  return trimmed && source.includes(trimmed) ? trimmed : '';
+  if (!trimmed) return '';
+  if (source.includes(trimmed)) return trimmed;
+  // Canonically equivalent Unicode may use different byte sequences. Recover
+  // the original substring without folding accents, punctuation, or case.
+  const target=trimmed.normalize('NFC');
+  const segments=new Intl.Segmenter('es',{granularity:'grapheme'}).segment(source);
+  let normalized='', boundaries=new Map([[0,0]]);
+  for(const {segment,index} of segments){
+    normalized+=segment.normalize('NFC');
+    boundaries.set(normalized.length,index+segment.length);
+  }
+  const start=normalized.indexOf(target);
+  if(start<0 || normalized.indexOf(target,start+1)!==-1) return '';
+  const end=start+target.length;
+  return boundaries.has(start)&&boundaries.has(end)?source.slice(boundaries.get(start),boundaries.get(end)):'';
 }

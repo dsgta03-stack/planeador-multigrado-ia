@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {sources,candidate} from '../fixtures/build.mjs';
+import {literalEvidence} from '../text-evidence.mjs';
 import {authoringSchema,compileAuthoring} from '../authoring-proposal.mjs';
 import {constructionPlan,compileConstruction,validateConstruction} from '../construction.mjs';
 import {assertContract,hash,schemaFor} from '../contracts.mjs';
@@ -163,4 +164,16 @@ test('functional repair can remove profiles or complete requirements without rew
  assert.doesNotThrow(()=>compileAuthoring(q,src,plan,{blueprint_id:'requirements',revision:2,projectComposition:composition}));
  q.final_outcome.description+='!';
  assert.throws(()=>compileAuthoring(q,src,plan,{blueprint_id:'drift',revision:2,projectComposition:composition}),/FINAL_OUTCOME_DESCRIPTION_DRIFT/);
+});
+
+test('BPD-019 recovers only the exact source span for canonically equivalent Spanish',()=>{
+ const p=proposal(),row=planning(p),stage=p.project_stages.find(x=>x.stage_id===row.stage_id);
+ stage.student_operation+='; el grupo planificará la investigación.';
+ row.action_quote='planificará la investigación'.normalize('NFD');
+ const built=build(p);
+ const evidence=built.record.construction.raw_proposal.construction_evidence.find(x=>x.operation==='PLANIFICACION');
+ assert.equal(evidence.student_operation_quote,'planificará la investigación');
+ assert.equal(literalEvidence('investigación e investigación','investigación'.normalize('NFD')),'');
+ row.action_quote='planificara la investigacion';
+ assert.throws(()=>build(p),error=>error.rule==='BPD-019');
 });

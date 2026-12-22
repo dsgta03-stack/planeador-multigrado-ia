@@ -67,7 +67,7 @@ function normalizeCoverageReferences(proposal,plan){
  for(const row of copy.coverage){
   const link=plan.coverage_matrix.find(item=>item.operation===row.operation&&(plan.version===FLEXIBLE_CONSTRUCTION_VERSION||item.stage_id===row.stage_id));
   if(!link)continue;
-  const stage=copy.project_stages.find(item=>item.stage_id===link.stage_id);
+  const stage=copy.project_stages.find(item=>item.stage_id===row.stage_id);
   const quote=literalEvidence(stage?.student_operation,row.action_quote);
   if(quote)row.action_quote=quote;
  }
