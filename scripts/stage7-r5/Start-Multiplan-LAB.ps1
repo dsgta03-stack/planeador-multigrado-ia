@@ -40,7 +40,9 @@ function Assert-Repo {
     if ([string]::IsNullOrWhiteSpace($parent) -or $parent -ceq $root) { throw 'R5_LAB_WRONG_REPOSITORY' }
     $root = $parent
   }
-  if ($root -cne $script:RepoRoot) { throw 'R5_LAB_WRONG_REPOSITORY' }
+  $integratedRoot = Join-Path $env:USERPROFILE '.codex\worktrees\multiplan-integrated-r5\multiplan-consolidation-r1-test'
+  if ($root -ceq $integratedRoot) { $script:RepoRoot=$integratedRoot }
+  elseif ($root -cne $script:RepoRoot) { throw 'R5_LAB_WRONG_REPOSITORY' }
 }
 
 function Get-CurrentSid { return [Security.Principal.WindowsIdentity]::GetCurrent().User.Value }
@@ -181,7 +183,7 @@ function Resolve-Psql {
     $version = @(& $fromPath.Source --version 2>$null) -join ''
     if ($version -match '\b17\.12\b') { return $fromPath.Source }
   }
-  $portable = Join-Path $script:RepoRoot 'artifacts\postgres-local-test-20261117\portable\pgsql\bin\psql.exe'
+  $portable = Join-Path $env:USERPROFILE 'multiplan-consolidation-r1-test\artifacts\postgres-local-test-20261117\portable\pgsql\bin\psql.exe'
   if (Test-Path -LiteralPath $portable -PathType Leaf) {
     $version = @(& $portable --version 2>$null) -join ''
     if ($version -match '\b17\.12\b') { return $portable }
@@ -365,6 +367,10 @@ function Test-LabServer([switch]$RequireR5) {
   if (-not $html.Contains($script:ProjectRef) -or $html.Contains($script:ProductionRef) -or -not $html.Contains('safeNewRetry')) { throw 'R5_LAB_SERVER_VERSION_OR_TARGET_MISMATCH' }
   if ($RequireR5) {
     if (-not $html.Contains('data-plan-run-preflight="1"')) { throw 'R5_LAB_SERVER_R5_LOCAL_FLAGS_NOT_CONFIRMED' }
+    $integratedRoot = Join-Path $env:USERPROFILE '.codex\worktrees\multiplan-integrated-r5\multiplan-consolidation-r1-test'
+    if ($script:RepoRoot -ceq $integratedRoot -and ($healthJson.r5WindowScoped -ne $true -or [string]$healthJson.r5CodeVersion -cnotmatch '^[0-9a-f]{64}$')) {
+      throw 'R5_LAB_SERVER_R5_LOCAL_FLAGS_NOT_CONFIRMED'
+    }
     if (-not $html.Contains('/api/r5/window-probe') -or -not $html.Contains('ensureR5WindowAuthorization')) { throw 'R5_LAB_SERVER_WINDOW_PROBE_NOT_READY' }
     $body = ConvertTo-Json -InputObject ([ordered]@{run_id=[guid]::NewGuid().ToString();request_id=[guid]::NewGuid().ToString()}) -Compress
     $bytes = [Text.Encoding]::UTF8.GetBytes($body)

@@ -4,12 +4,16 @@ $ErrorActionPreference = 'Stop'
 $expectedRoot = 'C:\Users\Sanchez O\multiplan-consolidation-r1-test'
 $expectedLabUrl = 'https://uttzuegoegquowakyfoh.supabase.co'
 $port = 62047
-$projectRoot = (Resolve-Path -LiteralPath $PSScriptRoot).Path
-while ((Split-Path -Leaf $projectRoot) -ne 'multiplan-consolidation-r1-test') { $projectRoot = Split-Path -Parent $projectRoot }
-if ($projectRoot -ne $expectedRoot) { throw 'R5_LAB_START_WRONG_REPOSITORY' }
+$projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
+$integratedRoot = Join-Path $env:USERPROFILE '.codex\worktrees\multiplan-integrated-r5\multiplan-consolidation-r1-test'
+if ($projectRoot -eq $integratedRoot) {
+  if (-not $EnableR5ForAuthorizedLabTest) { $port = 62049 }
+} elseif ($projectRoot -ne $expectedRoot) {
+  throw 'R5_LAB_START_WRONG_REPOSITORY'
+}
 
 $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $port)
-try { $listener.Start(); $listener.Stop() } catch { try { $listener.Stop() } catch {}; throw 'R5_LAB_PORT_62047_IN_USE' }
+try { $listener.Start(); $listener.Stop() } catch { try { $listener.Stop() } catch {}; throw ('R5_LAB_PORT_' + $port + '_IN_USE') }
 
 $requiredBase = @('SUPABASE_PUBLISHABLE_KEY')
 $missing = @($requiredBase | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_, 'Process')) })
@@ -31,7 +35,7 @@ if (-not [string]::IsNullOrWhiteSpace($publishableMap)) {
 $labAuthSettings = $null
 try {
   $labAuthSettings = Invoke-WebRequest -Uri ($expectedLabUrl + '/auth/v1/settings') `
-    -Method Get -Headers @{ apikey = $appPublishable } -TimeoutSec 15 -UseBasicParsing -ErrorAction Stop
+    -Method Get -Headers @{ apikey = $appPublishable } -TimeoutSec 15 -MaximumRedirection 0 -UseBasicParsing -ErrorAction Stop
   if ([int]$labAuthSettings.StatusCode -ne 200) { throw 'LAB_AUTH_SETTINGS_REJECTED' }
 }
 catch {
@@ -66,6 +70,8 @@ $scoped = @{
   PORT = [string]$port
   MULTIPLAN_BIND_HOST = '127.0.0.1'
   MULTIPLAN_AUTH_LAB_ENABLED = '1'
+  MULTIPLAN_STAGE7_R5_REQUIRE_WINDOW_SCOPE = $(if ($projectRoot -eq $integratedRoot) { '1' } else { '0' })
+  MULTIPLAN_STAGE7_R5_HISTORY_DECOUPLED_READ = $(if ($EnableR5ForAuthorizedLabTest -and $projectRoot -eq $integratedRoot) { '1' } else { '0' })
   MULTIPLAN_PLAN_RUN_PREFLIGHT_EXPERIMENTAL = $(if ($EnableR5ForAuthorizedLabTest) { '1' } else { '0' })
   MULTIPLAN_STAGE7_R5_INITIALIZATION_ENABLED = $(if ($EnableR5ForAuthorizedLabTest) { '1' } else { '0' })
   MULTIPLAN_STAGE7_R5_PIPELINE_ENABLED = $(if ($EnableR5ForAuthorizedLabTest) { '1' } else { '0' })
@@ -80,10 +86,10 @@ $previous = @{}
 foreach ($name in $scoped.Keys) { $previous[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 try {
   foreach ($name in $scoped.Keys) { [Environment]::SetEnvironmentVariable($name, $scoped[$name], 'Process') }
-  Write-Host 'Starting isolated MULTIPLAN LAB on http://127.0.0.1:62047 (port 3000 is not used).'
+  Write-Host ('Starting isolated MULTIPLAN LAB on http://127.0.0.1:' + $port)
   if ($EnableR5ForAuthorizedLabTest) { Write-Host 'R5 local process flags are enabled for this invocation only; remote test-window flags are not changed.' }
   else { Write-Host 'R5 local process flags are OFF. No initialization or recovery can be requested.' }
-  & npm.cmd start
+  & npm.cmd --prefix $projectRoot start
   if ($LASTEXITCODE -ne 0) { throw 'R5_LAB_SERVER_EXITED_NONZERO' }
 } finally {
   foreach ($name in $scoped.Keys) { [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process') }

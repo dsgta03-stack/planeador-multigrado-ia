@@ -7,12 +7,12 @@
   "sql_final6_sha256": "de3b0043c0da8acca43afe79d2ca44058f06982b041e93ab5b5ecc09a2f71255",
   "sql_security_v2_version": "R5_SECURITY_V2",
   "sql_security_v2_sha256": "77b6c6ea44102d9b6f3516a3725128b48193eaac00df24946f490cac8e5fd18b",
-  "source_digest": "6bd19f7cc6a104f2bc8463bc0997375f68caf9595de011cc86f44696e110b1b2",
+  "source_digest": "026455094f490eb4358e3bdec4bc20d4e27d39add31c5b5ac2ff127b476098d9",
   "files": {
     "deno.json": "ad96607dc85ece9dedbce04676fa0cc7ac3904ba6672f2aed09ef0e2ea635f5b",
     "deno.lock": "475839abde8d36e71051f3ece56a709ea5e67950672c5249d775345cf9fed220",
-    "index.ts": "546b9b28b75114cacfba0d574f0e832838292c3e8d4a8cb6924a6e821dd28ff0",
-    "v18-adapter.mjs": "1f51e5e38d1e7d66cd894b410ba72761ffe37c2001a879caa801f1d3ff12ffa0",
+    "index.ts": "0774ac5b35991fcda908c6a19d3071019ece96cfc99db52596f87dd9f796bf35",
+    "v18-adapter.mjs": "ac2c4ce146fd78efd3f36c1f0a6193ed7daf77d990c19d72d0288eb7466f5e54",
     "v18-primitives.mjs": "4c1395f9b39998eb52125fb5970666af7a90ac25dbcc4a6d71997c57fe86553b",
     "vendor/canonical-store.mjs": "65d77bc9df363a2185abb8b60a29402924747d27a95a4189d10d7729d343a36a",
     "vendor/catalog.mjs": "b37149e90e028c9959f61257e92ff3c183f6d7f80e5e482ea634681bd91ef482",
@@ -25,11 +25,12 @@
     "vendor/schemas/MethodologyDecisionV1.json": "aff40fde403d338e37ec856617ae39b95ed0bd9188609b3ce44d0f457b5dfc04",
     "vendor/schemas/ProjectBlueprintV1.json": "dd7931b286c0f9511ab191b03b99865cfc60350f049e27b4dc683e4afcf29329",
     "vendor/schemas/TeacherConstraintsV1.json": "229efb78853709b3cd17c3050b79729d8f287411cba316edcf2871c07c2ceb5c",
-    "vendor/worker-core.mjs": "37458d597dbd481c54a5e088837d2c7c42968dc372f96a3e510b5a46ea1a76ee"
+    "vendor/worker-core.mjs": "a43dc47ec4b5ef33477a2478b0e83df4ed5944126af1196247d053efce77d7dc"
   },
   "shared_dependencies": {
     "supabase/functions/_shared/r5-coordinator-auth.mjs": "d171d152e1599296e6ce17d71b9f2f2eceb1da5ec29faaacdbe3a6cfdf0539d7",
     "supabase/functions/_shared/r5-identity-assertion.mjs": "ed9c073b94febe9156dfb517cf50de35a63378a042dccf795509eaa0961c1e9b",
+    "supabase/functions/_shared/r5-window-scope.mjs": "39cd076f7df6fdbd5b32b90e40bd0210be15d9524f2c65fcdbc27aa5a2c94c6b",
     "supabase/functions/_shared/supabase-root-ca-2021.mjs": "de89b1a58429981e2049bc49c3a359f1ea2b76855337cac61135559a4e3d89b3"
   }
 }

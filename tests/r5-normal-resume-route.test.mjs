@@ -190,3 +190,90 @@ test('full LAB HTTP lifecycle: NEW pause -> history incomplete -> RESUME -> snap
   await new Promise(resolve=>server.close(resolve));
  }
 });
+
+test('terminal rejection records NEEDS_ADJUSTMENT while resumable pauses never mark the run terminal',async()=>{
+ const base=helpers();
+ const terminalCalls=[];
+ const terminalRecorder=async(auth,payload)=>{terminalCalls.push({auth,payload});return {status:'RECORDED',terminal_status:payload.terminal_status};};
+ const terminalHandler=createUnifiedPreviewServerRoute({
+  env,...base,fetchImpl:ownerFetch,
+  planRunPreflight:async()=>({mode:'RESUME',owner:ownerA,run_id:runId}),
+  r5Resumer:async()=>({status:'BLOCKED',reason:'PIPELINE_PEDAGOGICAL_REJECTED',terminal:true,stage:'PROJECT_BLUEPRINT'}),
+  snapshotPersister:async()=>assert.fail('terminal rejection must never persist a final snapshot'),
+  terminalOutcomeRecorder:terminalRecorder,
+ });
+ const outTerminal=response();
+ await terminalHandler(request({plan_run_mode:'RESUME',run_id:runId},runId),outTerminal.res);
+ assert.equal(outTerminal.read().status,409);
+ assert.equal(outTerminal.read().body.code,'R5_PIPELINE_PEDAGOGICAL_REJECTED');
+ assert.equal(terminalCalls.length,1);
+ assert.equal(terminalCalls[0].payload.terminal_status,'NEEDS_ADJUSTMENT');
+ assert.equal(terminalCalls[0].payload.stage,'PROJECT_BLUEPRINT');
+
+ const resumableHandler=createUnifiedPreviewServerRoute({
+  env,...base,fetchImpl:ownerFetch,
+  planRunPreflight:async()=>({mode:'RESUME',owner:ownerA,run_id:runId}),
+  r5Resumer:async()=>({status:'BLOCKED',reason:'R5_ACCEPTANCE_CHECKPOINT_PAUSED'}),
+  terminalOutcomeRecorder:terminalRecorder,
+ });
+ const outPaused=response();
+ await resumableHandler(request({plan_run_mode:'RESUME',run_id:runId},runId),outPaused.res);
+ assert.equal(outPaused.read().status,409);
+ assert.equal(outPaused.read().body.code,'R5_ACCEPTANCE_CHECKPOINT_PAUSED');
+ assert.equal(terminalCalls.length,1,'resumable pause must never record terminal status');
+});
+
+test('history API distinguishes NEEDS_ADJUSTMENT, R5_WINDOW_CLOSED, R5_VERSION_INCOMPATIBLE, and R5_RECOVERY_BLOCKED with honest UI labels',async()=>{
+ const {createCanonicalHistoryHandlers}=await import('../lib/consolidation-r1/history-routes.mjs');
+ assert.match(HISTORY_UI,/Requiere ajuste pedagógico/);
+ assert.match(HISTORY_UI,/Ventana R5 cerrada · avance conservado/);
+ assert.match(HISTORY_UI,/Versión anterior · solo consulta/);
+ assert.match(HISTORY_UI,/Detenida por validación/);
+
+ const r1='11111111-1111-4111-8111-111111111111';
+ const r2='22222222-2222-4222-8222-222222222222';
+ const r3='33333333-3333-4333-8333-333333333333';
+ const r4='44444444-4444-4444-8444-444444444444';
+ const rows=[
+  {run_id:r1,user_id:ownerA,created_at:'2026-12-20T00:00:00Z',updated_at:'2026-12-20T00:05:00Z',status:'NEEDS_ADJUSTMENT',engine_version:'MULTIPLAN_SHADOW_PIPELINE_V1',retrieval_version:'PLAN_RUN_PREFLIGHT_V1',input_json:{grados:[1,2,3,4,5,6]},validator_json:{r5_terminal_outcome:{schema_version:'R5-TERMINAL-OUTCOME-V1',status:'NEEDS_ADJUSTMENT',reason:'R5_PIPELINE_PEDAGOGICAL_REJECTED',stage:'PROJECT_BLUEPRINT',revision:40}}},
+  {run_id:r2,user_id:ownerA,created_at:'2026-12-20T00:00:00Z',updated_at:'2026-12-20T00:05:00Z',status:'GENERATING',engine_version:'MULTIPLAN_SHADOW_PIPELINE_V1',retrieval_version:'PLAN_RUN_PREFLIGHT_V1',input_json:{grados:[1,2,3,4,5,6]},validator_json:null},
+  {run_id:r3,user_id:ownerA,created_at:'2026-12-20T00:00:00Z',updated_at:'2026-12-20T00:05:00Z',status:'GENERATING',engine_version:'MULTIPLAN_SHADOW_PIPELINE_V1',retrieval_version:'PLAN_RUN_PREFLIGHT_V1',input_json:{grados:[1,2,3,4,5,6]},validator_json:null},
+  {run_id:r4,user_id:ownerA,created_at:'2026-12-20T00:00:00Z',updated_at:'2026-12-20T00:05:00Z',status:'GENERATING',engine_version:'MULTIPLAN_SHADOW_PIPELINE_V1',retrieval_version:'PLAN_RUN_PREFLIGHT_V1',input_json:{grados:[1,2,3,4,5,6]},validator_json:null},
+ ];
+ const summaries={
+  [r2]:{available:false,state:'WINDOW_CLOSED',revision:40,last_confirmed_stage:'PROJECT_COMPOSITION',completed_stage_count:1},
+  [r3]:{available:false,state:'VERSION_INCOMPATIBLE',revision:40,last_confirmed_stage:'PROJECT_COMPOSITION',completed_stage_count:1},
+  [r4]:{available:false,state:'INTEGRITY_BLOCKED',revision:40,last_confirmed_stage:'PROJECT_COMPOSITION',failed_stage:'PROJECT_BLUEPRINT'},
+ };
+ const base=helpers();
+ const handlers=createCanonicalHistoryHandlers({
+  env,
+  fetchImpl:async(url)=>{
+   const u=new URL(String(url));
+   if(u.pathname==='/auth/v1/user')return Response.json({id:ownerA,aud:'authenticated'});
+   if(u.pathname==='/rest/v1/plan_runs')return Response.json(rows);
+   throw Error('UNEXPECTED:'+u.pathname);
+  },
+  bearer:base.bearer,
+  json:base.json,
+  readRecoverySummary:async({run_id})=>{
+   assert.notEqual(run_id,r1,'terminal runs must skip recovery summary probing');
+   return summaries[run_id];
+  },
+ });
+ const out=response();
+ await handlers.list({headers:{authorization:'Bearer synthetic-teacher-jwt'}},out.res);
+ assert.equal(out.read().status,200);
+ const byId=new Map(out.read().body.items.map(it=>[it.run_id,it]));
+ assert.equal(byId.get(r1).status,'NEEDS_ADJUSTMENT');
+ assert.equal(byId.get(r1).terminal_stage,'PROJECT_BLUEPRINT');
+ assert.equal(byId.get(r1).terminal_revision,40);
+ assert.equal(byId.get(r2).status,'R5_WINDOW_CLOSED');
+ assert.equal(byId.get(r2).recovery_available,false);
+ assert.equal(byId.get(r2).recovery_revision,40);
+ assert.equal(byId.get(r2).last_confirmed_stage,'PROJECT_COMPOSITION');
+ assert.equal(byId.get(r3).status,'R5_VERSION_INCOMPATIBLE');
+ assert.equal(byId.get(r3).recovery_revision,40);
+ assert.equal(byId.get(r4).status,'R5_RECOVERY_BLOCKED');
+ assert.equal(byId.get(r4).failed_stage,'PROJECT_BLUEPRINT');
+});

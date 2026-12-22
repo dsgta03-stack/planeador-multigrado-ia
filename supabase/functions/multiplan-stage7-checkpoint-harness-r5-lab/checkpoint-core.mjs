@@ -108,7 +108,7 @@ function windowEnabled(env,now=Date.now()){
  if(!z.test(env.startsAt)||!z.test(env.expiresAt))return false;
  const start=Date.parse(env.startsAt),end=Date.parse(env.expiresAt);return Number.isFinite(start)&&Number.isFinite(end)&&end>start&&end-start<=600000&&now>=start&&now<end;
 }
-export function createStage7CheckpointHarness({enabled=false,target,publishableKey,fetchImpl=fetch,database,loadSeed,ackLossProbeEnabled=false,window={},verifyCoordinatorRequest,onSafeFailure=()=>{}}={}){
+export function createStage7CheckpointHarness({enabled=false,target,publishableKey,fetchImpl=fetch,database,loadSeed,ackLossProbeEnabled=false,window={},verifyCoordinatorRequest,assertAdmission,onSafeFailure=()=>{}}={}){
  if(!enabled||!windowEnabled({enabled:window.enabled,startsAt:window.startsAt,expiresAt:window.expiresAt}))return async()=>reply(404,'LAB_CHECKPOINT_HARNESS_DISABLED');
  if(target?.project_ref!==LAB||database?.project_ref!==LAB||typeof database?.transaction!=='function'||typeof loadSeed!=='function'||typeof ackLossProbeEnabled!=='boolean')fail('LAB_CONFIGURATION_REQUIRED');
  return async request=>{
@@ -129,6 +129,7 @@ export function createStage7CheckpointHarness({enabled=false,target,publishableK
   if(['append_stage_state','continue_dynamic_attempt'].includes(body.operation)&&body.drop_ack===true&&!ackLossProbeEnabled)return reply(404,'LAB_ACK_LOSS_PROBE_DISABLED');
   try{
    const identity=await verifyLabRunOwner({authorization:request.headers.get('authorization'),runId:body.run_id,publishableKey,fetchImpl});
+   await assertAdmission?.(identity);
    const configuredSeed=['initialize_stage_attempt','continue_dynamic_attempt'].includes(body.operation)?null:await loadSeed(identity,body.attempt_id);
    const operationScopes={
     create_stage_attempt:['create_stage_attempt','read_stage_attempt'],

@@ -1,3 +1,4 @@
+import {assertR5WindowScope} from '../supabase/functions/_shared/r5-window-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomBytes,randomUUID,createHash} from 'node:crypto';
@@ -226,4 +227,45 @@ test('read_bundle returns 404 RECOVERY_ATTEMPT_NOT_FOUND when owned run has no p
  const h2=await createR5CoordinatorHeaders({key,pathname:R5_COORDINATOR_FUNCTION_PATH,nonce:randomUUID(),rawBody:body});
  const res2=await partialWorker(new Request(`${API}${R5_COORDINATOR_FUNCTION_PATH}`,{method:'POST',headers:{authorization:token,'content-type':'application/json',...h2},body}));
  assert.equal(res2.status,404);assert.equal((await res2.json()).code,'RECOVERY_ATTEMPT_NOT_FOUND');
+});
+
+
+test('both Edge cores reject a different run of the same authenticated owner before transaction or nonce registration',async()=>{
+ const authorizedRun='77777777-7777-4777-8777-777777777777';
+ const values={
+  MULTIPLAN_PLAN_RUN_TEST_USER_ID:owner,
+  MULTIPLAN_PLAN_RUN_TEST_RUN_ID:authorizedRun,
+  MULTIPLAN_PLAN_RUN_TEST_STARTS_AT:window.startsAt,
+  MULTIPLAN_PLAN_RUN_TEST_EXPIRES_AT:window.expiresAt
+ };
+ const env={get:name=>values[name]};
+ const assertAdmission=identity=>assertR5WindowScope(env,identity);
+ let dbCalls=0;
+ const database={project_ref:LAB,transaction:()=>{dbCalls++;throw Error('TEST_TRANSACTION');}};
+ const sign=args=>verifyR5CoordinatorRequest({...args,key});
+ const worker=createAuthenticatedCanonicalLabWorker({
+  enabled:true,
+  target:{project_ref:LAB,url:API,database_host:'aws-1-us-east-2.pooler.supabase.com',pooler_mode:'session-ipv4',sslmode:'verify-full',authorized_isolated:true},
+  publishableKey:pub,fetchImpl:authFetch,versions,codeVersion:code,expectedLoginRole:'multiplan_stage7_isolated_login',
+  verifyCoordinatorRequest:sign,assertAdmission,database
+ });
+ const harness=createStage7CheckpointHarness({enabled:true,window,target:{project_ref:LAB},publishableKey:pub,
+  fetchImpl:authFetch,verifyCoordinatorRequest:sign,assertAdmission,database,loadSeed:async()=>null});
+ async function send(handler,pathname,operation){
+  const body=JSON.stringify({operation,delivery:'coordinator',run_id:run,attempt_id:attempt});
+  const headers=await createR5CoordinatorHeaders({key,pathname,nonce:randomUUID(),rawBody:body});
+  return handler(new Request(API+pathname,{method:'POST',headers:{authorization:token,...headers},body}));
+ }
+ for (const [handler,path,op] of [[worker,R5_COORDINATOR_FUNCTION_PATH,'read_bundle'],[harness,R5_COORDINATOR_CHECKPOINT_PATH,'continue_dynamic_attempt']]){
+  const rejected=await send(handler,path,op);
+  assert.equal(rejected.status,403);
+  assert.equal((await rejected.json()).code,'RECOVERY_FORBIDDEN');
+ }
+ assert.equal(dbCalls,0);
+ values.MULTIPLAN_PLAN_RUN_TEST_RUN_ID=run;
+ assert.doesNotThrow(()=>assertAdmission({owner,run_id:run}));
+ assert.throws(()=>assertR5WindowScope(env,{owner,run_id:run},Date.parse(window.expiresAt)),/RECOVERY_FORBIDDEN/);
+ await send(worker,R5_COORDINATOR_FUNCTION_PATH,'read_bundle');
+ await send(harness,R5_COORDINATOR_CHECKPOINT_PATH,'continue_dynamic_attempt');
+ assert.equal(dbCalls,2);
 });

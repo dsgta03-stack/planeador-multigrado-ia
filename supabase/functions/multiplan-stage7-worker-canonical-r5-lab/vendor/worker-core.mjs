@@ -20,7 +20,7 @@ function validateContext(c,identity,versions,codeVersion){
  if(c.sources_hash!==hash(c.sources)||c.sources.constraints.constraints_hash!==constraintsHash(c.sources.constraints)||c.sources.curriculum.snapshot_hash!==snapshotHash(c.sources.curriculum)||hash(c.source_bindings)!==hash(sourceBinding(c.sources)))fail('CANONICAL_CONTEXT_CORRUPT');
  return c;
 }
-export function createAuthenticatedCanonicalLabWorker({enabled=false,target,publishableKey,fetchImpl,database,loadOriginalSources,versions,codeVersion,expectedLoginRole,verifyCoordinatorRequest,onSafeFailure=()=>{}}={}){
+export function createAuthenticatedCanonicalLabWorker({enabled=false,target,publishableKey,fetchImpl,database,loadOriginalSources,versions,codeVersion,expectedLoginRole,verifyCoordinatorRequest,assertAdmission,onSafeFailure=()=>{}}={}){
  // These are SERVER dependencies, never request/body fields. No privileged URL
  // or token is accepted through HTTP. The DB driver must resolve after COMMIT.
  let boundary;
@@ -43,7 +43,9 @@ export function createAuthenticatedCanonicalLabWorker({enabled=false,target,publ
    } else if(body.context!==undefined) return reply(403,'LAB_COORDINATOR_AUTH_REQUIRED');
    const proof=await boundary.verify({authorization:request.headers.get('authorization'),run_id:body.run_id});
    const operationScopes={put_canonical_context:['put_canonical_context','read_canonical_context'],read_canonical_context:['read_canonical_context'],read_bundle:['read_canonical_context','read_bundle']};
-   const result=await boundary.transaction(proof,identity=>database.transaction(async tx=>{
+   const result=await boundary.transaction(proof,async identity=>{
+    await assertAdmission?.(identity,body.operation,privateDelivery);
+    return database.transaction(async tx=>{
     // SET LOCAL ROLE and the signed assertion are established by the
     // transaction adapter before this callback; no client GUC is identity.
     // No arbitrary SQL action; statements remain fixed allowlisted RPCs.
@@ -115,11 +117,11 @@ export function createAuthenticatedCanonicalLabWorker({enabled=false,target,publ
     // Full private artifacts stay server-side. This diagnostic endpoint never
     // grants generation, dispatch, publication or pedagogical approval.
     return {operation:body.operation,owner_id:identity.owner,run_id:identity.run_id,attempt_id:body.attempt_id,context_hash:hash(c),sources_hash:c.sources_hash,...(bundle?{revision:bundle.revision,unresolved,review_incomplete:incomplete}:{}),recovery_authorized:false,generation_authorized:false,publication_authorized:false,...(privateDelivery&&bundle?{private_bundle:bundle.source_bundle}:{}),...(privateDelivery&&body.operation==='read_canonical_context'?{private_context:c}:{})};
-   },identity,body.attempt_id,operationScopes[body.operation],coordinatorProof?.nonce)); // The same nonce is durably consumed by PostgreSQL, preventing replay of this signed private read.
+   },identity,body.attempt_id,operationScopes[body.operation],coordinatorProof?.nonce); }); // The same nonce is durably consumed by PostgreSQL, preventing replay of this signed private read.
    if(privateDelivery)return reply(200,'LAB_PRIVATE_BUNDLE',result);
    return reply(200,result.unresolved?.length||result.review_incomplete?'LAB_EVIDENCE_BLOCKED':'LAB_EVIDENCE_VERIFIED',result);
   }catch(e){
-   const codes={RECOVERY_AUTH_REQUIRED:401,RECOVERY_ACCESS_DENIED:403,RECOVERY_OWNED_RUN_NOT_FOUND:404,RECOVERY_FORBIDDEN:403,CANONICAL_CONTEXT_NOT_PERSISTED:404,RECOVERY_ATTEMPT_NOT_FOUND:404,RECOVERY_CHECKPOINT_NOT_PERSISTED:409,CANONICAL_CONTEXT_CORRUPT:409,CANONICAL_CONTEXT_IMMUTABLE:409,CANONICAL_CONTEXT_BINDING_MISMATCH:409,RECOVERY_VERSION_OR_BINDING_MISMATCH:409,CHECKPOINT_DIGEST_MISMATCH:409,PROVIDER_RESERVATION_CONFLICT:409,LAB_RESTRICTED_ROLE_REQUIRED:503,LAB_CONFIGURATION_REQUIRED:503,ORIGINAL_SOURCES_UNAVAILABLE:409};
+   const codes={LAB_CANONICAL_WORKER_DISABLED:404,RECOVERY_AUTH_REQUIRED:401,RECOVERY_ACCESS_DENIED:403,RECOVERY_OWNED_RUN_NOT_FOUND:404,RECOVERY_FORBIDDEN:403,CANONICAL_CONTEXT_NOT_PERSISTED:404,RECOVERY_ATTEMPT_NOT_FOUND:404,RECOVERY_CHECKPOINT_NOT_PERSISTED:409,CANONICAL_CONTEXT_CORRUPT:409,CANONICAL_CONTEXT_IMMUTABLE:409,CANONICAL_CONTEXT_BINDING_MISMATCH:409,RECOVERY_VERSION_OR_BINDING_MISMATCH:409,CHECKPOINT_DIGEST_MISMATCH:409,PROVIDER_RESERVATION_CONFLICT:409,LAB_RESTRICTED_ROLE_REQUIRED:503,LAB_CONFIGURATION_REQUIRED:503,ORIGINAL_SOURCES_UNAVAILABLE:409};
    const pgSqlState=e?.code==='P0001'||e?.code==='42501';
    const code=pgSqlState&&typeof e?.message==='string'&&Object.hasOwn(codes,e.message)?e.message:e?.code==='42501'?'RECOVERY_FORBIDDEN':(e?.code??e?.message);
    try{onSafeFailure(typeof code==='string'&&/^[A-Z0-9_]{1,96}$/.test(code)?code:'UNCLASSIFIED');}catch{}

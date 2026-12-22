@@ -16,9 +16,9 @@ $assertionPath = Join-Path $vaultDir 'assertion-key.dpapi'
 $shadowPath = Join-Path $vaultDir 'shadow-coordinator-key.dpapi'
 $kidPath = Join-Path $vaultDir 'assertion-kid.txt'
 $caPath = 'C:\Users\Sanchez O\Downloads\prod-ca-2021.crt'
-$projectRoot = (Resolve-Path -LiteralPath $PSScriptRoot).Path
-while ((Split-Path -Leaf $projectRoot) -ne 'multiplan-consolidation-r1-test') { $projectRoot = Split-Path -Parent $projectRoot }
-if ($projectRoot -ne $expectedRoot) { throw 'R5_LAB_PROFILE_WRONG_REPOSITORY' }
+$projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
+$integratedRoot = Join-Path $env:USERPROFILE '.codex\worktrees\multiplan-integrated-r5\multiplan-consolidation-r1-test'
+if ($projectRoot -notin @($expectedRoot, $integratedRoot)) { throw 'R5_LAB_PROFILE_WRONG_REPOSITORY' }
 
 $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $systemSid = 'S-1-5-18'

@@ -10,6 +10,7 @@ $ErrorActionPreference = 'Stop'
 $script:labRef = 'uttzuegoegquowakyfoh'
 $script:productionRef = 'dvcrwzxznuqongutnifn'
 $script:repoRoot = 'C:\Users\Sanchez O\multiplan-consolidation-r1-test'
+$script:labCandidateVersionAdmission = $false
 $script:windowMinutes = 8
 $script:temporaryFiles = [Collections.Generic.List[string]]::new()
 $script:windowStatePath = Join-Path (Join-Path $env:LOCALAPPDATA 'MULTIPLAN-LAB-R5-Profile') 'active-window.json'
@@ -327,9 +328,10 @@ function Get-R5CodeVersion {
   if (-not $node -or -not (Test-Path -LiteralPath $node.Source -PathType Leaf)) { throw 'R5_LAB_NODE_NOT_FOUND' }
   $expression = "import {localReviewCodeVersion} from './shadow/pipeline-v1/local-review-checkpoint.mjs'; process.stdout.write(localReviewCodeVersion());"
   $oldPreference = $ErrorActionPreference
+  Push-Location -LiteralPath $script:repoRoot
   try { $ErrorActionPreference = 'Continue'; $output = @(& $node.Source '--input-type=module' '-e' $expression 2>&1); $exitCode = $LASTEXITCODE }
   catch { throw 'R5_LAB_CODE_VERSION_DERIVATION_FAILED' }
-  finally { $ErrorActionPreference = $oldPreference }
+  finally { $ErrorActionPreference = $oldPreference; Pop-Location }
   $value = (@($output | ForEach-Object { [string]$_ }) -join '').Trim()
   if ($exitCode -ne 0 -or $value -cnotmatch '^[a-f0-9]{64}$') { throw 'R5_LAB_CODE_VERSION_DERIVATION_FAILED' }
   $script:stage = $previousStage
@@ -341,13 +343,16 @@ function Assert-LabRuntimePage {
   $listeners = @(Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort 62047 -ErrorAction SilentlyContinue)
   if ($listeners.Count -eq 0) { throw 'R5_LOCAL_LAB_SERVER_NOT_LISTENING' }
   if (@($listeners | Select-Object -ExpandProperty OwningProcess -Unique).Count -ne 1) { throw 'R5_LOCAL_LAB_SERVER_AMBIGUOUS' }
-  $health = Invoke-WebRequest -UseBasicParsing -Method Get -Uri 'http://127.0.0.1:62047/health' -TimeoutSec 5 -ErrorAction Stop
+  $health = Invoke-WebRequest -UseBasicParsing -Method Get -Uri 'http://127.0.0.1:62047/health' -TimeoutSec 5 -MaximumRedirection 0 -ErrorAction Stop
   if ([int]$health.StatusCode -ne 200) { throw 'R5_LOCAL_LAB_HEALTH_FAILED' }
   try { $healthBody = ConvertFrom-Json -InputObject ([string]$health.Content) -ErrorAction Stop } catch { throw 'R5_LOCAL_LAB_HEALTH_INVALID' }
   foreach ($capability in @('canonicalGeneration','canonicalReview','canonicalDocx','canonicalHistory')) {
     if ($healthBody.$capability -ne $true) { throw 'R5_LOCAL_LAB_FULL_RUNTIME_NOT_READY' }
   }
-  $page = Invoke-WebRequest -UseBasicParsing -Method Get -Uri 'http://127.0.0.1:62047/' -TimeoutSec 5 -ErrorAction Stop
+  if ($script:labCandidateVersionAdmission -and ($healthBody.r5WindowScoped -ne $true -or $healthBody.r5CodeVersion -cne $script:codeVersion)) {
+    throw 'R5_LAB_CANDIDATE_LISTENER_VERSION_MISMATCH'
+  }
+  $page = Invoke-WebRequest -UseBasicParsing -Method Get -Uri 'http://127.0.0.1:62047/' -TimeoutSec 5 -MaximumRedirection 0 -ErrorAction Stop
   $html = [string]$page.Content
   if ([int]$page.StatusCode -ne 200 -or -not $html.Contains($script:labRef) -or $html.Contains($script:productionRef) -or
       -not $html.Contains('data-plan-run-preflight="1"') -or -not $html.Contains('safeNewRetry')) {

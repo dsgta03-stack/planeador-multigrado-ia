@@ -169,11 +169,15 @@ test('normal consolidated server reads protected window record, runs authenticat
   const liveState = { ...state, starts_at: new Date(Date.now() - 60_000).toISOString(), expires_at: new Date(Date.now() + 8 * 60_000).toISOString() };
   await writeFile(statePath, JSON.stringify(liveState));
   const upstream = [];
+  let enforceUuidScope = false;
   const server = createConsolidatedServer({
-    env: { ...env, LOCALAPPDATA: temp },
+    env: { ...env, LOCALAPPDATA: temp, MULTIPLAN_STAGE7_R5_REQUIRE_WINDOW_SCOPE: '1' },
     fetchImpl: async (url, options) => {
       upstream.push({ url: String(url), options });
       if (String(url).endsWith('/auth/v1/user')) return Response.json({ id: owner }, { status: 200 });
+      if (enforceUuidScope && String(url) === R5_WINDOW_INITIALIZER_URL && JSON.parse(options.body).initialization_id !== run) {
+        return Response.json({ code: 'PLAN_RUN_TEST_ACCESS_DENIED' }, { status: 403 });
+      }
       return Response.json({ code: String(url) === R5_WINDOW_INITIALIZER_URL ? 'PLAN_RUN_INITIALIZATION_INVALID' : 'LAB_REQUEST_INVALID' }, { status: 400 });
     },
   });
@@ -183,10 +187,20 @@ test('normal consolidated server reads protected window record, runs authenticat
   const base = `http://127.0.0.1:${server.address().port}`;
   const get = await fetch(`${base}/api/r5/window-probe`);
   assert.equal(get.status, 405);
-  const response = await fetch(`${base}/api/r5/window-probe`, { method: 'POST', headers: { authorization: 'Bearer synthetic-session', 'content-type': 'application/json' }, body: '{}' });
+  const probe = () => fetch(`${base}/api/r5/window-probe`, { method: 'POST', headers: { authorization: 'Bearer synthetic-session', 'content-type': 'application/json' }, body: '{}' });
+  const denied = await probe();
+  assert.equal(denied.status, 502);
+  assert.equal((await denied.json()).code, 'R5_WINDOW_OTHER_UUID_REJECTION_UNCONFIRMED');
+  await assert.rejects(readFile(verifiedPath, 'utf8'), { code: 'ENOENT' });
+  enforceUuidScope = true;
+  upstream.length = 0;
+  const response = await probe();
   assert.equal(response.status, 200);
   assert.equal((await response.json()).initialization_id, run);
   assert.equal(JSON.parse(await readFile(verifiedPath, 'utf8')).initialization_id, run);
-  assert.equal(upstream.length, 4);
+  assert.equal(upstream.length, 5);
+  const negative = JSON.parse(upstream.at(-1).options.body);
+  assert.equal(negative.mode, 'R5_AUTHORIZATION_PROBE');
+  assert.notEqual(negative.initialization_id, run);
   assert.ok(upstream.every(x => x.options.headers.authorization === 'Bearer synthetic-session'));
 });

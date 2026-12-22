@@ -1,6 +1,8 @@
 import { PLAN_RUN_ENGINE, PLAN_RUN_PREFLIGHT_VERSION } from "../_shared/plan-run-binding.mjs";
 
 export const SNAPSHOT_VERSION = "FINAL-PLAN-SNAPSHOT-V1";
+export const TERMINAL_OUTCOME_VERSION = "R5-TERMINAL-OUTCOME-V1";
+export const TERMINAL_OUTCOME_STATUSES = Object.freeze(["NEEDS_ADJUSTMENT", "FAILED"]);
 export const LAB_PROJECT_URL = "https://uttzuegoegquowakyfoh.supabase.co";
 export const MAX_SNAPSHOT_BYTES = 2_000_000;
 export const SNAPSHOT_RUN_ENGINE = PLAN_RUN_ENGINE;
@@ -44,6 +46,19 @@ export function validateSnapshotRequest(body) {
   } catch {
     return "SNAPSHOT_INVALID";
   }
+  return null;
+}
+
+export function validateTerminalOutcomeRequest(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return "INVALID_BODY";
+  const allowed = ["action", "run_id", "terminal_status", "terminal_reason", "stage", "revision"];
+  if (Object.keys(body).some(key => !allowed.includes(key))) return "INVALID_BODY_FIELDS";
+  if (body.action !== "record_terminal_outcome") return "INVALID_ACTION";
+  if (typeof body.run_id !== "string" || !UUID.test(body.run_id)) return "INVALID_RUN_ID";
+  if (typeof body.terminal_status !== "string" || !TERMINAL_OUTCOME_STATUSES.includes(body.terminal_status)) return "INVALID_TERMINAL_STATUS";
+  if (typeof body.terminal_reason !== "string" || !/^[A-Z][A-Z0-9_]{2,80}$/.test(body.terminal_reason)) return "INVALID_TERMINAL_REASON";
+  if (body.stage != null && (typeof body.stage !== "string" || !/^[A-Z][A-Z0-9_]{2,60}$/.test(body.stage))) return "INVALID_TERMINAL_STAGE";
+  if (body.revision != null && (!Number.isSafeInteger(body.revision) || body.revision < 0)) return "INVALID_TERMINAL_REVISION";
   return null;
 }
 

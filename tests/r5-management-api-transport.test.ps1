@@ -123,6 +123,19 @@ try {
   Get-R5SecretsManagementToken -ReadOnlyInspection
   Assert-Check ($script:selectedCredentialFile -ceq 'synthetic-legacy.dpapi') 'read-only-state-inspection-retains-unrouted-legacy-profile'
 
+  Assert-Check ((Get-R5SafeSupabaseMessage -Detail '{"message":"Invalid access token"}') -ceq 'Invalid access token') 'recognized-supabase-error-preserved'
+  Assert-Check ((Get-R5SafeSupabaseMessage -Detail '{"message":"Bearer sensitive-fixture","details":"sensitive-fixture"}') -ceq '[unrecognized Supabase message redacted]') 'unknown-upstream-error-fully-redacted'
+  $script:R5DatabaseReadToken='synthetic-admin-db-token'
+  $scope='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  $allowed=Get-R5NewAdmissionQuery -RunId $scope
+  $good=ConvertTo-Json -InputObject ([ordered]@{query=$allowed}) -Compress
+  [void](Invoke-R5ManagementApi -Method POST -Path $queryEndpoint -Body $good -AdmissionRunId $scope)
+  Assert-Check ($script:transportCalls[-1].Body -ceq $good) 'admission-query-pinned-to-validated-uuid'
+  $refused=$false
+  try { [void](Invoke-R5ManagementApi -Method POST -Path $queryEndpoint -Body $good -AdmissionRunId 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') }
+  catch { $refused=$_.Exception.Message -ceq 'R5_MGMT_PATH_NOT_ALLOWED' }
+  Assert-Check $refused 'request-query-cannot-disagree-with-validated-scope'
+
   Write-Output ("R5_MANAGEMENT_API_TRANSPORT_TESTS={0}/{0} PASS" -f $passed)
 }
 finally {

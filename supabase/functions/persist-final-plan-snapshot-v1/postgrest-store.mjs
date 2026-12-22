@@ -42,7 +42,7 @@ export function createPostgrestSnapshotStore({ supabaseUrl, serviceRoleKey, fetc
       return rows.length === 1 ? rows[0] : null;
     },
 
-    async compareAndSet({ runId, userId, expectedValidator, expectedRun, nextValidator, updatedAt }) {
+    async compareAndSet({ runId, userId, expectedValidator, expectedRun, nextValidator, nextStatus = null, updatedAt }) {
       if (!expectedRun || typeof expectedRun !== "object" ||
         typeof expectedRun.status !== "string" ||
         typeof expectedRun.engineVersion !== "string" ||
@@ -83,7 +83,7 @@ export function createPostgrestSnapshotStore({ supabaseUrl, serviceRoleKey, fetc
           "content-type": "application/json",
           prefer: "return=representation",
         },
-        body: JSON.stringify({ validator_json: nextValidator, updated_at: updatedAt }),
+        body: JSON.stringify({ validator_json: nextValidator, ...(typeof nextStatus === "string" && nextStatus ? { status: nextStatus } : {}), updated_at: updatedAt }),
       });
       if (!Array.isArray(rows)) throw new Error("SNAPSHOT_STORE_RESPONSE_INVALID");
       return rows.length === 1 && rows[0]?.run_id?.toLowerCase() === runId.toLowerCase() && rows[0]?.user_id?.toLowerCase() === userId.toLowerCase();

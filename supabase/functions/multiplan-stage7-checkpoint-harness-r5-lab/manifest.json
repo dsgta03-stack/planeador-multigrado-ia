@@ -7,13 +7,13 @@
   "sql_final6_sha256": "de3b0043c0da8acca43afe79d2ca44058f06982b041e93ab5b5ecc09a2f71255",
   "sql_security_v2_version": "R5_SECURITY_V2",
   "sql_security_v2_sha256": "77b6c6ea44102d9b6f3516a3725128b48193eaac00df24946f490cac8e5fd18b",
-  "source_digest": "5046240b0505553fea36668e3147a2218d5882b17e023bdd1c09f1aa473a2efe",
+  "source_digest": "47eb2f495c60e6a2c8a96141a5732969ddaf14b2bfe103e435de2170342dccd0",
   "files": {
     "auth-owner.mjs": "407af292d5a3443128ad911ac748b1d69ad037758bb6ad418cc4ce9add624d1a",
-    "checkpoint-core.mjs": "0b012552a6f14417d9f8135a8fe4e26c7c7b42f74e9c5aa1c8fd042e6011bd09",
+    "checkpoint-core.mjs": "534dd0826e8f02c743ad76d7c2e577d13f4af2f6a60bd6cf89c7ca8f310158ee",
     "deno.json": "ad96607dc85ece9dedbce04676fa0cc7ac3904ba6672f2aed09ef0e2ea635f5b",
     "deno.lock": "475839abde8d36e71051f3ece56a709ea5e67950672c5249d775345cf9fed220",
-    "index.ts": "ebf0f1c722d1c7477facd6061e0ebb4ec51327acf85a9ca876f3f41f34cbc46e",
+    "index.ts": "1af094165f019c7ea136f76bc5bfdb5c663b1504163b51f915874b8bef3c2a8d",
     "v18-primitives.mjs": "1dc50e7896edcc307863c5d45ad3ae2f8623831cb3b4a739e5e6c3b64e114386",
     "vendor/canonical-store.mjs": "7b9e28411d538e0b39f646a9025c88b09e7c8a78ac075ad707d378d75419cba9",
     "vendor/catalog.mjs": "b37149e90e028c9959f61257e92ff3c183f6d7f80e5e482ea634681bd91ef482",
@@ -31,6 +31,7 @@
   "shared_dependencies": {
     "supabase/functions/_shared/r5-coordinator-auth.mjs": "d171d152e1599296e6ce17d71b9f2f2eceb1da5ec29faaacdbe3a6cfdf0539d7",
     "supabase/functions/_shared/r5-identity-assertion.mjs": "ed9c073b94febe9156dfb517cf50de35a63378a042dccf795509eaa0961c1e9b",
+    "supabase/functions/_shared/r5-window-scope.mjs": "39cd076f7df6fdbd5b32b90e40bd0210be15d9524f2c65fcdbc27aa5a2c94c6b",
     "supabase/functions/_shared/supabase-root-ca-2021.mjs": "de89b1a58429981e2049bc49c3a359f1ea2b76855337cac61135559a4e3d89b3"
   }
 }

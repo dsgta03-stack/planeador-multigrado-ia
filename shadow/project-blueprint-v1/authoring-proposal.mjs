@@ -93,6 +93,7 @@ function validateRequiredResources(proposal,src){
 }
 function validateCoverageCompleteness(proposal,plan){
  const failures=[];
+ const coverageDiagnostics=[];
  for(const link of plan.coverage_matrix){
   const rows=proposal.coverage.filter(r=>r.operation===link.operation);
   if(rows.length!==1){failures.push(`COVERAGE_OPERATION_COUNT_INVALID:${link.operation}`);continue;}
@@ -104,7 +105,19 @@ function validateCoverageCompleteness(proposal,plan){
   else if(stage&&ref?.field==='acceptance_criteria'&&Number.isInteger(ref.index)&&ref.index>=0&&ref.index<stage.acceptance_criteria.length)evidenceText=stage.acceptance_criteria[ref.index];
   if(!actionOk||!evidenceText?.trim()){
    if(!stageOk)failures.push(`COVERAGE_STAGE_MISMATCH:${link.operation}`);
-   if(!row.action_quote?.trim()||!stage?.student_operation?.includes(row.action_quote))failures.push(`ACTION_QUOTE_NOT_LITERAL:${link.operation}`);
+   if(!row.action_quote?.trim()||!stage?.student_operation?.includes(row.action_quote)){
+    failures.push(`ACTION_QUOTE_NOT_LITERAL:${link.operation}`);
+    const copiedFromCriteria=Boolean(stage?.acceptance_criteria?.some(c=>typeof c==='string'&&c.includes(row.action_quote||'')));
+    const copiedFromOutput=Boolean(typeof stage?.expected_output==='string'&&row.action_quote&&stage.expected_output.includes(row.action_quote));
+    coverageDiagnostics.push({
+     operation:link.operation,
+     stage_id:row.stage_id??null,
+     invalid_action_quote:row.action_quote??'',
+     copied_from_non_operation_field:copiedFromCriteria?'acceptance_criteria':copiedFromOutput?'expected_output':null,
+     expected_source_field:'student_operation',
+     stage_student_operation:stage?.student_operation??null,
+    });
+   }
    if(!evidenceText?.trim()){
     if(!['expected_output','acceptance_criteria'].includes(ref?.field))failures.push(`EVIDENCE_REF_FIELD_INVALID:${link.operation}`);
     else if(ref.field==='expected_output'?ref.index!==null:!Number.isInteger(ref.index)||ref.index<0||!stage||ref.index>=stage.acceptance_criteria.length)failures.push(`EVIDENCE_REF_INDEX_INVALID:${link.operation}`);
@@ -114,7 +127,9 @@ function validateCoverageCompleteness(proposal,plan){
  }
  if(failures.length){
   const e=Error(`BPD-019 ${[...new Set(failures)].join('; ')}`);
-  e.code='CONSTRUCTION_REJECTED';e.rule='BPD-019';throw e;
+  e.code='CONSTRUCTION_REJECTED';e.rule='BPD-019';
+  if(coverageDiagnostics.length)e.coverage_diagnostics=coverageDiagnostics;
+  throw e;
  }
 }
 export function compileAuthoring(proposal,src,plan,{blueprint_id,revision=1,projectComposition=null}={}){

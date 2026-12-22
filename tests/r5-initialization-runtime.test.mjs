@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {randomBytes,randomUUID} from 'node:crypto';
+import {createHash,randomBytes,randomUUID} from 'node:crypto';
 import {rootCertificates} from 'node:tls';
 import {createR5InitializationRuntimeDependencies,pauseR5AfterFirstStage} from '../lib/consolidation-r1/r5-initialization-runtime.mjs';
+import {deriveR5AttemptId} from '../shadow/pipeline-v1/r5-attempt-initialization.mjs';
+import {localReviewCodeVersion} from '../shadow/pipeline-v1/local-review-checkpoint.mjs';
 import {createR5CheckpointPostgresTransport} from '../lib/consolidation-r1/r5-checkpoint-postgres-transport.mjs';
 import {hash,sourceBinding} from '../shadow/project-blueprint-v1/contracts.mjs';
 import {sources} from '../shadow/project-blueprint-v1/fixtures/build.mjs';
@@ -195,4 +197,95 @@ test('recovery blueprintRunner throws on transient PROVIDER_UNAVAILABLE instead 
   ctx.drivers.blueprintRunner(source,{blueprintProvider:async()=>{const e=Error('PROVIDER_ERROR:503');e.code='PROVIDER_UNAVAILABLE';throw e;}}),
   err=>err?.code==='PROVIDER_UNAVAILABLE'&&err?.message==='BLUEPRINT_PROVIDER_UNAVAILABLE'
  );
+});
+
+test('integrated admission blocks historical attempts before signed transport or any write',async()=>{
+ const historical='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+ const calls=[];
+ let window={owner_id:owner,initialization_id:run,starts_at:new Date(Date.now()-60000).toISOString(),expires_at:new Date(Date.now()+60000).toISOString()};
+ const deps=createR5InitializationRuntimeDependencies({
+  env:{...env,MULTIPLAN_STAGE7_R5_REQUIRE_WINDOW_SCOPE:'1'},
+  readWindow:async()=>window,
+  fetchImpl:async(url,init)=>{
+   calls.push(new URL(url).pathname);
+   const body=JSON.parse(init.body);
+   assert.equal(body.operation,'read_canonical_context');
+   assert.equal(body.run_id,run);
+   return Response.json({code:'CANONICAL_CONTEXT_NOT_PERSISTED'},{status:404,headers:{'cache-control':'no-store'}});
+  }
+ });
+ const scope={authorization:'Bearer '+('synthetic-owner-token-'.repeat(3)),owner,run_id:historical,attempt_id:attempt};
+ await assert.rejects(deps.readExistingBundle(scope),/R5_VERSION_ADMISSION_SCOPE_REQUIRED/);
+ const oldStore=await deps.canonicalStoreFactory(scope);
+ await assert.rejects(oldStore.exclusive(io=>io.read()),/R5_VERSION_ADMISSION_SCOPE_REQUIRED/);
+ await assert.rejects(oldStore.exclusive(io=>io.write({...context,run_id:historical})),/R5_VERSION_ADMISSION_SCOPE_REQUIRED/);
+ await assert.rejects(deps.readExistingBundle({...scope,owner:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',run_id:run}),/R5_VERSION_ADMISSION_SCOPE_REQUIRED/);
+ assert.deepEqual(calls,[]);
+ const authorized=await deps.canonicalStoreFactory({...scope,run_id:run});
+ assert.equal(await authorized.exclusive(io=>io.read()),null);
+ window={...window,expires_at:new Date(Date.now()-1000).toISOString()};
+ await assert.rejects(authorized.exclusive(io=>io.read()),/R5_VERSION_ADMISSION_SCOPE_REQUIRED/);
+ assert.deepEqual(calls,[R5_COORDINATOR_FUNCTION_PATH]);
+});
+
+test('readRecoverySummary distinguishes WINDOW_CLOSED and supports opt-in decoupled read-only diagnostics without opening writes',async()=>{
+ const {canonical}=await import('../shadow/project-blueprint-v1/contracts.mjs');
+ const shadowKey=randomBytes(32).toString('base64url'),assertionKey=randomBytes(32).toString('base64url');
+ const recoveryBaseEnv={...env,MULTIPLAN_STAGE7_R5_PIPELINE_ENABLED:'1',MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64:shadowKey,MULTIPLAN_STAGE7_CHECKPOINT_DB_URL:'postgresql://multiplan_stage7_checkpoint_login.uttzuegoegquowakyfoh:synthetic@aws-1-us-east-1.pooler.supabase.com:5432/postgres?sslmode=verify-full',MULTIPLAN_STAGE7_R5_CA_FILE:'synthetic-ca',MULTIPLAN_STAGE7_R5_ASSERTION_KID:'synthetic-kid',MULTIPLAN_STAGE7_R5_ASSERTION_KEY_B64:assertionKey,MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT:'https://uttzuegoegquowakyfoh.supabase.co/functions/v1/plan-project-blueprint-v1-shadow',MULTIPLAN_STAGE7_R5_REQUIRE_WINDOW_SCOPE:'1'};
+ const calls=[];
+ const depsClosed=createR5InitializationRuntimeDependencies({
+  env:recoveryBaseEnv,
+  readWindow:async()=>null,
+  postgresFactory:()=>({begin:async()=>{},end:async()=>{}}),
+  readCaFile:()=>rootCertificates[0],
+  fetchImpl:async(url)=>{
+   const u=new URL(String(url));
+   if(u.pathname==='/auth/v1/user')return Response.json({id:owner,aud:'authenticated'});
+   if(u.pathname==='/rest/v1/plan_runs')return Response.json([{run_id:run,user_id:owner}]);
+   calls.push(u.pathname);
+   throw Error('MUST_NOT_CALL_WITHOUT_DECOUPLED_OPT_IN');
+  },
+ });
+ const summaryClosed=await depsClosed.readRecoverySummary({authorization:'Bearer '+('synthetic-owner-token-'.repeat(3)),owner,run_id:run});
+ assert.equal(summaryClosed.available,false);
+ assert.equal(summaryClosed.state,'WINDOW_CLOSED');
+ assert.deepEqual(calls,[]);
+
+ const decoupledEnv={...recoveryBaseEnv,MULTIPLAN_STAGE7_R5_HISTORY_DECOUPLED_READ:'1'};
+ const decoupledCalls=[];
+ const fakeAttempt=deriveR5AttemptId({owner,run_id:run,request_id:run});
+ const codeVer=localReviewCodeVersion();
+ const liveContext={...context,code_version:codeVer};
+ const canonicalPart={payload:canonical(liveContext),payload_sha256:hash(liveContext)};
+ const bindings={owner,run_id:run,attempt_id:fakeAttempt,canonical_context_hash:hash(liveContext),sources_hash:hash(source),versions,code_version:codeVer};
+ const compReqId='77777777-7777-4777-8777-777777777777',compInputHash='d'.repeat(64);
+ const data={version:'PIPELINE_STAGE_CHECKPOINT_V1',bindings,sources:source,graph_id:'66666666-6666-4666-8666-666666666666',stages:{PROJECT_COMPOSITION:{stage:'PROJECT_COMPOSITION',sequence:1,request_id:compReqId,input_hash:compInputHash,operation:'COMPLETED',validation:'VALID',artifact:{ok:true},output_hash:hash({ok:true})}},review_state:null,provider_operations:{},final:null};
+ const payload=JSON.stringify({data,digest:hash(data)});
+ const bundle={bundle_version:'RECOVERY_BUNDLE_V1',owner_id:owner,run_id:run,attempt_id:fakeAttempt,canonical:canonicalPart,checkpoint:{payload,payload_sha256:createHash('sha256').update(payload).digest('hex'),revision:40,bindings,versions:{checkpoint_version:data.version,code_version:codeVer,canonical_versions:versions}},operations:[{attempt_id:fakeAttempt,request_id:compReqId,input_hash:compInputHash,family:'PROJECT_COMPOSITION',code_version:codeVer,registered_revision:1}]};
+ const depsDecoupled=createR5InitializationRuntimeDependencies({
+  env:decoupledEnv,
+  readWindow:async()=>null,
+  postgresFactory:()=>({begin:async()=>{},end:async()=>{}}),
+  readCaFile:()=>rootCertificates[0],
+  fetchImpl:async(url,init)=>{
+   const u=new URL(String(url));
+   if(u.pathname==='/auth/v1/user')return Response.json({id:owner,aud:'authenticated'});
+   if(u.pathname==='/rest/v1/plan_runs')return Response.json([{run_id:run,user_id:owner}]);
+   const body=JSON.parse(init.body);
+   decoupledCalls.push(body.operation);
+   assert.equal(body.operation,'read_bundle');
+   assert.equal(body.run_id,run);
+   return Response.json({code:'LAB_PRIVATE_BUNDLE',operation:'read_bundle',owner_id:owner,run_id:run,attempt_id:fakeAttempt,bundle_digest:hash(bundle),private_bundle:bundle},{status:200,headers:{'cache-control':'no-store'}});
+  },
+ });
+ const scope={authorization:'Bearer '+('synthetic-owner-token-'.repeat(3)),owner,run_id:run,attempt_id:fakeAttempt};
+ const diagnostic=await depsDecoupled.readRecoverySummary(scope);
+ assert.equal(diagnostic.available,false,'closed write window must never enable resume button');
+ assert.equal(diagnostic.state,'WINDOW_CLOSED');
+ assert.equal(diagnostic.revision,40);
+ assert.equal(diagnostic.last_confirmed_stage,'PROJECT_COMPOSITION');
+ assert.deepEqual(decoupledCalls,['read_bundle']);
+ await assert.rejects(depsDecoupled.readExistingBundle(scope),/R5_VERSION_ADMISSION_SCOPE_REQUIRED/);
+ const store=await depsDecoupled.canonicalStoreFactory(scope);
+ await assert.rejects(store.exclusive(io=>io.write({...liveContext,run_id:run})),/R5_VERSION_ADMISSION_SCOPE_REQUIRED/);
 });

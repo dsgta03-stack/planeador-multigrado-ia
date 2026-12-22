@@ -69,16 +69,19 @@ export function createExperimentalPrivateResumer({enabled=false,ownershipBoundar
    const pedagogicalRejection=result.status==='BLUEPRINT_REVISION_REQUIRED'||
     (result.status==='BLUEPRINT_NOT_APPROVED'&&result.blueprint_gate?.status==='FAIL')||
     (result.status==='SESSION_GRAPH_REJECTED'&&[result.session_gate?.status,result.session_critical_gate?.status].includes('FAIL'));
-   return blocked(pedagogicalRejection?'PIPELINE_PEDAGOGICAL_REJECTED':'PIPELINE_NOT_READY');
+   const blueprintNotApproved=result.status==='BLUEPRINT_NOT_APPROVED';
+   const sealedBlueprintStageFailure=result.status==='BLUEPRINT_STAGE_FAILED'&&Array.isArray(result.errors)&&result.errors.some(e=>['STAGE_BLUEPRINT_FULL_APPROVAL_REQUIRED','STAGE_CHECKPOINT_INCOMPLETE','STAGE_BLUEPRINT_GATE_REJECTED'].includes(e?.message||e?.code));
+   return {...blocked(pedagogicalRejection?'PIPELINE_PEDAGOGICAL_REJECTED':'PIPELINE_NOT_READY'),...(pedagogicalRejection||blueprintNotApproved||sealedBlueprintStageFailure?{terminal:true,diagnosticCode:sealedBlueprintStageFailure?(result.errors.find(e=>['STAGE_BLUEPRINT_FULL_APPROVAL_REQUIRED','STAGE_CHECKPOINT_INCOMPLETE','STAGE_BLUEPRINT_GATE_REJECTED'].includes(e?.message||e?.code))?.message||'STAGE_BLUEPRINT_FULL_APPROVAL_REQUIRED'):undefined,stage:result.status?.startsWith('SESSION')?'SESSION_REVIEW':'PROJECT_BLUEPRINT'}:{})};
    }finally{try{await scope.close?.();}catch{}}
   });}catch(error){
    // Optional server-side diagnostics contain a code only; never forward
    // exception messages, payloads, SQL or credentials to a caller/log.
    const raw=error?.code??error?.message,code=typeof raw==='string'&&/^[0-9A-Z]{5}$/.test(raw)?`SQLSTATE_${raw}`:typeof raw==='string'&&/^[A-Z][A-Z0-9_]{1,95}$/.test(raw)?raw:'UNCLASSIFIED';
-   const detail=typeof error?.message==='string'&&/^(?:RECOVERY_[A-Z0-9_]+|R5_[A-Z0-9_]+|CANONICAL_CONTEXT_[A-Z0-9_]+|CHECKPOINT_[A-Z0-9_]+|PROVIDER_[A-Z0-9_]+|INVALID_[A-Z0-9_]+|STALE_[A-Z0-9_]+|IMMUTABLE_[A-Z0-9_]+|UNCERTAIN_[A-Z0-9_]+|FINAL_GATES_REQUIRED)$/.test(error.message)?error.message:undefined;
+   const detail=typeof error?.message==='string'&&/^(?:RECOVERY_[A-Z0-9_]+|R5_[A-Z0-9_]+|CANONICAL_CONTEXT_[A-Z0-9_]+|CHECKPOINT_[A-Z0-9_]+|PROVIDER_[A-Z0-9_]+|INVALID_[A-Z0-9_]+|STALE_[A-Z0-9_]+|IMMUTABLE_[A-Z0-9_]+|UNCERTAIN_[A-Z0-9_]+|STAGE_[A-Z0-9_]+|FINAL_GATES_REQUIRED)$/.test(error.message)?error.message:undefined;
    try{diagnostic(Object.freeze({code,...(detail?{detail}:{})}));}catch{}
    if(error?.code==='RECOVERY_BUSY'||error?.message==='RECOVERY_BUSY')return blocked('RECOVERY_BUSY');
-   return blocked('PRIVATE_EVIDENCE_OR_EXECUTION_REJECTED');
+   const sealedIncomplete=['STAGE_CHECKPOINT_INCOMPLETE','STAGE_BLUEPRINT_FULL_APPROVAL_REQUIRED','STAGE_BLUEPRINT_GATE_REJECTED'].includes(code);
+   return {...blocked('PRIVATE_EVIDENCE_OR_EXECUTION_REJECTED'),...(sealedIncomplete?{terminal:true,diagnosticCode:code,stage:'PROJECT_BLUEPRINT'}:{})};
   }
  };
 }

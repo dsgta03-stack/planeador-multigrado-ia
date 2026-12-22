@@ -49,13 +49,14 @@ function setup({
       if (requestedRun !== state.row.run_id || userId !== state.row.user_id) return null;
       return clone(state.row);
     },
-    async compareAndSet({ runId: requestedRun, userId, expectedValidator, expectedRun, nextValidator, updatedAt }) {
+    async compareAndSet({ runId: requestedRun, userId, expectedValidator, expectedRun, nextValidator, nextStatus, updatedAt }) {
       if (requestedRun !== state.row.run_id || userId !== state.row.user_id || !sameJson(state.row.validator_json, expectedValidator)) return false;
       if (state.row.status !== expectedRun.status || state.row.engine_version !== expectedRun.engineVersion ||
         state.row.retrieval_version !== expectedRun.retrievalVersion || state.row.request_hash !== expectedRun.requestHash ||
         !sameJson(state.row.input_json, expectedRun.inputJson)) return false;
       if (Object.hasOwn(state.row.validator_json || {}, "final_output_snapshot")) return false;
       state.row.validator_json = clone(nextValidator);
+      if (nextStatus) state.row.status = nextStatus;
       state.row.updated_at = updatedAt;
       state.writes += 1;
       if (loseAck) { loseAck = false; throw new Error("simulated ACK lost after commit"); }
@@ -397,4 +398,45 @@ test("application refuses PERSISTED when the same-JWT RLS readback returns no ro
       : new Response("[]", { status: 200 }),
   });
   assert.deepEqual(persisted, { status: "FAILED", code: "SNAPSHOT_READBACK_UNCONFIRMED" });
+});
+
+test("record_terminal_outcome transitions GENERATING run to NEEDS_ADJUSTMENT idempotently and never overwrites a saved snapshot", async () => {
+  const { handler, state } = setup();
+  const terminalBody = {
+    action: "record_terminal_outcome",
+    run_id: runId,
+    terminal_status: "NEEDS_ADJUSTMENT",
+    terminal_reason: "R5_PIPELINE_PEDAGOGICAL_REJECTED",
+    stage: "PROJECT_BLUEPRINT",
+    revision: 40,
+  };
+  const first = await result(await handler(request({ body: terminalBody })));
+  assert.equal(first.status, 200);
+  assert.equal(first.body.code, "TERMINAL_OUTCOME_RECORDED");
+  assert.equal(first.body.status, "NEEDS_ADJUSTMENT");
+  assert.equal(first.body.db_status, "REVISAR");
+  assert.equal(state.row.status, "REVISAR");
+  assert.equal(state.row.validator_json.r5_terminal_outcome.reason, "R5_PIPELINE_PEDAGOGICAL_REJECTED");
+  assert.equal(state.row.validator_json.r5_terminal_outcome.stage, "PROJECT_BLUEPRINT");
+  assert.equal(state.row.validator_json.r5_terminal_outcome.revision, 40);
+  assert.deepEqual(state.row.validator_json.internal_checkpoint, { revision: 3 });
+
+  const retry = await result(await handler(request({ body: terminalBody })));
+  assert.equal(retry.status, 200);
+  assert.equal(retry.body.code, "TERMINAL_OUTCOME_ALREADY_RECORDED");
+  assert.equal(state.writes, 1);
+
+  const foreign = await result(await handler(request({ token: "token-b", body: terminalBody })));
+  assert.equal(foreign.status, 404);
+
+  const withSnapshot = setup({
+    validator: {
+      final_output_snapshot: snapshot,
+      final_output_snapshot_meta: { schema_version: SNAPSHOT_VERSION, hash_sha256: canonicalPlanHash(snapshot) },
+    },
+  });
+  const blocked = await result(await withSnapshot.handler(request({ body: terminalBody })));
+  assert.equal(blocked.status, 409);
+  assert.equal(blocked.body.code, "FINAL_SNAPSHOT_ALREADY_CONFIRMED");
+  assert.equal(withSnapshot.state.writes, 0);
 });

@@ -4,13 +4,19 @@ import {
   SNAPSHOT_RUN_ENGINE,
   SNAPSHOT_RUN_RETRIEVAL_VERSION,
   SNAPSHOT_VERSION,
+  TERMINAL_OUTCOME_VERSION,
   inspectStoredSnapshot,
   snapshotSha256,
   validateSnapshotRequest,
+  validateTerminalOutcomeRequest,
 } from "./contract.mjs";
 import { planRunRequestHash } from "../_shared/plan-run-binding.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const PLAN_RUN_TERMINAL_DB_STATUS = Object.freeze({
+  NEEDS_ADJUSTMENT: "REVISAR",
+  FAILED: "ERROR",
+});
 const response = (status, body, headers) => new Response(JSON.stringify(body), {
   status,
   headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
@@ -115,6 +121,72 @@ export function createPersistFinalSnapshotHandler({ createRuntime, now = () => n
     } catch {
       return fail(400, "INVALID_BODY");
     }
+    if (body?.action === "record_terminal_outcome") {
+      const invalidTerminal = validateTerminalOutcomeRequest(body);
+      if (invalidTerminal) return fail(400, invalidTerminal);
+      const runId = body.run_id;
+      const dbTerminalStatus = PLAN_RUN_TERMINAL_DB_STATUS[body.terminal_status];
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        let row;
+        try { row = await runtime.store.readOwned({ runId, userId }); }
+        catch { logger({ event: "terminal_outcome_store_error", phase: "READ" }); return fail(502, "SNAPSHOT_LOOKUP_FAILED"); }
+        if (!row || row.run_id?.toLowerCase() !== runId.toLowerCase() || row.user_id?.toLowerCase() !== userId.toLowerCase()) {
+          return fail(404, "PLAN_NOT_FOUND");
+        }
+        if (row.engine_version !== SNAPSHOT_RUN_ENGINE || row.retrieval_version !== SNAPSHOT_RUN_RETRIEVAL_VERSION) {
+          return fail(409, "PLAN_RUN_VERSION_CONFLICT");
+        }
+        const validator = row.validator_json == null ? {} : row.validator_json;
+        if (typeof validator !== "object" || Array.isArray(validator)) return fail(409, "VALIDATOR_STATE_INVALID");
+        if (Object.hasOwn(validator, "final_output_snapshot")) return fail(409, "FINAL_SNAPSHOT_ALREADY_CONFIRMED");
+        const existingOutcome = validator.r5_terminal_outcome;
+        if (existingOutcome?.schema_version === TERMINAL_OUTCOME_VERSION &&
+            existingOutcome.status === body.terminal_status &&
+            existingOutcome.reason === body.terminal_reason &&
+            row.status === dbTerminalStatus) {
+          return response(200, { ok: true, code: "TERMINAL_OUTCOME_ALREADY_RECORDED", run_id: runId, status: body.terminal_status, db_status: row.status, reason: existingOutcome.reason });
+        }
+        if (row.status !== "GENERATING") return fail(409, "PLAN_RUN_STATUS_NOT_FINALIZABLE");
+        const recordedAt = now();
+        const nextValidator = {
+          ...validator,
+          r5_terminal_outcome: {
+            schema_version: TERMINAL_OUTCOME_VERSION,
+            status: body.terminal_status,
+            reason: body.terminal_reason,
+            stage: body.stage ?? null,
+            revision: body.revision ?? null,
+            recorded_at: recordedAt,
+          },
+        };
+        let updated = false;
+        try {
+          updated = await runtime.store.compareAndSet({
+            runId,
+            userId,
+            expectedValidator: row.validator_json ?? null,
+            expectedRun: {
+              status: row.status,
+              engineVersion: row.engine_version,
+              retrievalVersion: row.retrieval_version,
+              requestHash: row.request_hash,
+              inputJson: row.input_json,
+            },
+            nextValidator,
+            nextStatus: dbTerminalStatus,
+            updatedAt: recordedAt,
+          });
+        } catch {
+          logger({ event: "terminal_outcome_store_error", phase: "WRITE" });
+          return fail(502, "TERMINAL_OUTCOME_PERSIST_FAILED");
+        }
+        if (updated) {
+          return response(200, { ok: true, code: "TERMINAL_OUTCOME_RECORDED", run_id: runId, status: body.terminal_status, db_status: dbTerminalStatus, reason: body.terminal_reason });
+        }
+      }
+      return fail(409, "TERMINAL_OUTCOME_WRITE_CONFLICT");
+    }
+
     const invalid = validateSnapshotRequest(body);
     if (invalid) return fail(invalid === "SNAPSHOT_TOO_LARGE" ? 413 : 400, invalid);
 

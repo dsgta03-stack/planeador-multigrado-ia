@@ -15,6 +15,10 @@ param(
   [switch]$EstablishCanonicalBaseline,
   [string]$AdminTokenFile,
   [string]$WriteTokenFile,
+  [switch]$CandidateVersionAdmission,
+  [string]$ResumeCandidateRunId,
+  [string]$CandidateEdgeEvidenceFile,
+  [switch]$PromptForAdmissionTokens,
   [switch]$LibraryOnly
 )
 
@@ -63,6 +67,7 @@ $script:R5InvocationRequest = New-R5ManagementInvocationRequest `
   -RestorePending ([bool]$RestorePending)
 $script:R5PauseAfterFirstStage = [bool]$PauseAfterFirstStage
 $script:R5AuthorizedTeacherId = $AuthorizedTeacherId
+$script:R5ResumeCandidateRunId = $ResumeCandidateRunId
 
 $ErrorActionPreference = 'Stop'
 $script:R5ProjectRef = 'uttzuegoegquowakyfoh'
@@ -117,6 +122,9 @@ $script:R5InvalidTemporaryNames = @(
 $script:R5ManagementToken = $null
 $script:R5DatabaseReadToken = $null
 $script:R5CredentialRoutingPath = Join-Path $script:R5ProfileHome 'management-credential-routing.dpapi'
+$script:R5CandidateVersionAdmission = [bool]$CandidateVersionAdmission
+$script:R5CandidateEdgeEvidenceFile = $CandidateEdgeEvidenceFile
+$script:R5PromptForAdmissionTokens = [bool]$PromptForAdmissionTokens
 $script:R5WindowMode = $false
 $script:R5ManagedAdmission = $false
 $script:R5BackupCreated = $false
@@ -218,6 +226,21 @@ function Get-R5SecretsManagementToken {
   else { Get-R5ManagementToken }
 }
 
+function Read-R5EphemeralManagementCredential([string]$Prompt) {
+  $secure=Read-Host $Prompt -AsSecureString
+  $pointer=[IntPtr]::Zero
+  try {
+    if (!$secure -or $secure.Length -eq 0) { throw 'R5_MGMT_CREDENTIAL_NOT_SUPPLIED' }
+    $pointer=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+    $token=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer).Trim()
+    if (!$token -or $token -match '[\s\p{C}]') { throw 'R5_MGMT_CREDENTIAL_FORMAT_INVALID' }
+    return $token
+  } finally {
+    if ($pointer -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
+    if ($secure) { $secure.Dispose() }
+  }
+}
+
 function Clear-R5ManagementToken {
   $script:R5ManagementToken = $null
   $script:R5DatabaseReadToken = $null
@@ -269,13 +292,27 @@ function Get-R5ManagementApiFailureCode {
   return ('R5_MGMT_REQUEST_FAILED:' + $Method + '_' + $ExceptionType)
 }
 
+function Get-R5SafeSupabaseMessage([string]$Detail) {
+  if (!$Detail -or $Detail.Length -gt 8192) { return '[unavailable or redacted]' }
+  try { $parsed=ConvertFrom-Json -InputObject $Detail -ErrorAction Stop } catch { return '[unavailable or redacted]' }
+  $message=if ($parsed.message -is [string]) { $parsed.message.Trim() } elseif ($parsed.error -is [string]) { $parsed.error.Trim() } else { '' }
+  $safePatterns=@(
+    '^(Invalid|Expired|Missing) (access token|JWT)\.?$',
+    '^(Unauthorized|Forbidden|Not Found|Bad Request|Too Many Requests|Internal Server Error)\.?$',
+    '^You do not have (permission|access) to (perform this action|access this project)\.?$',
+    '^(Project not found|Invalid request body|Invalid JSON|Permission denied|Access token is expired)\.?$'
+  )
+  foreach ($pattern in $safePatterns) { if ($message -match $pattern) { return $message } }
+  return '[unrecognized Supabase message redacted]'
+}
+
 function Write-R5ManagementApiFailure {
-  param([string]$Method,[int]$HttpStatus,[string]$WebStatus,[string]$ExceptionChain,[string]$OperationChain)
+  param([string]$Method,[int]$HttpStatus,[string]$WebStatus,[string]$ExceptionChain,[string]$OperationChain,
+    [string]$Path='/v1/projects/uttzuegoegquowakyfoh/secrets',[string]$Operation='secrets-list',[int]$Line,[string]$SupabaseMessage='[unavailable]')
   if ([string]::IsNullOrWhiteSpace($WebStatus)) { $WebStatus = 'none' }
   if ([string]::IsNullOrWhiteSpace($ExceptionChain)) { $ExceptionChain = 'none' }
   if ([string]::IsNullOrWhiteSpace($OperationChain)) { $OperationChain = 'none' }
-  # Deliberately omit response bodies, headers, token, and request body.
-  Write-Host ('R5_MGMT_API_FAILURE=method:' + $Method + ';project:' + $script:R5ProjectRef + ';resource:project-secrets;http_status:' + $HttpStatus + ';transport:' + $WebStatus + ';exception_chain:' + $ExceptionChain + ';operation_chain:' + $OperationChain)
+  Write-Host ('R5_MGMT_API_FAILURE=operation:'+$Operation+';method:'+$Method+';endpoint:https://api.supabase.com'+$Path+';http_status:'+$HttpStatus+';supabase_message:'+$SupabaseMessage+';line:'+$Line+';transport:'+$WebStatus+';exception_chain:'+$ExceptionChain+';operation_chain:'+$OperationChain)
 }
 
 function Get-R5ManagementApiExceptionFacts {
@@ -300,11 +337,10 @@ function Get-R5ManagementApiExceptionFacts {
     }
     if ($current -is [Net.WebException]) {
       $webStatus = [string]$current.Status
-      if ($current.Response) {
-        try { $httpStatus = [int]$current.Response.StatusCode }
-        catch { $httpStatus = 0 }
-        finally { $current.Response.Dispose() }
-      }
+
+    }
+    if ($httpStatus -eq 0 -and $current.PSObject.Properties['Response'] -and $current.Response) {
+      try { $httpStatus = [int]$current.Response.StatusCode } catch { $httpStatus = 0 }
     }
     $current = $current.InnerException
     $depth++
@@ -322,17 +358,23 @@ function Invoke-R5ManagementApi {
   param(
     [Parameter(Mandatory=$true)][ValidateSet('GET','POST','DELETE')][string]$Method,
     [Parameter(Mandatory=$true)][string]$Path,
-    [AllowNull()][string]$Body
+    [AllowNull()][string]$Body,
+    [string]$AdmissionRunId,
+    [string]$ResumeCodeVersion
   )
   if ($script:R5ProjectRef -cne 'uttzuegoegquowakyfoh' -or $script:R5ProjectRef -ceq $script:R5ProductionRef) { throw 'R5_MGMT_TARGET_PIN_FAILED' }
   $isReadOnlyQueryEndpoint = $Path -ceq '/v1/projects/uttzuegoegquowakyfoh/database/query/read-only'
   $isDependencyRead = $isReadOnlyQueryEndpoint -or $Path -ceq '/v1/projects/uttzuegoegquowakyfoh/database/query'
   if ($isDependencyRead) {
-    $expectedQuery = [ordered]@{query=$script:R5BaselineQuery}
+    $queryText = if ($AdmissionRunId -and $ResumeCodeVersion) { Get-R5ResumableCandidateRunQuery -RunId $AdmissionRunId -ExpectedCodeVersion $ResumeCodeVersion }
+      elseif ($AdmissionRunId) { Get-R5NewAdmissionQuery -RunId $AdmissionRunId }
+      else { $script:R5BaselineQuery }
+    $expectedQuery = [ordered]@{query=$queryText}
     if (-not $isReadOnlyQueryEndpoint) { $expectedQuery['read_only'] = $true }
     $dependencyBody = ConvertTo-Json -InputObject $expectedQuery -Compress
     if ($Method -cne 'POST' -or $Body -cne $dependencyBody) { throw 'R5_MGMT_PATH_NOT_ALLOWED' }
   } elseif ($Path -cne '/v1/projects/uttzuegoegquowakyfoh/secrets') { throw 'R5_MGMT_PATH_NOT_ALLOWED' }
+  $operation = if ($isDependencyRead) { 'database-read-only' } elseif ($Method -ceq 'GET') { 'secrets-list' } elseif ($Method -ceq 'POST') { 'secrets-upsert' } else { 'secrets-delete' }
   $requestToken = if ($isDependencyRead) { $script:R5DatabaseReadToken } else { $script:R5ManagementToken }
   if (-not $requestToken) { throw 'R5_MGMT_OPERATION_TOKEN_NOT_LOADED' }
 
@@ -377,11 +419,13 @@ function Invoke-R5ManagementApi {
   } catch {
     if ($_.Exception.Message -match '^R5_MGMT_') { throw }
     $facts = Get-R5ManagementApiExceptionFacts -Exception $_.Exception
+    $errorDetail = if ($_.ErrorDetails) { $_.ErrorDetails.Message } else { $null }
+    $message = Get-R5SafeSupabaseMessage -Detail $errorDetail
+    Write-R5ManagementApiFailure -Method $Method -Path $Path -Operation $operation -HttpStatus $facts.HttpStatus -WebStatus $facts.WebStatus -ExceptionChain $facts.ExceptionChain -OperationChain $facts.OperationChain -Line $_.InvocationInfo.ScriptLineNumber -SupabaseMessage $message
     if ($isDependencyRead) {
       if ($facts.HttpStatus -in @(401,403)) { throw 'R5_BASELINE_DATABASE_READ_PERMISSION_REQUIRED' }
       throw ('R5_BASELINE_DATABASE_READ_FAILED:HTTP_' + $facts.HttpStatus)
     }
-    Write-R5ManagementApiFailure -Method $Method -HttpStatus $facts.HttpStatus -WebStatus $facts.WebStatus -ExceptionChain $facts.ExceptionChain -OperationChain $facts.OperationChain
     if ($facts.HttpStatus -eq 403 -and $Method -ne 'GET') { $script:R5WriteForbidden = $true }
     throw (Get-R5ManagementApiFailureCode -Method $Method -HttpStatus $facts.HttpStatus -WebStatus $facts.WebStatus -ExceptionType $facts.LeafExceptionType)
   } finally {
@@ -825,24 +869,108 @@ function Save-R5ReconciliationFingerprintSnapshot {
   } finally { $json=$null; $snapshot=$null }
 }
 
-function Assert-R5CanonicalDependenciesAbsent {
-  $body = ConvertTo-Json -InputObject ([ordered]@{query=$script:R5BaselineQuery}) -Compress
-  try { $response = Invoke-R5ManagementApi -Method POST -Path '/v1/projects/uttzuegoegquowakyfoh/database/query/read-only' -Body $body }
+function Invoke-R5AdmissionDatabaseRead([string]$Query,[string]$AdmissionRunId,[string]$ResumeCodeVersion) {
+  $body = ConvertTo-Json -InputObject ([ordered]@{query=$Query}) -Compress
+  try { $response = Invoke-R5ManagementApi -Method POST -Path '/v1/projects/uttzuegoegquowakyfoh/database/query/read-only' -Body $body -AdmissionRunId $AdmissionRunId -ResumeCodeVersion $ResumeCodeVersion }
   catch {
     if ($_.Exception.Message -cne 'R5_BASELINE_DATABASE_READ_PERMISSION_REQUIRED') { throw }
     # The standard endpoint also enforces read_only and documents an alternate
     # Database permission. Keep the SQL fixed and the visibility check mandatory.
-    $body = ConvertTo-Json -InputObject ([ordered]@{query=$script:R5BaselineQuery;read_only=$true}) -Compress
-    $response = Invoke-R5ManagementApi -Method POST -Path '/v1/projects/uttzuegoegquowakyfoh/database/query' -Body $body
+    $body = ConvertTo-Json -InputObject ([ordered]@{query=$Query;read_only=$true}) -Compress
+    $response = Invoke-R5ManagementApi -Method POST -Path '/v1/projects/uttzuegoegquowakyfoh/database/query' -Body $body -AdmissionRunId $AdmissionRunId -ResumeCodeVersion $ResumeCodeVersion
   }
   $rows = @(ConvertFrom-Json -InputObject $response.Content -ErrorAction Stop)
   if ($rows.Count -eq 1 -and $rows[0] -is [array]) { $rows = @($rows[0]) }
   if ($rows.Count -ne 1 -or $rows[0].full_visibility -isnot [bool] -or -not $rows[0].full_visibility) {
     throw 'R5_BASELINE_DATABASE_VISIBILITY_UNVERIFIED'
   }
+  return $rows[0]
+}
+
+function Assert-R5CanonicalDependenciesAbsent {
+  $row = Invoke-R5AdmissionDatabaseRead -Query $script:R5BaselineQuery
   foreach ($name in @('contexts','attempts','checkpoints','operations')) {
-    $count = $rows[0].$name
+    $count = $row.$name
     if (($count -isnot [int] -and $count -isnot [long]) -or $count -ne 0) { throw 'R5_BASELINE_DURABLE_DEPENDENCY_PRESENT_OR_UNVERIFIED' }
+  }
+}
+
+function Get-R5NewAdmissionQuery([string]$RunId) {
+  if ($RunId -cnotmatch '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+) {
+    throw 'R5_ADMISSION_NEW_UUID_REQUIRED'
+  }
+  return @"
+SELECT NOT (pg_catalog.row_security_active('public.plan_runs'::regclass)
+         OR pg_catalog.row_security_active('multiplan_recovery_isolated.canonical_contexts'::regclass)
+         OR pg_catalog.row_security_active('multiplan_recovery_isolated.attempts'::regclass)) AS full_visibility,
+       NOT EXISTS (SELECT 1 FROM public.plan_runs WHERE run_id='$RunId'::uuid)
+         AND NOT EXISTS (SELECT 1 FROM multiplan_recovery_isolated.canonical_contexts WHERE run_id='$RunId'::uuid)
+         AND NOT EXISTS (SELECT 1 FROM multiplan_recovery_isolated.attempts WHERE run_id='$RunId'::uuid) AS run_unused,
+       NOT EXISTS (SELECT 1 FROM multiplan_recovery_isolated.attempts WHERE lease_until>clock_timestamp()) AS no_active_lease
+"@
+}
+
+function Assert-R5NewAdmissionRun([string]$RunId) {
+  foreach ($marker in @('active-window.json','active-window-verified.json')) {
+    if (Test-Path -LiteralPath (Join-Path $script:R5ProfileHome $marker)) { throw 'R5_BASELINE_LOCAL_WINDOW_STATE_PRESENT' }
+  }
+  $query = Get-R5NewAdmissionQuery -RunId $RunId
+  $row = Invoke-R5AdmissionDatabaseRead -Query $query -AdmissionRunId $RunId
+  if ($row.run_unused -isnot [bool] -or !$row.run_unused -or $row.no_active_lease -isnot [bool] -or !$row.no_active_lease) {
+    throw 'R5_ADMISSION_RUN_OR_LEASE_CONFLICT'
+  }
+}
+
+function Get-R5ResumableCandidateRunQuery([string]$RunId,[string]$ExpectedCodeVersion) {
+  if ($RunId -cnotmatch '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$') {
+    throw 'R5_ADMISSION_RESUME_UUID_REQUIRED'
+  }
+  if ($ExpectedCodeVersion -cnotmatch '^[a-f0-9]{64}$') {
+    throw 'R5_ADMISSION_CANDIDATE_CODE_INVALID'
+  }
+  return @"
+SELECT NOT (pg_catalog.row_security_active('public.plan_runs'::regclass)
+         OR pg_catalog.row_security_active('multiplan_recovery_isolated.canonical_contexts'::regclass)
+         OR pg_catalog.row_security_active('multiplan_recovery_isolated.attempts'::regclass)
+         OR pg_catalog.row_security_active('multiplan_recovery_isolated.checkpoints'::regclass)) AS full_visibility,
+       EXISTS (SELECT 1 FROM public.plan_runs WHERE run_id='$RunId'::uuid AND status='GENERATING' AND (validator_json->'final_output_snapshot') IS NULL) AS run_generating,
+       EXISTS (SELECT 1 FROM multiplan_recovery_isolated.canonical_contexts WHERE run_id='$RunId'::uuid AND code_version='$ExpectedCodeVersion') AS context_matches_candidate,
+       EXISTS (SELECT 1 FROM multiplan_recovery_isolated.attempts WHERE run_id='$RunId'::uuid AND finished=false) AS attempt_unfinished,
+       NOT EXISTS (SELECT 1 FROM multiplan_recovery_isolated.attempts WHERE lease_until>clock_timestamp()) AS no_active_lease,
+       EXISTS (
+         SELECT 1
+         FROM (
+           SELECT c.payload::jsonb AS snap
+           FROM multiplan_recovery_isolated.checkpoints c
+           JOIN multiplan_recovery_isolated.attempts a ON a.attempt_id=c.attempt_id
+           WHERE a.run_id='$RunId'::uuid
+           ORDER BY c.revision DESC
+           LIMIT 1
+         ) latest,
+         jsonb_each(coalesce(latest.snap->'stages','{}'::jsonb)) st
+         WHERE st.value->>'operation'='COMPLETED' AND st.value->>'validation'='INCOMPLETE'
+       ) AS has_sealed_incomplete_stage
+"@
+}
+
+function Assert-R5ResumableCandidateRun([string]$RunId,[string]$ExpectedCodeVersion) {
+  foreach ($marker in @('active-window.json','active-window-verified.json')) {
+    if (Test-Path -LiteralPath (Join-Path $script:R5ProfileHome $marker)) { throw 'R5_BASELINE_LOCAL_WINDOW_STATE_PRESENT' }
+  }
+  $query = Get-R5ResumableCandidateRunQuery -RunId $RunId -ExpectedCodeVersion $ExpectedCodeVersion
+  $row = Invoke-R5AdmissionDatabaseRead -Query $query -AdmissionRunId $RunId -ResumeCodeVersion $ExpectedCodeVersion
+  if ($row.has_sealed_incomplete_stage -isnot [bool] -or $row.has_sealed_incomplete_stage) {
+    throw 'R5_ADMISSION_RESUME_SEALED_INCOMPLETE'
+  }
+  if ($row.context_matches_candidate -isnot [bool] -or !$row.context_matches_candidate) {
+    throw 'R5_ADMISSION_RESUME_VERSION_MISMATCH'
+  }
+  if ($row.run_generating -isnot [bool] -or !$row.run_generating -or $row.attempt_unfinished -isnot [bool] -or !$row.attempt_unfinished) {
+    throw 'R5_ADMISSION_RESUME_RUN_NOT_RESUMABLE'
+  }
+  if ($row.no_active_lease -isnot [bool] -or !$row.no_active_lease) {
+    throw 'R5_ADMISSION_RUN_OR_LEASE_CONFLICT'
   }
 }
 
@@ -1213,11 +1341,22 @@ function Read-R5AdmissionJournal {
   foreach ($name in $script:R5InvalidTemporaryNames) {
     if ([string]$record.temporary.$name -cnotmatch '^[a-f0-9]{64}$') { throw 'R5_ADMISSION_JOURNAL_INVALID' }
   }
+  if ($record.code_transition) {
+    $transition=$record.code_transition
+    if ([string]$transition.original -cnotmatch '^[a-f0-9]{64}$' -or
+        [string]$transition.candidate -cnotmatch '^[a-f0-9]{64}$' -or
+        $transition.original -ceq $transition.candidate -or
+        (Get-R5Sha256Hex $transition.original) -cne $record.code_digest) {
+      throw 'R5_ADMISSION_JOURNAL_INVALID'
+    }
+  }
   return $record
 }
 
 function Assert-R5ManagedAdmissionState([hashtable]$Remote,[object]$Record,[switch]$RequireAllTemporary) {
-  if ([string]$Remote[$script:R5VersionsName] -cne $Record.versions_digest -or [string]$Remote[$script:R5CanonicalName] -cne $Record.code_digest) {
+  $codeDigests=@($Record.code_digest)
+  if ($Record.code_transition) { $codeDigests+=@(Get-R5Sha256Hex $Record.code_transition.candidate) }
+  if ([string]$Remote[$script:R5VersionsName] -cne $Record.versions_digest -or [string]$Remote[$script:R5CanonicalName] -cnotin $codeDigests) {
     throw 'R5_ADMISSION_PINNED_VERSIONS_DRIFT'
   }
   $closed = Get-R5Sha256Hex '0'
@@ -1234,7 +1373,7 @@ function Assert-R5ManagedAdmissionState([hashtable]$Remote,[object]$Record,[swit
   }
 }
 
-function Save-R5AdmissionJournal([hashtable]$Remote,[Collections.IDictionary]$Values) {
+function Save-R5AdmissionJournal([hashtable]$Remote,[Collections.IDictionary]$Values,[string]$CandidateCode) {
   Assert-R5ClosedAdmission -Remote $Remote
   $temporary = [ordered]@{}
   foreach ($name in $script:R5InvalidTemporaryNames) {
@@ -1245,6 +1384,13 @@ function Save-R5AdmissionJournal([hashtable]$Remote,[Collections.IDictionary]$Va
     schema='MULTIPLAN_R5_ADMISSION_JOURNAL_V1'; project_ref=$script:R5ProjectRef
     versions_digest=$Remote[$script:R5VersionsName]; code_digest=$Remote[$script:R5CanonicalName]
     temporary=$temporary
+  }
+  if ($CandidateCode) {
+    Assert-R5RemoteVersionPair -Remote $Remote -Versions $script:versionsJson -CodeVersion $script:R5ApprovedCanonicalVersion
+    if ($CandidateCode -cnotmatch '^[a-f0-9]{64}$' -or $CandidateCode -ceq $script:R5ApprovedCanonicalVersion) {
+      throw 'R5_ADMISSION_CANDIDATE_CODE_INVALID'
+    }
+    $record.code_transition=[ordered]@{original=$script:R5ApprovedCanonicalVersion;candidate=$CandidateCode}
   }
   New-R5PrivateEncryptedFile -Path $script:R5JournalPath -PlainText (ConvertTo-Json -InputObject $record -Depth 6 -Compress)
   $null = Read-R5AdmissionJournal
@@ -1285,6 +1431,17 @@ function Restore-R5ManagedAdmission {
   foreach ($name in $script:R5ActivationGates) {
     if ([string]$remote[$name] -cne $zero) { throw 'R5_ADMISSION_SAFE_CLOSE_UNCONFIRMED' }
   }
+  if ($record.code_transition -and [string]$remote[$script:R5CanonicalName] -cne $record.code_digest) {
+    $payload=@(@{name=$script:R5CanonicalName;value=$record.code_transition.original})
+    $response=Invoke-R5ManagementApi -Method POST -Path $path -Body (ConvertTo-Json -InputObject $payload -Compress)
+    if ($response.Status -notin @(200,201)) { throw 'R5_ADMISSION_CODE_RESTORE_FAILED' }
+    $remote=Get-R5AdmissionSecretsForClose
+    Assert-R5ManagedAdmissionState -Remote $remote -Record $record
+    foreach ($name in $script:R5ActivationGates) {
+      if ([string]$remote[$name] -cne $zero) { throw 'R5_ADMISSION_SAFE_CLOSE_UNCONFIRMED' }
+    }
+    if ([string]$remote[$script:R5CanonicalName] -cne $record.code_digest) { throw 'R5_ADMISSION_CODE_RESTORE_UNCONFIRMED' }
+  }
   $remove = @($script:R5InvalidTemporaryNames | Where-Object { $remote.ContainsKey($_) })
   if ($remove.Count) {
     $response = Invoke-R5ManagementApi -Method DELETE -Path $path -Body (ConvertTo-Json -InputObject $remove -Compress)
@@ -1293,6 +1450,7 @@ function Restore-R5ManagedAdmission {
   }
   Assert-R5ManagedAdmissionState -Remote $remote -Record $record
   Assert-R5ClosedAdmission -Remote $remote
+  if ([string]$remote[$script:R5CanonicalName] -cne $record.code_digest) { throw 'R5_ADMISSION_CODE_RESTORE_UNCONFIRMED' }
   foreach ($name in @('active-window.json','active-window-verified.json')) {
     $marker = Join-Path $script:R5ProfileHome $name
     if (Test-Path -LiteralPath $marker -PathType Leaf) {
@@ -1326,18 +1484,35 @@ function Invoke-R5ManagementAdapter([string[]]$Arguments) {
     $envArg=@($Arguments | Where-Object { $_ -like '--env-file=*' }) | Select-Object -First 1
     if (-not $envArg) { throw 'R5_MGMT_ENV_FILE_ARGUMENT_INVALID' }
     $values=ConvertFrom-R5EnvFile ([string]$envArg)
+    $transitionStaged=$false
     if ($script:R5ManagedAdmission) {
       if (-not $script:R5WindowMode -or $values.Contains($script:R5CanonicalName) -or $values.Contains($script:R5VersionsName)) {
         throw 'R5_ADMISSION_WRITE_OUTSIDE_TEMPORARY_SCOPE'
       }
       $remote = Get-R5RemoteSecrets
-      Assert-R5RemoteVersionPair -Remote $remote -Versions $script:versionsJson -CodeVersion $script:codeVersion
       if (Test-Path -LiteralPath $script:R5JournalPath -PathType Leaf) {
+        Assert-R5RemoteVersionPair -Remote $remote -Versions $script:versionsJson -CodeVersion $script:codeVersion
         Assert-R5ManagedAdmissionState -Remote $remote -Record (Read-R5AdmissionJournal) -RequireAllTemporary
         if (@($values.Keys | Where-Object { $_ -notin $script:R5ActivationGates }).Count) { throw 'R5_ADMISSION_WINDOW_ALREADY_STAGED' }
+        if ($script:R5CandidateVersionAdmission) { Assert-LabRuntimePage }
       } else {
         if (@($script:R5ActivationGates | Where-Object { [string]$values[$_] -cne '0' }).Count) { throw 'R5_ADMISSION_INITIAL_GATES_NOT_CLOSED' }
-        Save-R5AdmissionJournal -Remote $remote -Values $values
+        if ($script:R5CandidateVersionAdmission) {
+          if (-not [string]::IsNullOrWhiteSpace($script:R5ResumeCandidateRunId)) {
+            $expectedResumeId=$script:R5ResumeCandidateRunId.Trim().ToLowerInvariant()
+            if ([string]$values['MULTIPLAN_PLAN_RUN_TEST_RUN_ID'] -cne $expectedResumeId) { throw 'R5_ADMISSION_RESUME_RUN_ID_MISMATCH' }
+            Assert-R5ResumableCandidateRun -RunId $expectedResumeId -ExpectedCodeVersion $script:codeVersion
+          } else {
+            Assert-R5NewAdmissionRun -RunId ([string]$values['MULTIPLAN_PLAN_RUN_TEST_RUN_ID'])
+          }
+          $remote=Get-R5RemoteSecrets
+          Save-R5AdmissionJournal -Remote $remote -Values $values -CandidateCode $script:codeVersion
+          $values[$script:R5CanonicalName]=$script:codeVersion
+          $transitionStaged=$true
+        } else {
+          Assert-R5RemoteVersionPair -Remote $remote -Versions $script:versionsJson -CodeVersion $script:codeVersion
+          Save-R5AdmissionJournal -Remote $remote -Values $values
+        }
       }
     } elseif (-not (Test-Path -LiteralPath $script:R5BackupPath -PathType Leaf)) { throw 'R5_MGMT_BACKUP_NOT_DURABLE' }
     $payloadList=[Collections.Generic.List[object]]::new()
@@ -1348,6 +1523,14 @@ function Invoke-R5ManagementAdapter([string[]]$Arguments) {
       $response=Invoke-R5ManagementApi -Method POST -Path $path -Body $body
       if ($response.Status -notin @(200,201)) { throw 'R5_MGMT_SECRETS_WRITE_FAILED' }
       $script:R5MutationAccepted=$true
+      if ($transitionStaged) {
+        $staged=Get-R5RemoteSecrets
+        Assert-R5RemoteVersionPair -Remote $staged -Versions $script:versionsJson -CodeVersion $script:codeVersion
+        Assert-R5ManagedAdmissionState -Remote $staged -Record (Read-R5AdmissionJournal) -RequireAllTemporary
+        if (@($script:R5ActivationGates | Where-Object { [string]$staged[$_] -cne (Get-R5Sha256Hex '0') }).Count) {
+          throw 'R5_ADMISSION_INITIAL_GATES_NOT_CLOSED'
+        }
+      }
       return [pscustomobject]@{ExitCode=0;Output=@()}
     } finally { $body=$null; $payload=$null; $values=$null }
   }
@@ -1448,7 +1631,8 @@ function Test-R5ManagedGateBaseline {
   if (Test-Path -LiteralPath $script:R5BackupPath) { throw 'R5_MGMT_PENDING_BASELINE_REQUIRES_RESTORE' }
   $before=Get-R5RemoteSecrets
   Assert-R5ClosedAdmission -Remote $before
-  Assert-R5RemoteVersionPair -Remote $before -Versions $script:versionsJson -CodeVersion $script:codeVersion
+  $expectedCode = if ($script:R5CandidateVersionAdmission) { $script:R5ApprovedCanonicalVersion } else { $script:codeVersion }
+  Assert-R5RemoteVersionPair -Remote $before -Versions $script:versionsJson -CodeVersion $expectedCode
   return $true
 }
 
@@ -1459,6 +1643,7 @@ function Invoke-R5ManagementWindow {
   $requestedAckLossProbe=[bool]$Request.EnableAckLossProbe
   $requestedInitializationId=[string]$Request.InitializationId
   $requestedRestorePending=[bool]$Request.RestorePending
+  $script:R5ManagementPhase='check-journal-and-mode'
   $dispatchMode=Get-R5ManagementDispatchMode -Request $Request
   if ($requestedOpenWindow -and $requestedRestorePending) { throw 'R5_MGMT_MODE_CONFLICT' }
   if ($requestedAckLossProbe -and -not $requestedOpenWindow) { throw 'R5_MGMT_ACK_LOSS_REQUIRES_OPEN_WINDOW' }
@@ -1466,14 +1651,57 @@ function Invoke-R5ManagementWindow {
   if ($journalPending -and -not $requestedRestorePending) { throw 'R5_ADMISSION_RESTORE_PENDING' }
   if ((Test-Path -LiteralPath $script:R5BackupPath -PathType Leaf) -and -not $requestedRestorePending) { throw 'R5_MGMT_PENDING_BASELINE_REQUIRES_RESTORE' }
   if ($requestedRestorePending) {
-    Get-R5SecretsManagementToken
+    if ($script:R5PromptForAdmissionTokens) {
+      $script:R5ManagementToken=Read-R5EphemeralManagementCredential 'Token WRITE vigente de Management API para secretos de LAB'
+    } else { Get-R5SecretsManagementToken }
     if ($journalPending) { Restore-R5ManagedAdmission }
     elseif (Test-Path -LiteralPath $script:R5BackupPath -PathType Leaf) { Restore-R5RemoteBaseline }
     else { throw 'R5_MGMT_NO_PENDING_BASELINE' }
     Write-Host 'R5_MANAGEMENT_PENDING_BASELINE=RESTORED_VERIFIED;DPAPI_BACKUP_RETAINED'
     return
   }
-  Get-R5SecretsManagementToken
+  if ($script:R5CandidateVersionAdmission) {
+    $resumingCandidate = -not [string]::IsNullOrWhiteSpace($script:R5ResumeCandidateRunId)
+    $normalizedResumeRunId = if ($resumingCandidate) { $script:R5ResumeCandidateRunId.Trim().ToLowerInvariant() } else { '' }
+    if ($resumingCandidate -and $normalizedResumeRunId -cnotmatch '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$') {
+      throw 'R5_ADMISSION_RESUME_UUID_REQUIRED'
+    }
+    if (!$requestedOpenWindow -or $requestedAckLossProbe -or !$script:R5CandidateEdgeEvidenceFile -or $script:R5AuthorizedTeacherId -or
+        (!$resumingCandidate -and $requestedInitializationId) -or
+        ($resumingCandidate -and $requestedInitializationId -and $requestedInitializationId.Trim().ToLowerInvariant() -cne $normalizedResumeRunId)) {
+      throw 'R5_ADMISSION_CANDIDATE_REQUIRES_INTERACTIVE_NEW_WINDOW'
+    }
+    if ($resumingCandidate) {
+      $Request = New-R5ManagementInvocationRequest -OpenWindow $requestedOpenWindow -EnableAckLossProbe $requestedAckLossProbe -InitializationId $normalizedResumeRunId -RestorePending $requestedRestorePending
+      $requestedInitializationId = $normalizedResumeRunId
+    }
+    $script:R5ManagementPhase='verify-candidate-evidence'
+    $verify=Join-Path $PSScriptRoot 'Test-R5VersionAdmission.ps1'
+    $null=& $verify -EdgeOnly -RequireWindowScope -EdgeEvidenceFile $script:R5CandidateEdgeEvidenceFile
+    if ($script:R5PromptForAdmissionTokens) {
+      $script:R5ManagementPhase='read-admin-and-write-credentials'
+      $script:R5DatabaseReadToken=Read-R5EphemeralManagementCredential 'Token ADMIN vigente para consultas de solo lectura de PostgreSQL LAB'
+      $script:R5ManagementToken=Read-R5EphemeralManagementCredential 'Token WRITE vigente de Management API para secretos de LAB'
+      if ($script:R5ManagementToken -ceq $script:R5DatabaseReadToken) { throw 'R5_MGMT_DISTINCT_CREDENTIALS_REQUIRED' }
+      $script:R5ManagementPhase='independent-credential-read-preflight'
+      & (Join-Path $PSScriptRoot 'Test-R5AdmissionCredentials.ps1') -WriteToken $script:R5ManagementToken -AdminToken $script:R5DatabaseReadToken
+      $script:R5ManagementPhase='check-remote-baseline-and-uuid'
+      $remote=Get-R5RemoteSecrets
+      Assert-R5ClosedAdmission -Remote $remote
+      $profile=Get-R5VerifiedVersionsRestoreCandidate
+      Assert-R5RemoteVersionPair -Remote $remote -Versions $profile.Value -CodeVersion $script:R5ApprovedCanonicalVersion
+      if ($resumingCandidate) {
+        $liveCandidate = Get-R5LiveCanonicalVersion
+        Assert-R5ResumableCandidateRun -RunId $normalizedResumeRunId -ExpectedCodeVersion $liveCandidate.Code
+      } else {
+        Assert-R5NewAdmissionRun -RunId ([guid]::NewGuid().ToString())
+      }
+      Write-Host 'R5_ADMISSION_READ_PREFLIGHT=PASS; gates closed; no temporaries; authenticated ADMIN and WRITE'
+    } else { $null=Initialize-R5CanonicalCredentials }
+  } else {
+    if ($script:R5PromptForAdmissionTokens -or -not [string]::IsNullOrWhiteSpace($script:R5ResumeCandidateRunId)) { throw 'R5_MGMT_MODE_CONFLICT' }
+    Get-R5SecretsManagementToken
+  }
   $script:R5ManagedAdmission=$true
   $script:R5WindowMode=$requestedOpenWindow
 
@@ -1482,6 +1710,11 @@ function Invoke-R5ManagementWindow {
   $launcher=Join-Path $PSScriptRoot 'Start-Multiplan-LAB.ps1'
   $oldLibraryOnly=$env:MULTIPLAN_R5_LAUNCHER_LIBRARY_ONLY
   . $launcher -LibraryOnly
+  $script:R5ManagementPhase='load-native-profile-security-module'
+  $securityManifest=Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1'
+  if (-not (Test-Path -LiteralPath $securityManifest -PathType Leaf)) { throw 'R5_LAB_NATIVE_SECURITY_MODULE_MISSING' }
+  Import-Module -Name $securityManifest -Scope Local -ErrorAction Stop
+  $script:R5ManagementPhase='load-protected-lab-profile'
   Set-ProcessProfile
   $windowHarness=Join-Path $PSScriptRoot 'Invoke-Controlled-LabR5Window.ps1'
   $oldDotSource=$env:MULTIPLAN_R5_WINDOW_DOT_SOURCE_ONLY
@@ -1491,6 +1724,14 @@ function Invoke-R5ManagementWindow {
   $script:labCliAdapterMode=$true
   $script:labCanonicalVersionsPinned=$true
   $script:labManagedAdmissionMode=$true
+  if ($script:R5CandidateVersionAdmission) {
+    $integratedRoot=Join-Path $env:USERPROFILE '.codex\worktrees\multiplan-integrated-r5\multiplan-consolidation-r1-test'
+    if ((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path -cne $integratedRoot) {
+      throw 'R5_ADMISSION_INTEGRATED_CHECKOUT_REQUIRED'
+    }
+    $script:repoRoot=$integratedRoot
+    $script:labCandidateVersionAdmission=$true
+  }
   $script:labPauseAfterFirstStage=$script:R5PauseAfterFirstStage
   $script:labAuthorizedTeacherId=$script:R5AuthorizedTeacherId
   # Keep these scriptblocks in the current PowerShell scope. GetNewClosure()
@@ -1503,6 +1744,7 @@ function Invoke-R5ManagementWindow {
   $script:labRemoteStateReadAction={ Get-R5RemoteCurrentStateSummary }
 
   try {
+    $script:R5ManagementPhase='controlled-window'
     Write-Host ('R5_MANAGER_DISPATCH=' + $dispatchMode)
     Invoke-R5WindowRequest -Request $Request -Invoker {
       param($open,$ackLoss,$initializationId)
@@ -1656,11 +1898,17 @@ if ($script:R5AuthorizedTeacherId -and (-not $OpenWindow -or -not $script:R5Paus
   if ($script:R5AuthorizedTeacherId -and -not $PSCmdlet.ShouldProcess('Supabase-LAB '+$script:R5ProjectRef,'open the explicitly authorized eight-minute acceptance window for the selected teacher and run')) { exit 0 }
   $managementLock=$null
   try {
+    $script:R5ManagementPhase='acquire-local-management-lock'
     if ($script:R5InvocationRequest.OpenWindow -or $script:R5InvocationRequest.RestorePending) { $managementLock=Enter-R5ManagementLock }
     Invoke-R5ManagementWindow -Request $script:R5InvocationRequest
   }
   catch {
     $code=$_.Exception.Message
+    $origin=$_.InvocationInfo
+    $file=if ($origin.ScriptName) { [IO.Path]::GetFileName($origin.ScriptName) } else { 'none' }
+    $id=($_.FullyQualifiedErrorId -split ',')[0]
+    if ($id -cnotmatch '^[A-Za-z][A-Za-z0-9_.-]{0,63}$') { $id='redacted' }
+    Write-Host ('R5_MGMT_LOCAL_FAILURE=operation:'+$script:R5ManagementPhase+';file:'+$file+';line:'+$origin.ScriptLineNumber+';exception:'+$_.Exception.GetType().Name+';error_id:'+$id)
     if ($code -notmatch '^R5_[A-Z0-9_]+(?::[A-Za-z0-9_, -]+)?$') { $code='R5_MGMT_OPERATION_FAILED' }
     Write-Host ('R5_MANAGEMENT_WINDOW_RESULT=BLOCKED:'+ $code)
     if (Test-Path -LiteralPath $script:R5JournalPath -PathType Leaf) { Write-Host 'R5_MANAGEMENT_RECOVERY=Run the same script with -RestorePending under the same Windows user; encrypted journal retained.' }
