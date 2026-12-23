@@ -292,3 +292,17 @@ test('Shadow persists final 503 UNAVAILABLE cleanly after exhausting bounded ret
  assert.equal(durable.body.provider_status,503);
  assert.equal(durable.body.code,'PROVIDER_ERROR');
 });
+
+test('Shadow coordinator accepts certified sessiongraph durable request_ids while rejecting arbitrary or traversal prefixes',async()=>{
+ const s=setup(),send=scopeFetch(s);
+ for(const prefix of ['sessiongraph-generate-','sessiongraph-repair-','sessiongraph-review-','sessiongraph-review-worked-','sessiongraph-review-methodology-','sessiongraph-review-functional-']){
+  const request_id=`${prefix}${randomUUID()}`;
+  const res=await send(R5_SHADOW_LAB_ENDPOINT,{method:'POST',body:JSON.stringify(generationBody(request_id))});
+  assert.equal(res.status,202,`expected 202 for ${prefix}`);
+ }
+ await Promise.all(s.jobs);
+ assert.equal(s.providerCalls.length,6);
+ for(const badId of ['sessiongraph-../evil',`sessiongraph-unknown-${randomUUID()}`,'not-a-uuid','']){
+  await assert.rejects(()=>send(R5_SHADOW_LAB_ENDPOINT,{method:'POST',body:JSON.stringify(generationBody(badId))}),/R5_SHADOW_COORDINATOR_BINDING_INVALID/);
+ }
+});

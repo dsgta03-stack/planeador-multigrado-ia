@@ -368,7 +368,7 @@ function Test-LabServer([switch]$RequireR5) {
   if ($RequireR5) {
     if (-not $html.Contains('data-plan-run-preflight="1"')) { throw 'R5_LAB_SERVER_R5_LOCAL_FLAGS_NOT_CONFIRMED' }
     $integratedRoot = Join-Path $env:USERPROFILE '.codex\worktrees\multiplan-integrated-r5\multiplan-consolidation-r1-test'
-    if ($script:RepoRoot -ceq $integratedRoot -and ($healthJson.r5WindowScoped -ne $true -or [string]$healthJson.r5CodeVersion -cnotmatch '^[0-9a-f]{64}$')) {
+    if ($script:RepoRoot -ceq $integratedRoot -and (($healthJson.r5WindowScoped -ne $true -and $healthJson.r5PersistentLabMode -ne $true) -or [string]$healthJson.r5CodeVersion -cnotmatch '^[0-9a-f]{64}$')) {
       throw 'R5_LAB_SERVER_R5_LOCAL_FLAGS_NOT_CONFIRMED'
     }
     if (-not $html.Contains('/api/r5/window-probe') -or -not $html.Contains('ensureR5WindowAuthorization')) { throw 'R5_LAB_SERVER_WINDOW_PROBE_NOT_READY' }

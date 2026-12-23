@@ -53,7 +53,7 @@ export function providerPdaReviewShapeSchema(strict){
  for(const field of ['official_span','anchor_quote','contribution_quote','operation_quote','evidence_quote'])
   delete component.properties[field];
  for(const field of ['official_ref','anchor_ref','contribution_ref','operation_ref','evidence_ref']){
-  component.properties[field]={type:'array',items:{type:'integer'}};
+  component.properties[field]={type:'array',items:{type:'integer'},minItems:1,maxItems:2};
   ranges.push(field);
  }
  component.required=ranges;

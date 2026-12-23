@@ -24,7 +24,8 @@ export function buildInitialStageCheckpoint({sources,options={},config,canonical
 const names={projectCompositionProvider:'PROJECT_COMPOSITION',blueprintRunner:'PROJECT_BLUEPRINT',sessionAuthor:'SESSION_AUTHORING',sessionRepair:'SESSION_REPAIR',sessionReview:'SESSION_REVIEW'};
 const authorGraph=(name,result,args,graphId)=>{
  const ctx=args[0],source={...ctx.sources,blueprint:ctx.blueprint,approval:ctx.approval};
- return compileSessionGraph(normalizeSessionGraphAuthoring(result.proposal??result.output??result,source),source,{graph_id:graphId,revision:name==='sessionRepair'?2:1}).graph;
+ const rev=name==='sessionRepair'?(Number.isInteger(ctx.repair_attempt)&&ctx.repair_attempt>=1?ctx.repair_attempt+1:2):1;
+ return compileSessionGraph(normalizeSessionGraphAuthoring(result.proposal??result.output??result,source),source,{graph_id:graphId,revision:rev}).graph;
 };
 export function stageCheckpointState(record,expectedInputHash=null){
  if(!record)return 'ABSENT';
@@ -47,7 +48,8 @@ function checkArtifact(name,artifact,args,graphId){
  const ctx=args[0],source={...ctx.sources,blueprint:ctx.blueprint,approval:ctx.approval};
  const proposal=artifact.proposal??artifact.output??artifact;
  if(artifact.status==='BLUEPRINT_REVISION_REQUIRED')return 'REJECTED';
- try{compileSessionGraph(normalizeSessionGraphAuthoring(proposal,source),source,{graph_id:graphId,revision:name==='sessionRepair'?2:1});}catch{return 'REJECTED';}
+ const rev=name==='sessionRepair'?(Number.isInteger(ctx.repair_attempt)&&ctx.repair_attempt>=1?ctx.repair_attempt+1:2):1;
+ try{compileSessionGraph(normalizeSessionGraphAuthoring(proposal,source),source,{graph_id:graphId,revision:rev});}catch{return 'REJECTED';}
  return 'VALID'; // Authoring/compile contract only; not pedagogical approval.
 }
 export async function withStageRecovery({sources,drivers,options},continuePipeline){

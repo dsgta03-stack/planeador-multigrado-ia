@@ -16,14 +16,15 @@ export function initializationTestWindow({owner,runId,starts,expires},now=Date.n
  const start=Date.parse(starts),end=Date.parse(expires);
  return ownerId(owner)&&uuid(runId)&&explicitUtc(starts)&&explicitUtc(expires)&&end>start&&end-start<=600000&&now>=start&&now<end;
 }
-/** @param {{db?:any,authorization?:string,body?:any,admission?:{owner:string,runId:string,starts:string,expires:string}|null,now?:()=>number}} options */
-export async function initializePlanRun({db,authorization,body,admission=null,now=Date.now}={}){
+/** @param {{db?:any,authorization?:string,body?:any,admission?:{owner:string,runId:string,starts:string,expires:string}|null,allowedOwners?:Set<string>|null,now?:()=>number}} options */
+export async function initializePlanRun({db,authorization,body,admission=null,allowedOwners=null,now=Date.now}={}){
  if(typeof authorization!=='string'||!/^Bearer \S+$/.test(authorization))return reply(401,'PLAN_RUN_AUTH_REQUIRED');
  // Same Supabase Auth verification as beta9/beta10 and snapshot persistence.
  let auth;
  try{auth=await db.auth.getUser(authorization.slice(7));}catch{return reply(503,'PLAN_RUN_AUTH_UNAVAILABLE');}
  const owner=auth?.data?.user?.id;
  if(auth?.error||!ownerId(owner))return reply(401,'PLAN_RUN_AUTH_REQUIRED');
+ if(allowedOwners&&!allowedOwners.has(owner.toLowerCase()))return reply(403,'PLAN_RUN_TEST_ACCESS_DENIED');
  if(admission&&(!initializationTestWindow(admission,now())||owner.toLowerCase()!==admission.owner.toLowerCase()||!uuid(body?.initialization_id)||body.initialization_id.toLowerCase()!==admission.runId.toLowerCase()))return reply(403,'PLAN_RUN_TEST_ACCESS_DENIED');
  if(!body||typeof body!=='object'||Array.isArray(body)||body.mode!=='NEW'||!uuid(body.initialization_id)||!body.input_json||typeof body.input_json!=='object'||Array.isArray(body.input_json))return reply(400,'PLAN_RUN_INITIALIZATION_INVALID');
  const run=body.initialization_id.toLowerCase(),input=planRunInput(body.input_json);

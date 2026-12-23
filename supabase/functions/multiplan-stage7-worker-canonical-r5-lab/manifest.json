@@ -7,7 +7,7 @@
   "sql_final6_sha256": "de3b0043c0da8acca43afe79d2ca44058f06982b041e93ab5b5ecc09a2f71255",
   "sql_security_v2_version": "R5_SECURITY_V2",
   "sql_security_v2_sha256": "77b6c6ea44102d9b6f3516a3725128b48193eaac00df24946f490cac8e5fd18b",
-  "source_digest": "026455094f490eb4358e3bdec4bc20d4e27d39add31c5b5ac2ff127b476098d9",
+  "source_digest": "7a6b923b307a271a3c3612b72283b4e2b70862e97c39a79102e45691b904205d",
   "files": {
     "deno.json": "ad96607dc85ece9dedbce04676fa0cc7ac3904ba6672f2aed09ef0e2ea635f5b",
     "deno.lock": "475839abde8d36e71051f3ece56a709ea5e67950672c5249d775345cf9fed220",
@@ -28,9 +28,9 @@
     "vendor/worker-core.mjs": "a43dc47ec4b5ef33477a2478b0e83df4ed5944126af1196247d053efce77d7dc"
   },
   "shared_dependencies": {
-    "supabase/functions/_shared/r5-coordinator-auth.mjs": "d171d152e1599296e6ce17d71b9f2f2eceb1da5ec29faaacdbe3a6cfdf0539d7",
+    "supabase/functions/_shared/r5-coordinator-auth.mjs": "78d60663c8ba151866ca3045304e248a6fa8697562b3bdc205799e51819e6cf1",
     "supabase/functions/_shared/r5-identity-assertion.mjs": "ed9c073b94febe9156dfb517cf50de35a63378a042dccf795509eaa0961c1e9b",
-    "supabase/functions/_shared/r5-window-scope.mjs": "39cd076f7df6fdbd5b32b90e40bd0210be15d9524f2c65fcdbc27aa5a2c94c6b",
+    "supabase/functions/_shared/r5-window-scope.mjs": "439016d15f66aa172eec66a72ccc85655402c51e972a51da7dcdc407bb840a6b",
     "supabase/functions/_shared/supabase-root-ca-2021.mjs": "de89b1a58429981e2049bc49c3a359f1ea2b76855337cac61135559a4e3d89b3"
   }
 }

@@ -40,7 +40,7 @@ export function ltgDecisionAuthority(matrix){
  return {
   fixed_decisions:matrix.filter(r=>!r.eligible).map(r=>({session:r.session,project_id:r.project_id,decision:'NOT_RECOMMENDED',reason:'No existe una combinacion curricular LTG autorizada para esta sesion.'})),
   provider_rows:matrix.filter(r=>r.eligible).map(r=>({row_id:'LTG_ROW_'+hash({session:r.session,project_id:r.project_id}),session:r.session,project_id:r.project_id,role:r.role})),
-  instruction:'En la respuesta, ltg_decisions y ltg_use identifican el LTG exclusivamente mediante row_id de provider_rows; NO contienen project_id, role ni otra identidad del proyecto. El motor resuelve row_id a la sesion y proyecto autorizados. Omite todas las fixed_decisions: el motor las ensamblara sin pedirte que las copies. Una fila desconocida, fija o de otra sesion sera rechazada, nunca corregida. Conserva la obligacion CORE global de uso valido en alguna fila elegible.'
+  instruction:'En la respuesta, ltg_decisions y ltg_use identifican el LTG exclusivamente mediante row_id de provider_rows cuya propiedad session sea EXACTAMENTE igual a session_number; NO contienen project_id, role ni otra identidad del proyecto. NUNCA reutilices un row_id de otra sesión. Si una sesión no tiene ninguna fila en provider_rows (todas sus filas pertenecen a fixed_decisions), DEBES devolver ltg_decisions: [] y ltg_use: [] en todas sus actividades. El motor resuelve row_id a la sesion y proyecto autorizados y ensamblara todas las fixed_decisions sin pedirte que las copies. Una fila desconocida, fija o de otra sesion sera rechazada, nunca corregida. Conserva la obligacion CORE global de uso valido en alguna fila elegible.'
  };
 }
 

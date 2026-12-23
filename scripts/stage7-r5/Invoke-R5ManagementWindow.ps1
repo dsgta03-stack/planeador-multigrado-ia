@@ -22,6 +22,27 @@ param(
   [switch]$LibraryOnly
 )
 
+# Load Windows PowerShell's own modules before evidence verification or DPAPI.
+# Do not search an inherited PSModulePath or reimport a loaded native module:
+# a second type-data import can fail before credential routing is read.
+if ($PSVersionTable.PSEdition -eq 'Desktop') {
+  foreach ($nativeModule in @('Microsoft.PowerShell.Management','Microsoft.PowerShell.Utility','Microsoft.PowerShell.Security')) {
+    $nativeRoot = [IO.Path]::Combine($PSHOME,'Modules',$nativeModule)
+    $nativeManifest = [IO.Path]::Combine($nativeRoot,$nativeModule+'.psd1')
+    if (-not [IO.File]::Exists($nativeManifest)) { throw ('R5_MGMT_NATIVE_MODULE_MISSING:'+$nativeModule) }
+    $loadedNative = @(Get-Module -Name $nativeModule)
+    foreach ($module in $loadedNative) {
+      if (-not $module.Path -or -not $module.Path.StartsWith($nativeRoot+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) {
+        throw ('R5_MGMT_NATIVE_MODULE_CONFLICT:'+$nativeModule)
+      }
+    }
+    if ($loadedNative.Count -eq 0) {
+      Import-Module -Name $nativeManifest -Scope Local -ErrorAction Stop
+    }
+  }
+  $nativeModule=$null; $nativeRoot=$null; $nativeManifest=$null; $loadedNative=$null; $module=$null
+}
+
 # Capture the caller's request before dot-sourcing the window harness. The
 # harness has its own param() block; dot-sourcing it can rebind variables such
 # as $OpenWindow and $InitializationId in this scope. The immutable request
@@ -138,7 +159,7 @@ function Assert-R5TokenFileOwner([string]$TokenPath=$script:R5TokenPath) {
   if (-not (Test-Path -LiteralPath $TokenPath -PathType Leaf)) { throw 'R5_MGMT_DPAPI_TOKEN_FILE_MISSING' }
   $item = Get-Item -LiteralPath $TokenPath -Force -ErrorAction Stop
   if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'R5_MGMT_DPAPI_TOKEN_FILE_NOT_LOCAL' }
-  $acl = Get-Acl -LiteralPath $TokenPath -ErrorAction Stop
+  $acl = Microsoft.PowerShell.Security\Get-Acl -LiteralPath $TokenPath -ErrorAction Stop
   $sid = Get-R5CurrentSid
   $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
   if ($owner -cne $sid) { throw 'R5_MGMT_DPAPI_WRONG_WINDOWS_IDENTITY' }
@@ -160,7 +181,7 @@ function Read-R5ManagementToken([string]$TokenPath) {
     if ([string]::IsNullOrWhiteSpace($cipher) -or ($cipher.Length % 2) -ne 0 -or $cipher -cnotmatch '^[0-9A-Fa-f]+$') {
       throw 'R5_MGMT_DPAPI_CIPHERTEXT_FORMAT_INVALID'
     }
-    $secure = ConvertTo-SecureString -String $cipher -ErrorAction Stop
+    $secure = Microsoft.PowerShell.Security\ConvertTo-SecureString -String $cipher -ErrorAction Stop
     if ($secure.Length -lt 20) { throw 'R5_MGMT_DPAPI_TOKEN_INVALID' }
     $pointer = [IntPtr]::Zero
     try {
@@ -191,7 +212,7 @@ function Resolve-R5ManagedTokenFile([string]$Name) {
 
 function Get-R5CredentialRouting {
   if (-not (Test-Path -LiteralPath $script:R5CredentialRoutingPath -PathType Leaf)) { return $null }
-  $record = ConvertFrom-Json -InputObject (Read-R5PrivateEncryptedFile -Path $script:R5CredentialRoutingPath) -ErrorAction Stop
+  $record = Microsoft.PowerShell.Utility\ConvertFrom-Json -InputObject (Read-R5PrivateEncryptedFile -Path $script:R5CredentialRoutingPath) -ErrorAction Stop
   if ($record.schema -cne 'MULTIPLAN_R5_MANAGEMENT_CREDENTIAL_ROUTING_V1' -or $record.project_ref -cne $script:R5ProjectRef -or
       [string]$record.admin_file -ieq [string]$record.write_file) { throw 'R5_MGMT_CREDENTIAL_ROUTING_INVALID' }
   $null = Resolve-R5ManagedTokenFile -Name $record.admin_file
@@ -1255,14 +1276,14 @@ function New-R5PrivateEncryptedFile {
   $acl.SetAccessRuleProtection($true,$false)
   $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule([Security.Principal.SecurityIdentifier]::new($sid),'FullControl','Allow')))
   $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule([Security.Principal.SecurityIdentifier]::new('S-1-5-18'),'FullControl','Allow')))
-  $secure = ConvertTo-SecureString -String $PlainText -AsPlainText -Force
+  $secure = Microsoft.PowerShell.Security\ConvertTo-SecureString -String $PlainText -AsPlainText -Force
   try {
-    $cipher = ConvertFrom-SecureString -SecureString $secure -ErrorAction Stop
+    $cipher = Microsoft.PowerShell.Security\ConvertFrom-SecureString -SecureString $secure -ErrorAction Stop
     $stream = [IO.File]::Open($Path,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
     $stream.Dispose()
     try {
-      Set-Acl -LiteralPath $Path -AclObject $acl -ErrorAction Stop
-      $check = Get-Acl -LiteralPath $Path -ErrorAction Stop
+      Microsoft.PowerShell.Security\Set-Acl -LiteralPath $Path -AclObject $acl -ErrorAction Stop
+      $check = Microsoft.PowerShell.Security\Get-Acl -LiteralPath $Path -ErrorAction Stop
       if (-not $check.AreAccessRulesProtected -or $check.GetOwner([Security.Principal.SecurityIdentifier]).Value -cne $sid) { throw 'R5_MGMT_BACKUP_ACL_REJECTED' }
       foreach ($rule in $check.Access) {
         $ruleSid = $rule.IdentityReference
@@ -1278,7 +1299,7 @@ function New-R5PrivateEncryptedFile {
 function Read-R5PrivateEncryptedFile {
   param([Parameter(Mandatory=$true)][string]$Path)
   if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'R5_MGMT_BACKUP_MISSING' }
-  $acl = Get-Acl -LiteralPath $Path -ErrorAction Stop
+  $acl = Microsoft.PowerShell.Security\Get-Acl -LiteralPath $Path -ErrorAction Stop
   $sid = Get-R5CurrentSid
   if (-not $acl.AreAccessRulesProtected -or $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -cne $sid) { throw 'R5_MGMT_BACKUP_ACL_REJECTED' }
   foreach ($rule in $acl.Access) {
@@ -1287,7 +1308,7 @@ function Read-R5PrivateEncryptedFile {
     if ($ruleSid.Value -notin @($sid,'S-1-5-18')) { throw 'R5_MGMT_BACKUP_ACL_REJECTED' }
   }
   $cipher = [IO.File]::ReadAllText($Path)
-  $secure = ConvertTo-SecureString -String $cipher -ErrorAction Stop
+  $secure = Microsoft.PowerShell.Security\ConvertTo-SecureString -String $cipher -ErrorAction Stop
   $pointer = [IntPtr]::Zero
   try {
     $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
@@ -1710,10 +1731,6 @@ function Invoke-R5ManagementWindow {
   $launcher=Join-Path $PSScriptRoot 'Start-Multiplan-LAB.ps1'
   $oldLibraryOnly=$env:MULTIPLAN_R5_LAUNCHER_LIBRARY_ONLY
   . $launcher -LibraryOnly
-  $script:R5ManagementPhase='load-native-profile-security-module'
-  $securityManifest=Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1'
-  if (-not (Test-Path -LiteralPath $securityManifest -PathType Leaf)) { throw 'R5_LAB_NATIVE_SECURITY_MODULE_MISSING' }
-  Import-Module -Name $securityManifest -Scope Local -ErrorAction Stop
   $script:R5ManagementPhase='load-protected-lab-profile'
   Set-ProcessProfile
   $windowHarness=Join-Path $PSScriptRoot 'Invoke-Controlled-LabR5Window.ps1'
