@@ -9,12 +9,12 @@ import {initializePlanRun} from '../supabase/functions/initialize-plan-run-v1/co
 import {createConsolidatedServer} from '../lib/consolidation-r1/server.mjs';
 const user='20000000-0000-4000-8000-000000000001',foreign='20000000-0000-4000-8000-000000000002';
 const jwt='Bearer SYNTHETIC_USER_TOKEN',key='sb_publishable_synthetic';
-function browser({enabled=true,storage=new Map(),transport=async()=>new Response('{}',{status:503}),storageFails=false,windowAuthorization=null}={}){
+function browser({enabled=true,persistent=false,storage=new Map(),transport=async()=>new Response('{}',{status:503}),storageFails=false,windowAuthorization=null}={}){
  const controls=[],calls=[],probes=[],windowControls=[];
  const context=vm.createContext({TextEncoder,Uint8Array,Headers,crypto:webcrypto,
   sessionStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>{if(storageFails)throw Error('synthetic storage failure');storage.set(k,v);}},
   state:{grades:[1,2,3,4,5,6],selected:{p5:{pda_id:'p5',grade:5},p6:{pda_id:'p6',grade:6}},students:{}},
-  document:{currentScript:{getAttribute:()=>enabled?'1':null},querySelector:()=>null,getElementById:id=>id==='rebuild'?{parentElement:{appendChild:x=>controls.push(x)}}:id==='contextCard'?{prepend:panel=>windowControls.push(...panel.children)}:{value:'synthetic'},createElement:()=>({children:[],append(...nodes){this.children.push(...nodes);},setAttribute(){}})},
+  document:{currentScript:{getAttribute:name=>enabled&&(name==='data-plan-run-preflight'||persistent&&name==='data-r5-persistent-lab')?'1':null},querySelector:()=>null,getElementById:id=>id==='rebuild'?{parentElement:{appendChild:x=>controls.push(x)}}:id==='contextCard'?{prepend:panel=>windowControls.push(...panel.children)}:{value:'synthetic'},createElement:()=>({children:[],append(...nodes){this.children.push(...nodes);},setAttribute(){}})},
   window:{fetch:async(url,init)=>{
    if(url==='/api/r5/window-probe'){
     probes.push({url,init});
@@ -39,6 +39,21 @@ test('the existing-run control verifies the window without generating and only i
  assert.deepEqual(JSON.parse(b.calls[0].init.body),{run_id:run,request_id:run});
  assert.match(status.textContent,/Checkpoint inicial confirmado/);
 });
+test('persistent mode needs fresh admission and keeps the same UUID after an ambiguous block',async()=>{
+ const denied=browser({persistent:true});
+ assert.equal(denied.context.window.MultiplanR5WindowAuthorization.status().authorized,false);
+ await assert.rejects(denied.send(),/ADMISSION_UNCONFIRMED/);
+ assert.equal(denied.calls.length,0);
+ const b=browser({persistent:true,windowAuthorization:{code:'R5_PERSISTENT_LAB_ACTIVE',active:true,persistent:true},
+  transport:async()=>Response.json({code:'R5_RECOVERY_BLOCKED'},{status:409})});
+ await b.send();await b.send();
+ assert.equal(b.probes.length,2);
+ const id=b.calls[0].init.headers.get('x-multiplan-initialization-id');
+ const second=JSON.parse(b.calls[1].init.body);
+ assert.equal(second.plan_run_mode,'RESUME');
+ assert.equal(second.run_id,id);
+});
+
 function service(){
  const s={rows:new Map(),authValid:true,writeFails:false,loseAfterCommit:false,pipeline:0,inserts:0,dispatches:0,headers:[]};
  const db={auth:{getUser:async token=>{assert.equal(token,jwt.slice(7));return s.authValid?{data:{user:{id:user}}}:{error:{status:401}};}},from:()=>{

@@ -20,9 +20,9 @@ test('persistentLabR5Mode only activates for LAB project URL and never productio
   assert.equal(persistentLabR5Mode(mapEnv({ MULTIPLAN_R5_PERSISTENT_LAB_MODE: '0', SUPABASE_URL: LAB_URL })), false);
 });
 
-test('assertR5WindowScope admits authenticated LAB owner in persistent mode, enforces optional allowlist, and fails closed on production', () => {
+test('assertR5WindowScope requires explicit authenticated LAB owner in persistent mode, enforces allowlist, and fails closed on production', () => {
   const labEnv = mapEnv({ MULTIPLAN_R5_PERSISTENT_LAB_MODE: '1', SUPABASE_URL: LAB_URL });
-  assert.doesNotThrow(() => assertR5WindowScope(labEnv, { owner: ownerA, run_id: runA }));
+  assert.throws(() => assertR5WindowScope(labEnv, { owner: ownerA, run_id: runA }), /RECOVERY_FORBIDDEN/);
   assert.throws(() => assertR5WindowScope(labEnv, { owner: 'bad', run_id: runA }), /RECOVERY_FORBIDDEN/);
 
   const allowEnv = mapEnv({ MULTIPLAN_R5_PERSISTENT_LAB_MODE: '1', SUPABASE_URL: LAB_URL, MULTIPLAN_R5_LAB_ALLOWED_USERS: ownerA });
@@ -31,10 +31,12 @@ test('assertR5WindowScope admits authenticated LAB owner in persistent mode, enf
 
   const prodEnv = mapEnv({ MULTIPLAN_R5_PERSISTENT_LAB_MODE: '1', SUPABASE_URL: PROD_URL });
   assert.throws(() => assertR5WindowScope(prodEnv, { owner: ownerA, run_id: runA }), /RECOVERY_FORBIDDEN/);
-  assert.equal(allowedLabR5Owners(labEnv), null);
+  for(const raw of [undefined, '', ' ', ',', ownerA+',', ownerA+',bad']) {
+    assert.throws(()=>allowedLabR5Owners(mapEnv({MULTIPLAN_R5_LAB_ALLOWED_USERS:raw})), /RECOVERY_FORBIDDEN/);
+  }
 });
 
-test('initializePlanRun in persistent mode requires JWT and enforces optional allowedOwners without ephemeral window', async () => {
+test('initializePlanRun in persistent mode requires JWT and enforces explicit allowedOwners without ephemeral window', async () => {
   const db = {
     auth: {
       getUser: async token => token === 'tok-a'
@@ -86,11 +88,20 @@ test('window probe verifies teacher JWT in persistent LAB mode without active-wi
     MULTIPLAN_R5_PERSISTENT_LAB_MODE: '1',
     MULTIPLAN_STAGE7_R5_REQUIRE_WINDOW_SCOPE: '0',
   };
-  const makeProbe = authStatus => {
+  const makeProbe = (authStatus,allowed=ownerA) => {
     const out = {};
     const handler = createR5WindowAuthorizationProbe({
       env,
-      fetchImpl: async () => Response.json(authStatus === 200 ? { id: ownerA } : { code: 'invalid' }, { status: authStatus }),
+      fetchImpl: async (url,opts) => {
+        if(url===LAB_URL+'/auth/v1/user')return Response.json(authStatus===200?{id:ownerA}:{code:'invalid'},{status:authStatus});
+        assert.equal(url,LAB_URL+'/functions/v1/initialize-plan-run-v1');
+        assert.deepEqual(JSON.parse(opts.body),{mode:'R5_AUTHORIZATION_PROBE'});
+        if(!allowed)return Response.json({code:'PLAN_RUN_INITIALIZATION_INVALID'},{status:400});
+        const res=await initializePlanRun({db:{auth:{getUser:async()=>({data:{user:{id:ownerA}}})},
+          from:()=>assert.fail('probe touched plan_runs')},authorization:opts.headers.authorization,
+          body:JSON.parse(opts.body),allowedOwners:new Set([allowed])});
+        return Response.json(res.body,{status:res.http_status});
+      },
       readWindow: async () => { throw Error('SHOULD_NOT_READ_WINDOW_FILE'); },
       bearer: req => req.headers.authorization || '',
       readBody: async () => '{}',
@@ -104,6 +115,11 @@ test('window probe verifies teacher JWT in persistent LAB mode without active-wi
   assert.equal(ok.out.body.code, 'R5_PERSISTENT_LAB_ACTIVE');
   assert.equal(ok.out.body.persistent, true);
 
+  for(const [allowed,status] of [[ownerB,403],[null,503]]){
+    const blocked=makeProbe(200,allowed);
+    await blocked.handler({method:'POST',headers:{authorization:'Bearer valid-jwt'}},{});
+    assert.equal(blocked.out.status,status);
+  }
   const rejected = makeProbe(401);
   await rejected.handler({ method: 'POST', headers: { authorization: 'Bearer expired-jwt' } }, {});
   assert.equal(rejected.out.status, 401);

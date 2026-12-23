@@ -11,6 +11,30 @@ import {sessionGraphGate} from '../session-graph-v1/gate.mjs';
 import {criticalClaimsGate,buildCriticalClaimsReviewRequest} from './critical-audit.mjs';
 import {localReviewCodeVersion,openCanonicalRecoveryContext} from './local-review-checkpoint.mjs';
 import {withProviderOperations} from './provider-operations.mjs';
+// Shared by the read-only pre-lease inspection and the fenced replay.
+// A provider receipt proves delivery only. It cannot promote a rejected stage.
+export function verifyStageChain(state){
+   if(state?.version!==STAGE_CHECKPOINT_VERSION||!state.stages||Array.isArray(state.stages))throw Error('STAGE_CHECKPOINT_INCOMPATIBLE_DESCENDANTS');
+   if(state.review_state&&(state.review_state.data==null||state.review_state.digest!==hash(state.review_state.data)))throw Error('STAGE_CHECKPOINT_CORRUPT');
+   if(state.final&&(state.final.validation!=='VALID'||!state.final.artifact||state.final.output_hash!==hash(state.final.artifact)))throw Error('STAGE_CHECKPOINT_CORRUPT');
+   const entries=Object.entries(state.stages||{}),sequences=entries.map(([,r])=>r.sequence).sort((a,b)=>a-b);
+   if(sequences.some((value,i)=>value!==i+1))throw Error('STAGE_DEPENDENCY_INCOMPATIBLE');
+   for(const [key,record] of entries){
+    if(!Object.values(names).includes(record.stage)||!['PENDING','ACCEPTED','COMPLETED','FAILED'].includes(record.operation))throw Error('STAGE_CHECKPOINT_CORRUPT');
+    if(record.operation!=='COMPLETED'&&(record.artifact!=null||record.output_hash!=null||record.validation==='VALID'))throw Error('STAGE_CHECKPOINT_CORRUPT');
+    const dependencies=Object.fromEntries(entries.filter(([k,r])=>k!==key&&r.sequence<record.sequence).map(([k,r])=>[k,r.output_hash??null]));
+    if(hash(record.dependencies)!==hash(dependencies))throw Error('STAGE_DEPENDENCY_INCOMPATIBLE');
+   }
+   for(const record of Object.values(state.stages||{}))if(record.operation==='COMPLETED'&&(stageCheckpointState(record)==='INCOMPLETE'||record.compiled_graph&&record.compiled_graph_hash!==hash(record.compiled_graph)))throw Error('STAGE_CHECKPOINT_INCOMPLETE');
+   for(const [id,op] of Object.entries(state.provider_operations??{})){
+    if(id!==op.request_id||!['PENDING','SENT','UNKNOWN','ACCEPTED','RESERVED','FAILED','COMPLETED'].includes(op.state))throw Error('PROVIDER_RESERVATION_CONFLICT');
+    if(op.result!=null&&op.result_hash!==hash(op.result))throw Error('PROVIDER_RESULT_DIGEST_MISMATCH');
+    if(op.state==='COMPLETED'&&(!op.result||op.result.http_status!==200||!op.result.body?.output||op.result.body.code==='SHADOW_EXECUTION_FAILED'))throw Error('PROVIDER_DURABLE_RESULT_INVALID');
+    if(op.result?.body?.output?.input_hash!=null&&op.result.body.output.input_hash!==op.input_hash)throw Error('PROVIDER_RESULT_DIGEST_MISMATCH');
+    if(op.state==='RESERVED'&&op.result!=null)throw Error('PROVIDER_RESERVATION_CONFLICT');
+   }
+}
+
 export const STAGE_CHECKPOINT_VERSION='PIPELINE_STAGE_CHECKPOINT_V1';
 const clone=x=>structuredClone(x);
 // Construct the same empty, valid first checkpoint for an initial attempt and
@@ -74,13 +98,7 @@ export async function withStageRecovery({sources,drivers,options},continuePipeli
    state=clone(stored.data);
    if(state.version!==STAGE_CHECKPOINT_VERSION||hash(state.bindings)!==hash(bindings)||hash(state.sources)!==bindings.sources_hash)throw Error('STAGE_CHECKPOINT_INCOMPATIBLE_DESCENDANTS');
    if(options.graphId&&options.graphId!==state.graph_id)throw Error('STAGE_GRAPH_ID_MISMATCH');
-   const entries=Object.entries(state.stages||{}),sequences=entries.map(([,r])=>r.sequence).sort((a,b)=>a-b);
-   if(sequences.some((value,i)=>value!==i+1))throw Error('STAGE_DEPENDENCY_INCOMPATIBLE');
-   for(const [key,record] of entries){
-    const dependencies=Object.fromEntries(entries.filter(([k,r])=>k!==key&&r.sequence<record.sequence).map(([k,r])=>[k,r.output_hash??null]));
-    if(hash(record.dependencies)!==hash(dependencies))throw Error('STAGE_DEPENDENCY_INCOMPATIBLE');
-   }
-   for(const record of Object.values(state.stages||{}))if(record.operation==='COMPLETED'&&(stageCheckpointState(record)==='INCOMPLETE'||record.compiled_graph&&record.compiled_graph_hash!==hash(record.compiled_graph)))throw Error('STAGE_CHECKPOINT_INCOMPLETE');
+   verifyStageChain(state);
   }else{
    state=initialState();
    await io.guard?.();await io.write(state);

@@ -71,12 +71,19 @@ function latestDiskCheckpoint(dir){
  return {name,revision:files.length,stored};
 }
 
-test('SIMULATED_PROVIDER_R5_INFRASTRUCTURE_E2E: 11-point full R5 lifecycle (init -> durable checkpoint -> pause -> same-run resume -> reuse -> real gates -> snapshot -> history -> DOCX -> no duplicates -> user isolation)',async()=>{
+import { realCase, controlledAudit, controlledReview } from './fixtures/r5-replay-six.mjs';
+
+import {createPersistFinalSnapshotHandler} from '../supabase/functions/persist-final-plan-snapshot-v1/handler.mjs';
+
+for(const [sample,reject] of [[null],['7727083c'],['5f134182'],['7727083c',true]])test(reject?'P05 persistent rejection of uncorrected row blocks repeat replay':(sample??'synthetic')+' SIMULATED_PROVIDER_R5_INFRASTRUCTURE_E2E: 11-point full R5 lifecycle (init -> durable checkpoint -> pause -> same-run resume -> reuse -> real gates -> snapshot -> history -> DOCX -> no duplicates -> user isolation)',async()=>{
  const workDir=mkdtempSync(join(tmpdir(),'multiplan-r5-isolated-e2e-'));
  const runId=randomUUID();
  const attemptId=deriveR5AttemptId({owner:OWNER_A,run_id:runId,request_id:runId});
- const graphId=randomUUID();
- const f=fixture();
+ const replay=sample?realCase(sample,reject,()=>counts.SESSION_REPAIR++):null;
+ let interruptRepair=sample==='5f134182';
+ const graphId=replay?.graph_id??randomUUID();
+ const f=replay?{src:replay.sources}:fixture();
+ const maxSessionRepairs=replay?1:0;
 
  const counts={
   planRunCreates:0,
@@ -84,6 +91,8 @@ test('SIMULATED_PROVIDER_R5_INFRASTRUCTURE_E2E: 11-point full R5 lifecycle (init
   snapshotPersists:0,
   PROJECT_COMPOSITION:0,
   PROJECT_BLUEPRINT_GENERATE:0,
+  PROJECT_BLUEPRINT_REPAIR:0,
+  SESSION_REPAIR:0,
   PROJECT_BLUEPRINT_REVIEW:0,
   SESSION_AUTHORING:0,
   SESSION_REVIEW:0,
@@ -127,14 +136,14 @@ test('SIMULATED_PROVIDER_R5_INFRASTRUCTURE_E2E: 11-point full R5 lifecycle (init
    const focus=body.prompt.review_focus;
    counts[focus]++;
    const request={input_hash:body.input_hash,claims:{worked:[],methodology_links:[],functional_links:[],...body.prompt.claims}};
-   const audit=criticalReview({request});
+   const audit=replay?controlledAudit(request,sample,focus):criticalReview({request});
    const key={WORKED:'worked_audits',METHODOLOGY:'methodology_link_audits',FUNCTIONAL:'functional_link_audits'}[focus];
    remoteEvidence.set(body.request_id,{http_status:200,body:{output:{input_hash:body.input_hash,[key]:audit[key]}}});
    return Response.json({status:'ACCEPTED',request_id:body.request_id},{status:202});
   }
   if(body.task==='REVIEW'){
    counts.SESSION_REVIEW++;
-   remoteEvidence.set(body.request_id,{http_status:200,body:{output:sessionReview({input:body.input,request:{input_hash:body.input_hash}})}});
+   remoteEvidence.set(body.request_id,{http_status:200,body:{output:replay?controlledReview(body,sample):sessionReview({input:body.input,request:{input_hash:body.input_hash}})}});
    return Response.json({status:'ACCEPTED',request_id:body.request_id},{status:202});
   }
   throw Error(`UNEXPECTED_SIMULATED_SHADOW_TASK:${body.task}`);
@@ -157,20 +166,31 @@ test('SIMULATED_PROVIDER_R5_INFRASTRUCTURE_E2E: 11-point full R5 lifecycle (init
   return {
    projectCompositionProvider:async()=>{
     counts.PROJECT_COMPOSITION++;
+    if(replay)return {composition:replay.project_composition};
     return {composition:compileProjectCompositionProposal(f.composition,f.src,buildProjectCandidatePool(f.src))};
    },
-   blueprintRunner:async(sources,{blueprintOptions})=>generateShadow(
+   blueprintRunner:replay?async()=>structuredClone(replay.blueprint_envelope):async(sources,{blueprintOptions})=>generateShadow(
     sources,
     {...blueprintOptions,constructionPlan:f.plan,authoringCompact:true},
     async(task,input)=>{
      if(task==='REVIEW'){counts.PROJECT_BLUEPRINT_REVIEW++;return {output:blueprintReview(input),telemetry:{}};}
-     counts.PROJECT_BLUEPRINT_GENERATE++;return {output:f.compact,telemetry:{}};
+     if(task==='REPAIR')counts.PROJECT_BLUEPRINT_REPAIR++;
+     else {assert.equal(task,'GENERATE');counts.PROJECT_BLUEPRINT_GENERATE++;}
+     return {output:f.compact,telemetry:{}};
     }
    ),
    sessionAuthor:async()=>{
     counts.SESSION_AUTHORING++;
-    return {proposal:f.proposal};
+    return {proposal:replay?replay.session_repair_proposal:f.proposal};
    },
+   ...(replay?{sessionRepair:async ctx=>{
+    const repaired=await replay.repair(ctx);
+    if(interruptRepair){
+     interruptRepair=false;
+     throw Error('SYNTHETIC_CRASH_BEFORE_REPAIR_SEAL');
+    }
+    return repaired;
+   }}:{}),
    sessionReview:sessionReviewDriver,
    sessionCriticalReview:splitCritical,
   };
@@ -223,6 +243,20 @@ test('SIMULATED_PROVIDER_R5_INFRASTRUCTURE_E2E: 11-point full R5 lifecycle (init
    const body=JSON.parse(String(init.body||'{}'));
    const row=planRuns.get(body.run_id);
    if(!row||row.user_id!==actor)return Response.json({code:'PLAN_RUN_NOT_FOUND'},{status:404});
+   if(body.action==='record_terminal_outcome'){
+    const handler=createPersistFinalSnapshotHandler({createRuntime:async()=>({
+     projectUrl:LAB,expectedProjectUrl:LAB,authClient:{auth:{getUser:async()=>({data:{user:{id:actor}}})}},
+     store:{
+      readOwned:async()=>row,
+      compareAndSet:async({runId,userId,expectedRun,expectedValidator,nextStatus,nextValidator})=>{
+       if(userId!==actor||runId!==row.run_id||expectedRun.status!==row.status||expectedValidator!==row.validator_json)return false;
+       planRuns.set(runId,{...row,status:nextStatus,validator_json:nextValidator});
+       return true;
+      }
+     }
+    })});
+    return handler(new Request(u,init));
+   }
    const h=canonicalPlanHash(body.snapshot);
    if(row.validator_json?.final_output_snapshot_meta?.hash_sha256===h){
     return Response.json({ok:true,code:'SNAPSHOT_ALREADY_PERSISTED',run_id:row.run_id,snapshot_version:'FINAL-PLAN-SNAPSHOT-V1',hash_sha256:h},{status:200});
@@ -243,7 +277,8 @@ test('SIMULATED_PROVIDER_R5_INFRASTRUCTURE_E2E: 11-point full R5 lifecycle (init
    if(!actor)return Response.json({message:'unauthorized'},{status:401});
    const filterRun=u.searchParams.get('run_id')?.replace(/^eq\./,'')||null;
    const rows=[...planRuns.values()].filter(r=>r.user_id===actor&&(!filterRun||r.run_id===filterRun));
-   return Response.json(rows);
+   return Response.json(u.searchParams.get('select')?.includes('terminal:validator_json')?
+    rows.map(r=>({...r,terminal:r.validator_json?.r5_terminal_outcome??null})):rows);
   }
   throw Error(`UNEXPECTED_LAB_HTTP:${u.pathname}`);
  };
@@ -255,7 +290,7 @@ test('SIMULATED_PROVIDER_R5_INFRASTRUCTURE_E2E: 11-point full R5 lifecycle (init
   const context=await openCanonicalRecoveryContext({store:canonicalStore,owner:proof.owner,run_id,versions:VERSIONS,sources:f.src,initialize:true});
   const initialCheckpoint=buildInitialStageCheckpoint({
    sources:context.sources,
-   options:{graphId,maxSessionRepairs:0},
+   options:{graphId,maxSessionRepairs},
    config:{owner:proof.owner,run_id,attempt_id:derivedAttemptId,versions:VERSIONS,providerOperations:true},
    canonicalContext:context,
    graphId,
@@ -319,7 +354,7 @@ test('SIMULATED_PROVIDER_R5_INFRASTRUCTURE_E2E: 11-point full R5 lifecycle (init
    enabled:true,
    ownershipBoundary,
    versions:VERSIONS,
-   executionOptions:{providerOperations:true,maxSessionRepairs:0},
+   executionOptions:{providerOperations:true,maxSessionRepairs},
    diagnostic:info=>{if(info?.code!=='R5_ACCEPTANCE_CHECKPOINT_PAUSED')console.warn('R5_ISOLATED_DIAG',JSON.stringify(info));},
    openPrivateScope:async(identity)=>Object.freeze({
     transport:async()=>{throw Error('DIRECT_SQL_NOT_USED_WHEN_READ_BUNDLE_PRESENT');},
@@ -329,7 +364,7 @@ test('SIMULATED_PROVIDER_R5_INFRASTRUCTURE_E2E: 11-point full R5 lifecycle (init
      prepare:async({invoke})=>({request_id:randomUUID(),invoke}),
      recover:async({request_id})=>({status:'PENDING',request_id}),
     }),
-    createPipelineContext:async()=>({drivers:buildDrivers(),options:{maxSessionRepairs:0}}),
+    createPipelineContext:async()=>({drivers:buildDrivers(),options:{maxSessionRepairs,surgicalSessionRepair:true,requireWorkedInventory:!!replay}}),
     close:async()=>{},
    }),
   });
@@ -437,12 +472,48 @@ test('SIMULATED_PROVIDER_R5_INFRASTRUCTURE_E2E: 11-point full R5 lifecycle (init
   assert.match(histBefore.items[0].checkpoint_sha256,/^[a-f0-9]{64}$/i);
 
   // --- 4, 5, 6, 7: RECUPERACIÓN MISMO run_id -> REUTILIZACIÓN -> PIPELINE REAL COMPLETO -> SNAPSHOT ---
+  if(interruptRepair){
+   const interrupted=await fetch(baseUrl+'/api/v0125/unified-plan',{method:'POST',headers:headersA,
+    body:JSON.stringify({plan_run_mode:'RESUME',run_id:runId})});
+   assert.equal(interrupted.status,409);
+   assert.equal((await interrupted.json()).plan,null);
+   const cp=latestDiskCheckpoint(workDir).stored.data;
+   assert.equal(planRuns.get(runId).status,'GENERATING');
+   assert.equal(Object.values(cp.stages).find(x=>x.stage==='SESSION_REPAIR').operation,'PENDING');
+   const op=Object.values(cp.provider_operations).find(x=>x.family==='SESSION_REPAIR');
+   assert.equal(op.state,'COMPLETED');
+   assert.equal(op.result_hash,hash(op.result));
+   assert.equal(counts.SESSION_REPAIR,1);
+   assert.equal(counts.SESSION_REVIEW,0);
+   assert.equal(cp.final,null);
+  }
   const resumeRes=await fetch(`${baseUrl}/api/v0125/unified-plan`,{
    method:'POST',headers:headersA,
    body:JSON.stringify({plan_run_mode:'RESUME',run_id:runId}),
   });
   const resumeBody=await resumeRes.json();
-  assert.equal(resumeRes.status,200,`Resume must complete through all real gates (got ${resumeRes.status}: ${JSON.stringify(resumeBody)})`);
+  if(reject){
+   assert.equal(resumeRes.status,409);
+   assert.equal(resumeBody.code,'R5_PIPELINE_PEDAGOGICAL_REJECTED');
+   const row=planRuns.get(runId);
+   assert.equal(row.status,'REVISAR');
+   assert.equal(row.validator_json.r5_terminal_outcome.stage,'SESSION_REPAIR');
+   assert.equal(counts.snapshotPersists,0);
+   assert.equal(counts.SESSION_REPAIR,1);
+   const before=latestDiskCheckpoint(workDir);
+   assert.equal(before.stored.data.final,null);
+   assert.equal(row.validator_json.r5_terminal_outcome.revision,before.revision);
+   const history=await (await fetch(baseUrl+'/api/history',{headers:headersA})).json();
+   assert.equal(history.items[0].status,'NEEDS_ADJUSTMENT');
+   assert.equal(history.items[0].has_output,false);
+   const retry=await fetch(baseUrl+'/api/v0125/unified-plan',{method:'POST',headers:headersA,
+    body:JSON.stringify({plan_run_mode:'RESUME',run_id:runId})});
+   assert.equal((await retry.json()).code,resumeBody.code);
+   assert.equal(counts.SESSION_REPAIR,1);
+   assert.equal(latestDiskCheckpoint(workDir).revision,before.revision);
+   return;
+  }
+  assert.equal(resumeRes.status,200,`Resume must complete through all real gates (got ${resumeRes.status}: ${resumeBody.code})`);
   assert.equal(resumeBody.status,'READY_FOR_TEACHER');
   assert.equal(resumeBody.plan.run_id,runId,'Same run_id preserved end-to-end');
   assert.equal(resumeBody.snapshot_persistence.status,'PERSISTED');
@@ -450,8 +521,10 @@ test('SIMULATED_PROVIDER_R5_INFRASTRUCTURE_E2E: 11-point full R5 lifecycle (init
 
   // Verify Stage 1 was REUSED (not re-executed) and every remaining stage executed exactly once
   assert.equal(counts.PROJECT_COMPOSITION,1,'Confirmed Stage 1 operation must be reused without re-execution');
-  assert.equal(counts.PROJECT_BLUEPRINT_GENERATE,1,'Stage 2 Blueprint generate executed once');
-  assert.equal(counts.PROJECT_BLUEPRINT_REVIEW,1,'Stage 2 Blueprint review executed once');
+  assert.equal(counts.PROJECT_BLUEPRINT_GENERATE,replay?0:1,'Only generate when there is no approved Blueprint');
+  assert.equal(counts.PROJECT_BLUEPRINT_REPAIR,replay?0:1,'Grounding repair is distinct from generation');
+  assert.equal(counts.SESSION_REPAIR,replay?1:0);
+  assert.equal(counts.PROJECT_BLUEPRINT_REVIEW,replay?0:1,'Stage 2 Blueprint review executed once');
   assert.equal(counts.SESSION_AUTHORING,1,'Stage 3 Session authoring executed once');
   assert.equal(counts.SESSION_REVIEW,1,'Stage 4 Session review executed once');
   assert.equal(counts.WORKED,1,'Stage 5 WORKED critical audit executed once');
@@ -462,7 +535,14 @@ test('SIMULATED_PROVIDER_R5_INFRASTRUCTURE_E2E: 11-point full R5 lifecycle (init
   const finalDisk=latestDiskCheckpoint(workDir);
   assert.ok(finalDisk.revision>pausedDisk.revision,'Durable revision advanced across resume');
   assert.ok(finalDisk.stored.data.final?.artifact?.status==='READY_FOR_TEACHER','Final durable artifact saved');
-  assert.ok(Object.values(finalDisk.stored.data.stages).every(s=>stageCheckpointState(s)==='VALID'),'All persisted stages VALID');
+  const chain=Object.values(finalDisk.stored.data.stages).sort((a,b)=>a.sequence-b.sequence);
+  assert.deepEqual(chain.map(s=>[s.stage,stageCheckpointState(s)]),[
+   ['PROJECT_COMPOSITION','VALID'],['PROJECT_BLUEPRINT','VALID'],
+   ['SESSION_AUTHORING',replay?'REJECTED':'VALID'],
+   ...(replay?[['SESSION_REPAIR','VALID']]:[]),['SESSION_REVIEW','VALID']
+  ]);
+  const compiled=chain.at(-2);
+  assert.equal(compiled.compiled_graph_hash,hash(finalDisk.stored.data.final.artifact.session_graph));
 
   // --- 10: AUSENCIA DE DUPLICACIONES (RE-RESUME IDEMPOTENTE = CERO PROVEEDORES, CERO DUPLICADOS) ---
   const countsAfterComplete={...counts};
@@ -502,7 +582,11 @@ test('SIMULATED_PROVIDER_R5_INFRASTRUCTURE_E2E: 11-point full R5 lifecycle (init
   assert.ok(docxBuffer.length>5000,'DOCX output must be a non-empty OOXML package');
   const documentXml=extractZipEntryUtf8(docxBuffer,'word/document.xml');
   assert.ok(documentXml&&documentXml.length>1000,'DOCX must contain non-empty word/document.xml');
-  assert.match(documentXml,/Cuaderno común de biodiversidad y experiencias de formación/,'DOCX must contain generated project title');
+  if(replay){
+   assert.ok(documentXml.includes(replay.blueprint_envelope.blueprint.final_outcome.name));
+   assert.ok(documentXml.includes(replay.targetEvidence));
+   assert.equal(resumeBody.plan.sessions.length,5);
+  }else assert.match(documentXml,/Cuaderno común de biodiversidad y experiencias de formación/,'DOCX must contain generated project title');
   assert.match(documentXml,/Sesión 1|sesión 1|Formulamos preguntas de biodiversidad/i,'DOCX must contain generated session content');
 
   // --- 11 (PART B): AISLAMIENTO POST-FINALIZACIÓN (DOCENTE B SIGUE SIN ACCESO) ---

@@ -16,8 +16,8 @@ export function persistentLabR5Mode(env) {
 
 export function allowedLabR5Owners(env) {
   const raw = env?.get?.('MULTIPLAN_R5_LAB_ALLOWED_USERS');
-  if (typeof raw !== 'string' || !raw.trim()) return null;
-  const list = raw.split(',').map(v => v.trim().toLowerCase()).filter(Boolean);
+  if (typeof raw !== 'string' || !raw.trim()) throw new Error('RECOVERY_FORBIDDEN');
+  const list = raw.split(',').map(v => v.trim().toLowerCase());
   if (!list.length || list.some(v => !UUID.test(v))) throw new Error('RECOVERY_FORBIDDEN');
   return new Set(list);
 }
@@ -28,7 +28,7 @@ export function assertR5WindowScope(env, identity, now = Date.now()) {
       throw new Error('RECOVERY_FORBIDDEN');
     }
     const allowed = allowedLabR5Owners(env);
-    if (allowed && !allowed.has(identity.owner.toLowerCase())) {
+    if (!allowed.has(identity.owner.toLowerCase())) {
       throw new Error('RECOVERY_FORBIDDEN');
     }
     return;

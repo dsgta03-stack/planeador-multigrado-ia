@@ -67,6 +67,13 @@ function Reset-State {
 }
 $setArgs=[string[]]@('secrets','set','--project-ref=uttzuegoegquowakyfoh',('--env-file='+$stateFile))
 try {
+  foreach ($conflict in @((Get-R5Sha256Hex '1'),(Get-R5Sha256Hex 'unknown'))) {
+    Reset-State
+    $script:mock['MULTIPLAN_R5_PERSISTENT_LAB_MODE']=$conflict
+    Assert-Throws {Invoke-R5ManagementAdapter -Arguments $setArgs} 'R5_ADMISSION_PERSISTENT_SCOPE_CONFLICT'
+    if($script:writes -or (Test-Path -LiteralPath $script:R5JournalPath)){throw 'TEST_MIXED_SCOPE_MUTATED'}
+  }
+  'OVERLAPPING_PERSISTENT_SCOPE_DENIED=PASS'
   Reset-State
   $script:fresh=$false
   Assert-Throws {Invoke-R5ManagementAdapter -Arguments $setArgs} 'R5_ADMISSION_RUN_OR_LEASE_CONFLICT'

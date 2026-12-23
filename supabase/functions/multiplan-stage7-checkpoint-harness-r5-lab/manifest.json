@@ -7,7 +7,7 @@
   "sql_final6_sha256": "de3b0043c0da8acca43afe79d2ca44058f06982b041e93ab5b5ecc09a2f71255",
   "sql_security_v2_version": "R5_SECURITY_V2",
   "sql_security_v2_sha256": "77b6c6ea44102d9b6f3516a3725128b48193eaac00df24946f490cac8e5fd18b",
-  "source_digest": "136e2c885dfd0b1f8f88a90e7398a5f3feb05c3bee8a6af2fb013a901a0fb0e3",
+  "source_digest": "aede82ca1c79c851631a59b755c6984be9a313d1235a1776f4b33a9600ec2dc2",
   "files": {
     "auth-owner.mjs": "407af292d5a3443128ad911ac748b1d69ad037758bb6ad418cc4ce9add624d1a",
     "checkpoint-core.mjs": "42a7d05a023afa3f67a481017583cf81528f90480a1c7c3694d4d01c2979bc67",
@@ -31,7 +31,7 @@
   "shared_dependencies": {
     "supabase/functions/_shared/r5-coordinator-auth.mjs": "78d60663c8ba151866ca3045304e248a6fa8697562b3bdc205799e51819e6cf1",
     "supabase/functions/_shared/r5-identity-assertion.mjs": "ed9c073b94febe9156dfb517cf50de35a63378a042dccf795509eaa0961c1e9b",
-    "supabase/functions/_shared/r5-window-scope.mjs": "439016d15f66aa172eec66a72ccc85655402c51e972a51da7dcdc407bb840a6b",
+    "supabase/functions/_shared/r5-window-scope.mjs": "c4835827a598ab9c6231f7c85d66dbea5abe313dbeb07a551e7bd57257231ba4",
     "supabase/functions/_shared/supabase-root-ca-2021.mjs": "de89b1a58429981e2049bc49c3a359f1ea2b76855337cac61135559a4e3d89b3"
   }
 }

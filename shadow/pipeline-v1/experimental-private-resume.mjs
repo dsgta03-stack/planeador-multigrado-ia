@@ -1,11 +1,28 @@
 // Server-only LAB coordination. Not mounted in HTTP; disabled by default.
 import {hash} from '../project-blueprint-v1/contracts.mjs';
+import {verifyStageChain} from './stage-recovery.mjs';
 import {runShadowPipeline} from './pipeline.mjs';
 import {createLabPostgresCanonicalContext,readLabPostgresRecoveryBundle,validateLabPostgresRecoveryBundle} from './lab-postgres-canonical-context.mjs';
 import {openCanonicalRecoveryContext,localReviewCodeVersion} from './local-review-checkpoint.mjs';
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(x);
 const runUuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(x);
 const blocked=reason=>({status:'BLOCKED',reason,recovery_authorized:false,generation_authorized:false});
+// A completed, rejected repair is not a transient provider failure. Never
+// confuse a pending receipt, an exhausted lease or a crashed worker with it.
+export function sessionRejection(result,checkpoint,revision){
+ if(!checkpoint||checkpoint.final||!['SESSION_GRAPH_CONTRACT_REJECTED','SESSION_REPAIR_FAILED','SESSION_AUTHORING_FAILED'].includes(result?.status))return null;
+ const ops=Object.values(checkpoint.provider_operations??{});
+ if(ops.some(op=>!['COMPLETED','FAILED'].includes(op.state)))return null;
+ const last=Object.values(checkpoint.stages).sort((a,b)=>a.sequence-b.sequence).at(-1);
+ if(!['SESSION_AUTHORING','SESSION_REPAIR'].includes(last?.stage))return null;
+ const error=result.errors?.at(-1);
+ const sealed=last.operation==='COMPLETED'&&last.validation==='REJECTED'&&last.output_hash===hash(last.artifact);
+ const invalidResponse=last.operation==='PENDING'&&ops.some(op=>op.family===last.stage&&op.state==='COMPLETED')&&
+  (error?.repair_local_validation?.provider_responded===true||error?.code==='SESSION_GRAPH_AUTHORING_INVALID');
+ if(!sealed&&!invalidResponse)return null;
+ const rule=/^SGD-\d{3}$/.test(error?.rule??'')?error.rule.replace('-','_'):'CONTRACT';
+ return {...blocked('PIPELINE_PEDAGOGICAL_REJECTED'),terminal:true,diagnosticCode:'R5_SESSION_'+rule+'_REJECTED',stage:last.stage,revision};
+}
 export function createExperimentalPrivateResumer({enabled=false,ownershipBoundary,openPrivateScope,versions,executionOptions={},diagnostic=()=>{}}={}){
  return async({authorization,run_id,attempt_id,publicResult}={})=>{
   if(enabled!==true)return blocked('EXPERIMENT_DISABLED');
@@ -27,7 +44,10 @@ export function createExperimentalPrivateResumer({enabled=false,ownershipBoundar
     ? Object.freeze({exclusive:fn=>fn({read:async()=>structuredClone(bundle.context),write:async()=>{throw Error('CANONICAL_CONTEXT_IMMUTABLE');}})})
     : createLabPostgresCanonicalContext(spec);
    const context=await openCanonicalRecoveryContext({store:canonicalStore,owner:identity.owner,run_id,versions});
-   if(bundle.context.digest!==hash(context)||bundle.checkpoint.data.bindings.code_version!==localReviewCodeVersion())throw Error('BINDING_MISMATCH');
+   if(bundle.context.digest!==hash(context))throw Error('CHECKPOINT_DIGEST_MISMATCH');
+   if(bundle.checkpoint.data.bindings.code_version!==localReviewCodeVersion())throw Error('RECOVERY_VERSION_OR_BINDING_MISMATCH');
+   verifyStageChain(bundle.checkpoint.data);
+   let durable=bundle.checkpoint.data,revision=bundle.revision;
    const receipts=new Map();
    for(const op of Object.values(bundle.checkpoint.data.provider_operations??{})){
     if(['COMPLETED','FAILED','RESERVED'].includes(op.state))continue;
@@ -53,7 +73,13 @@ export function createExperimentalPrivateResumer({enabled=false,ownershipBoundar
      await io.write(updated); // COMMIT before pipeline consumes reconciled response.
      current.data=updated;current.digest=hash(updated);
     }
-    return fn({...io,read:async()=>{if(first){first=false;return current;}return io.read();}});
+    durable=current.data;revision=io.revision;
+    return fn({...io,read:async()=>{if(first){first=false;return current;}return io.read();},
+     write:async data=>{
+      const committed=await io.write(data);
+      durable=structuredClone(data);revision=io.revision;
+      return committed;
+     }});
    })};
    const graphId=bundle.checkpoint.data.graph_id;
    if(typeof graphId!=='string'||!graphId)throw Error('RECOVERY_GRAPH_ID_REQUIRED');
@@ -66,6 +92,8 @@ export function createExperimentalPrivateResumer({enabled=false,ownershipBoundar
    if(!drivers)throw Error('RECOVERY_DRIVERS_UNAVAILABLE');
    const result=await runShadowPipeline({drivers,options:{...runOptions,stageRecovery:{labOnly:true,owner:identity.owner,run_id,attempt_id,versions,store,protocol:scope.protocol,providerOperations:true,canonicalContext:{store:canonicalStore}}}});
    if(result.status==='READY_FOR_TEACHER')return {status:'LOCAL_READY',result,sources:context.sources};
+   const rejection=sessionRejection(result,durable,revision);
+   if(rejection)return rejection;
    const pedagogicalRejection=result.status==='BLUEPRINT_REVISION_REQUIRED'||
     (result.status==='BLUEPRINT_NOT_APPROVED'&&result.blueprint_gate?.status==='FAIL')||
     (result.status==='SESSION_GRAPH_REJECTED'&&[result.session_gate?.status,result.session_critical_gate?.status].includes('FAIL'));
@@ -80,7 +108,9 @@ export function createExperimentalPrivateResumer({enabled=false,ownershipBoundar
    const detail=typeof error?.message==='string'&&/^(?:RECOVERY_[A-Z0-9_]+|R5_[A-Z0-9_]+|CANONICAL_CONTEXT_[A-Z0-9_]+|CHECKPOINT_[A-Z0-9_]+|PROVIDER_[A-Z0-9_]+|INVALID_[A-Z0-9_]+|STALE_[A-Z0-9_]+|IMMUTABLE_[A-Z0-9_]+|UNCERTAIN_[A-Z0-9_]+|STAGE_[A-Z0-9_]+|FINAL_GATES_REQUIRED)$/.test(error.message)?error.message:undefined;
    try{diagnostic(Object.freeze({code,...(detail?{detail}:{})}));}catch{}
    if(error?.code==='RECOVERY_BUSY'||error?.message==='RECOVERY_BUSY')return blocked('RECOVERY_BUSY');
-   const sealedIncomplete=['STAGE_CHECKPOINT_INCOMPLETE','STAGE_BLUEPRINT_FULL_APPROVAL_REQUIRED','STAGE_BLUEPRINT_GATE_REJECTED'].includes(code);
+   if(['CANONICAL_CONTEXT_VERSION_MISMATCH','STAGE_CHECKPOINT_INCOMPATIBLE_DESCENDANTS','RECOVERY_VERSION_OR_BINDING_MISMATCH'].includes(code))return blocked('VERSION_INCOMPATIBLE');
+   if(['STAGE_CHECKPOINT_CORRUPT','PROVIDER_RESERVATION_CONFLICT','PROVIDER_DURABLE_RESULT_INVALID','RECEIPT_BINDING_MISMATCH','STAGE_DEPENDENCY_INCOMPATIBLE','CHECKPOINT_DIGEST_MISMATCH','RECEIPT_DIGEST_MISMATCH','PROVIDER_RESULT_DIGEST_MISMATCH','STAGE_CHECKPOINT_INCOMPLETE'].includes(code))return blocked('INTEGRITY_BLOCKED');
+   const sealedIncomplete=['STAGE_BLUEPRINT_FULL_APPROVAL_REQUIRED','STAGE_BLUEPRINT_GATE_REJECTED'].includes(code);
    return {...blocked('PRIVATE_EVIDENCE_OR_EXECUTION_REJECTED'),...(sealedIncomplete?{terminal:true,diagnosticCode:code,stage:'PROJECT_BLUEPRINT'}:{})};
   }
  };

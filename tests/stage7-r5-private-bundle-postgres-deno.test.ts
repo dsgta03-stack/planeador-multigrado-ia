@@ -1,4 +1,5 @@
 import postgres from 'npm:postgres@3.4.3';
+import {assertR5WindowScope} from '../supabase/functions/_shared/r5-window-scope.mjs';
 import { createV18CanonicalHandler } from '../supabase/functions/multiplan-stage7-worker-canonical-r5-lab/v18-adapter.mjs';
 import { createR5CoordinatorHeaders } from '../supabase/functions/_shared/r5-coordinator-auth.mjs';
 
@@ -65,9 +66,11 @@ Deno.test('Deno HTTP worker reads full bundle from real PostgreSQL 17.12 with sy
  // v18-adapter wires Auth, same-bearer RLS lookup and the actual handler. The
  // injectable v18 primitive is the only local adaptation: it uses the
  // production R5 role, assertion signer and PostgreSQL RPC on loopback.
+ const scope=new Map([['SUPABASE_URL','https://'+ref+'.supabase.co'],['MULTIPLAN_R5_PERSISTENT_LAB_MODE','1'],['MULTIPLAN_R5_LAB_ALLOWED_USERS',ownerA]]);
  const wrapped=createV18CanonicalHandler({v18:{verifyTeacher:async(request:Request)=>actorByToken.get(request.headers.get('authorization')??'')??null,
    asIsolatedWorker},
   env:{get:(name:string)=>name==='SUPABASE_PUBLISHABLE_KEYS'?JSON.stringify({default:publishableKey}):name==='MULTIPLAN_STAGE7_R5_DB_POOLER_HOST'?'aws-1-us-east-2.pooler.supabase.com':name==='MULTIPLAN_STAGE7_R5_COORDINATOR_KEY_B64'?coordinatorKey:undefined},fetchImpl:fakeAuthAndRls,enabled:true,
+  assertAdmission:(identity:{owner:string;run_id:string})=>assertR5WindowScope(scope,identity),
   versions,codeVersion,loadOriginalSources:async()=>null,onSafeFailure:(code:string)=>{safeFailure=code;},
  });
  const server=Deno.serve({hostname:'127.0.0.1',port:0},wrapped),address=server.addr as Deno.NetAddr;
@@ -80,7 +83,9 @@ Deno.test('Deno HTTP worker reads full bundle from real PostgreSQL 17.12 with sy
   if(workerDbCalls!==1||rlsChecks!==1)throw Error('R5_DENO_PG_AUTH_RLS_COUNT_FAILED');
   const replay=await fetch(`http://127.0.0.1:${address.port}${path}`,{method:'POST',headers:{authorization:tokenA,'content-type':'application/json',...headers},body});
   const replayResult=await replay.json();
-  if(replay.status!==503||replayResult.code!=='LAB_OPERATION_UNCONFIRMED'||replayResult.private_bundle!==undefined)throw Error('R5_DENO_PG_COORDINATOR_REPLAY_NOT_REJECTED');
+  // SQLSTATE 42501 is a definitive refusal, not an uncertain transport failure.
+  if(replay.status!==403||replayResult.code!=='RECOVERY_FORBIDDEN'||workerDbFailure!=='42501'||replayResult.private_bundle!==undefined)
+   throw Error('R5_DENO_PG_COORDINATOR_REPLAY_NOT_REJECTED_'+replay.status+'_'+String(workerDbFailure).replace(/[^0-9A-Z]/g,'').slice(0,5));
   const crossBody=JSON.stringify({operation:'read_bundle',run_id:runB,attempt_id:attempt,delivery:'coordinator'}),crossHeaders=await createR5CoordinatorHeaders({key:coordinatorKey,nonce:crypto.randomUUID(),rawBody:crossBody});
   const before=workerDbCalls,cross=await fetch(`http://127.0.0.1:${address.port}${path}`,{method:'POST',headers:{authorization:tokenA,'content-type':'application/json',...crossHeaders},body:crossBody});
   if(cross.status!==404||workerDbCalls!==before)throw Error('R5_DENO_PG_CROSS_OWNER_NOT_DENIED');

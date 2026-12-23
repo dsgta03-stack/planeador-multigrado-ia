@@ -4,12 +4,16 @@
 Deno.test('actual Edge entrypoint and SDK initialize offline without permissions',async t=>{
  const originalGet=Deno.env.get,originalServe=Deno.serve,originalFetch=globalThis.fetch;
  const user='20000000-0000-4000-8000-000000000001',other='20000000-0000-4000-8000-000000000002',id='30000000-0000-4000-8000-000000000001';
- const state={enabled:true,windowValid:true,testRun:id as string|undefined,zone:true,flagValue:'1' as string|undefined,invalid:false,owner:user,writeFail:false,reads:0,inserts:0,authCalls:0,credentialReads:0,rows:new Map<string,any>()};
+ const state={release:true,persistent:false,allowed:undefined as string|undefined,enabled:true,windowValid:true,testRun:id as string|undefined,zone:true,flagValue:'1' as string|undefined,invalid:false,owner:user,writeFail:false,reads:0,inserts:0,authCalls:0,credentialReads:0,rows:new Map<string,any>()};
  let handler:((req:Request)=>Promise<Response>)|undefined;
  const assert=(condition:unknown,message:string)=>{if(!condition)throw Error(message);};
  const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}});
  try{
   Deno.env.get=(key:string)=>{
+   if(key==='MULTIPLAN_R5_LAB_INITIALIZER_RELEASE')return state.release?'1':undefined;
+   if(key==='MULTIPLAN_R5_PERSISTENT_LAB_MODE')return state.persistent?'1':undefined;
+   if(key==='MULTIPLAN_R5_LAB_ALLOWED_USERS')return state.allowed;
+   if(key==='SUPABASE_URL'&&state.persistent)return 'https://uttzuegoegquowakyfoh.supabase.co';
    if(key==='MULTIPLAN_PLAN_RUN_TEST_USER_ID')return user;
    if(key==='MULTIPLAN_PLAN_RUN_TEST_RUN_ID')return state.testRun;
    if(key==='MULTIPLAN_PLAN_RUN_TEST_STARTS_AT')return new Date(Date.now()-1000).toISOString().replace(/Z$/,state.zone?'Z':'');
@@ -25,7 +29,7 @@ Deno.test('actual Edge entrypoint and SDK initialize offline without permissions
   Object.defineProperty(Deno,'serve',{value:(fn:(req:Request)=>Promise<Response>)=>{handler=fn;},configurable:true});
   globalThis.fetch=async(input,init)=>{
    const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url);
-   assert(url.host==='offline.invalid','unexpected host');
+   assert(url.host===(state.persistent?'uttzuegoegquowakyfoh.supabase.co':'offline.invalid'),'unexpected host');
    if(url.pathname==='/auth/v1/user'){state.authCalls++;return state.invalid?json({message:'synthetic invalid JWT'},401):json({id:state.owner,aud:'authenticated',role:'authenticated'});}
    assert(url.pathname==='/rest/v1/plan_runs','unexpected endpoint');
    if(init?.method==='POST'){
@@ -41,6 +45,11 @@ Deno.test('actual Edge entrypoint and SDK initialize offline without permissions
   assert(handler,'Deno.serve was not connected');
   assert(state.credentialReads===0,'module initialization accessed credentials');
   const send=(run=id)=>handler!(new Request('https://offline.invalid/initialize',{method:'POST',headers:{authorization:'Bearer synthetic-not-a-JWT'},body:JSON.stringify({mode:'NEW',initialization_id:run,user_id:other,input_json:{grados:[5,6],contexto:'synthetic protocol'}})}));
+  await t.step('missing LAB release denies before touching credentials',async()=>{
+   state.release=false;
+   assert((await send()).status===404&&state.credentialReads===0,'missing independent LAB gate');
+   state.release=true;
+  });
   await t.step('expired server window blocks before credential/Auth/DB access',async()=>{state.windowValid=false;assert((await send()).status===404,'expired window accepted');assert(state.credentialReads+state.authCalls+state.reads+state.inserts===0,'expired window side effects');state.windowValid=true;});
   await t.step('missing or invalid server UUID blocks before credentials/Auth/DB',async()=>{for(const value of [undefined,'invalid','30000000-0000-1000-8000-000000000001']){state.testRun=value;assert((await send()).status===404,'invalid configured UUID accepted');}state.testRun=id;assert(state.credentialReads+state.authCalls+state.reads+state.inserts===0,'invalid UUID side effects');});
   await t.step('zone-less dates block before credentials/Auth/DB',async()=>{state.zone=false;assert((await send()).status===404,'zone-less timestamps accepted');state.zone=true;assert(state.credentialReads+state.authCalls+state.reads+state.inserts===0,'zone-less side effects');});
@@ -54,6 +63,19 @@ Deno.test('actual Edge entrypoint and SDK initialize offline without permissions
   await t.step('foreign owner denied',async()=>{state.owner=other;assert((await send()).status===403,'foreign run authorized');state.owner=user;});
   await t.step('invalid JWT prevents persistence',async()=>{state.invalid=true;const n=state.inserts;assert((await send()).status===401,'invalid JWT accepted');assert(n===state.inserts,'invalid JWT inserted');state.invalid=false;});
   await t.step('write error remains closed',async()=>{const saved=state.rows.get(id);state.rows.delete(id);try{state.writeFail=true;assert((await send()).status===503,'write error accepted');}finally{state.writeFail=false;state.rows.set(id,saved);}});
+  await t.step('persistent scope requires explicit owner and exposes proof without any database access',async()=>{
+   state.persistent=true;
+   const before=[state.reads,state.inserts,state.authCalls];
+   const probe=()=>handler!(new Request('https://offline.invalid/initialize',{method:'POST',headers:{authorization:'Bearer synthetic-not-a-JWT'},body:JSON.stringify({mode:'R5_AUTHORIZATION_PROBE'})}));
+   assert((await probe()).status===503&&state.authCalls===before[2],'missing owner list must block before Auth');
+   state.allowed=other;
+   assert((await probe()).status===403,'wrong owner');
+   state.allowed=user;
+   const r=await probe();
+   assert(r.status===400&&(await r.json()).persistent_admitted===true,'no owner-bound proof');
+   assert(state.reads===before[0]&&state.inserts===before[1],'probe touched plan_runs');
+   state.persistent=false;
+  });
   await t.step('Edge flag absent performs no credential/Auth/DB access',async()=>{
    state.enabled=false;const before=JSON.stringify([state.credentialReads,state.authCalls,state.reads,state.inserts,state.rows.size]);
    assert((await send()).status===404,'flag not honored');assert(before===JSON.stringify([state.credentialReads,state.authCalls,state.reads,state.inserts,state.rows.size]),'disabled side effects');

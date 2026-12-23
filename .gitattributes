@@ -7,5 +7,6 @@ supabase/functions/multiplan-stage7-worker-canonical-r5-lab/** text eol=lf
 supabase/functions/multiplan-stage7-checkpoint-harness-r5-lab/** text eol=lf
 supabase/functions/_shared/r5-coordinator-auth.mjs text eol=lf
 supabase/functions/_shared/r5-identity-assertion.mjs text eol=lf
+supabase/functions/_shared/r5-window-scope.mjs text eol=lf
 supabase/functions/_shared/supabase-root-ca-2021.mjs text eol=lf
 supabase/functions/plan-review-pedagogical-context-v1/deno.lock text eol=lf

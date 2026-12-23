@@ -1394,7 +1394,17 @@ function Assert-R5ManagedAdmissionState([hashtable]$Remote,[object]$Record,[swit
   }
 }
 
+function Assert-R5TemporaryScope([hashtable]$Remote) {
+  # Persistent mode skips the UUID/time restriction on Edge. Never combine
+  # it with a temporary window. Do not block a compensating close.
+  $name='MULTIPLAN_R5_PERSISTENT_LAB_MODE'
+  if ($Remote.ContainsKey($name) -and -not (Test-R5RemoteValueMatchesExpected $Remote[$name] '0')) {
+    throw 'R5_ADMISSION_PERSISTENT_SCOPE_CONFLICT'
+  }
+}
+
 function Save-R5AdmissionJournal([hashtable]$Remote,[Collections.IDictionary]$Values,[string]$CandidateCode) {
+  Assert-R5TemporaryScope $Remote
   Assert-R5ClosedAdmission -Remote $Remote
   $temporary = [ordered]@{}
   foreach ($name in $script:R5InvalidTemporaryNames) {
@@ -1515,6 +1525,7 @@ function Invoke-R5ManagementAdapter([string[]]$Arguments) {
         Assert-R5RemoteVersionPair -Remote $remote -Versions $script:versionsJson -CodeVersion $script:codeVersion
         Assert-R5ManagedAdmissionState -Remote $remote -Record (Read-R5AdmissionJournal) -RequireAllTemporary
         if (@($values.Keys | Where-Object { $_ -notin $script:R5ActivationGates }).Count) { throw 'R5_ADMISSION_WINDOW_ALREADY_STAGED' }
+        if (@($values.Keys | Where-Object { [string]$values[$_] -cne '0' }).Count) { Assert-R5TemporaryScope $remote }
         if ($script:R5CandidateVersionAdmission) { Assert-LabRuntimePage }
       } else {
         if (@($script:R5ActivationGates | Where-Object { [string]$values[$_] -cne '0' }).Count) { throw 'R5_ADMISSION_INITIAL_GATES_NOT_CLOSED' }
@@ -1651,6 +1662,7 @@ function Test-R5ManagedGateBaseline {
   if (Test-Path -LiteralPath $script:R5JournalPath) { throw 'R5_ADMISSION_RESTORE_PENDING' }
   if (Test-Path -LiteralPath $script:R5BackupPath) { throw 'R5_MGMT_PENDING_BASELINE_REQUIRES_RESTORE' }
   $before=Get-R5RemoteSecrets
+  Assert-R5TemporaryScope $before
   Assert-R5ClosedAdmission -Remote $before
   $expectedCode = if ($script:R5CandidateVersionAdmission) { $script:R5ApprovedCanonicalVersion } else { $script:codeVersion }
   Assert-R5RemoteVersionPair -Remote $before -Versions $script:versionsJson -CodeVersion $expectedCode

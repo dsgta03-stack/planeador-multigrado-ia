@@ -81,7 +81,7 @@ test('an unresolved durable provider result is surfaced safely and never treated
 
 test('pedagogical rejection after recovery remains non-renderable and is not reported as lost checkpoints',async()=>{
  const base=helpers();let writes=0;
- const handler=createUnifiedPreviewServerRoute({env,...base,fetchImpl:ownerFetch,planRunPreflight:async()=>({mode:'RESUME',owner:ownerA,run_id:runId}),r5Resumer:async()=>({status:'BLOCKED',reason:'PIPELINE_PEDAGOGICAL_REJECTED'}),snapshotPersister:async()=>{writes++;}});
+ const handler=createUnifiedPreviewServerRoute({env,...base,fetchImpl:ownerFetch,planRunPreflight:async()=>({mode:'RESUME',owner:ownerA,run_id:runId}),r5Resumer:async()=>({status:'BLOCKED',reason:'PIPELINE_PEDAGOGICAL_REJECTED'}),terminalOutcomeRecorder:async()=>({status:'RECORDED'}),snapshotPersister:async()=>{writes++;}});
  const out=response();await handler(request({plan_run_mode:'RESUME',run_id:runId},runId),out.res);
  assert.equal(out.read().status,409);assert.equal(out.read().body.code,'R5_PIPELINE_PEDAGOGICAL_REJECTED');
  assert.equal(out.read().body.plan,null);assert.equal(writes,0);
@@ -276,4 +276,37 @@ test('history API distinguishes NEEDS_ADJUSTMENT, R5_WINDOW_CLOSED, R5_VERSION_I
  assert.equal(byId.get(r3).recovery_revision,40);
  assert.equal(byId.get(r4).status,'R5_RECOVERY_BLOCKED');
  assert.equal(byId.get(r4).failed_stage,'PROJECT_BLUEPRINT');
+});
+
+test('lost terminal ACK is reconciled through owner-bound read; repeated RESUME never replays the rejection',async()=>{
+ let terminal=null,calls=0,writes=0;
+ const handler=createUnifiedPreviewServerRoute({
+  env,...helpers(),planRunPreflight:async()=>({mode:'RESUME',owner:ownerA,run_id:runId}),
+  fetchImpl:async(url,opts)=>{
+   const u=new URL(url);
+   if(u.origin!==LAB)throw Error('NON_LAB_EGRESS');
+   if(u.pathname==='/rest/v1/plan_runs'){
+    assert.match(u.searchParams.get('select'),/terminal:validator_json->r5_terminal_outcome/);
+    return Response.json([{run_id:runId,user_id:ownerA,status:terminal?'REVISAR':'GENERATING',terminal}]);
+   }
+   if(u.pathname==='/functions/v1/persist-final-plan-snapshot-v1'){
+    const payload=JSON.parse(opts.body);
+    assert.equal(payload.action,'record_terminal_outcome');
+    assert.equal(payload.revision,38);
+    writes++;
+    terminal={schema_version:'R5-TERMINAL-OUTCOME-V1',status:payload.terminal_status,reason:payload.terminal_reason};
+    throw Error('SYNTHETIC_ACK_LOSS');
+   }
+   return ownerFetch(url,opts);
+  },
+  r5Resumer:async()=>{calls++;return {status:'BLOCKED',reason:'PIPELINE_PEDAGOGICAL_REJECTED',terminal:true,stage:'SESSION_REPAIR',revision:38,diagnosticCode:'R5_SESSION_SGD_014_REJECTED'};},
+  snapshotPersister:async()=>assert.fail('no snapshot on rejection')
+ });
+ for(const expected of ['R5_TERMINAL_WRITE_UNCONFIRMED','R5_PIPELINE_PEDAGOGICAL_REJECTED']){
+  const out=response();
+  await handler(request({plan_run_mode:'RESUME',run_id:runId},runId),out.res);
+  assert.equal(out.read().body.code,expected);
+  assert.equal(out.read().body.plan,null);
+ }
+ assert.equal(calls,1);assert.equal(writes,1);
 });

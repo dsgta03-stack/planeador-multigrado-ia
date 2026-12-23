@@ -26,6 +26,9 @@ export async function initializePlanRun({db,authorization,body,admission=null,al
  if(auth?.error||!ownerId(owner))return reply(401,'PLAN_RUN_AUTH_REQUIRED');
  if(allowedOwners&&!allowedOwners.has(owner.toLowerCase()))return reply(403,'PLAN_RUN_TEST_ACCESS_DENIED');
  if(admission&&(!initializationTestWindow(admission,now())||owner.toLowerCase()!==admission.owner.toLowerCase()||!uuid(body?.initialization_id)||body.initialization_id.toLowerCase()!==admission.runId.toLowerCase()))return reply(403,'PLAN_RUN_TEST_ACCESS_DENIED');
+ // Non-mutating admission proof. A generic 400 from an old deployment is insufficient.
+ if(!admission&&allowedOwners?.has(owner.toLowerCase())&&body?.mode==='R5_AUTHORIZATION_PROBE'&&Object.keys(body).length===1)
+  return reply(400,'PLAN_RUN_INITIALIZATION_INVALID',{persistent_admitted:true});
  if(!body||typeof body!=='object'||Array.isArray(body)||body.mode!=='NEW'||!uuid(body.initialization_id)||!body.input_json||typeof body.input_json!=='object'||Array.isArray(body.input_json))return reply(400,'PLAN_RUN_INITIALIZATION_INVALID');
  const run=body.initialization_id.toLowerCase(),input=planRunInput(body.input_json);
  if(new TextEncoder().encode(JSON.stringify(input)).length>450000)return reply(413,'PLAN_RUN_INPUT_TOO_LARGE');
