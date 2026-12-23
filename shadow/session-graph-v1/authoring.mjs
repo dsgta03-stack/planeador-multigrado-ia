@@ -1,6 +1,7 @@
 import {authoredDependency,laterSessionConsumers,sessionBudgetFits,SESSION_DEPENDENCY_POLICY} from './session-dependencies.mjs';
 import {schemaErrors} from '../project-blueprint-v1/contracts.mjs';
 import {SESSION_GRAPH_PROPOSAL_VERSION,CONTRIBUTION_MODES,PDA_MOBILIZATION_STATUSES,METHODOLOGY_OPERATION_SEMANTICS} from './catalog.mjs';
+import {normalizeSpanish,hasActiveSpanishVerb,spanishStemsOverlap,extractInquiryScopeClause} from './spanish-morphology.mjs';
 
 // Clarifies existing planning obligations; not an extra curriculum or validator.
 export const PLANNED_WORKED_EVIDENCE_INSTRUCTION='Evalúa y redacta una PLANEACIÓN de acciones futuras, no una certificación de clases impartidas. En student_action explica qué hará el alumnado para desarrollar cada componente sustantivo del PDA oficial, con qué información o procedimiento y qué evidencia de aprendizaje prevista permitirá evaluarlo. Conserva íntegros el alcance, las condiciones y alternativas oficiales: sólo exige salud, ambiente, casa, escuela u otros ámbitos cuando los nombre el PDA; una conjunción sustantiva no queda satisfecha por desarrollar únicamente su otra parte. Si pide analizar, describe relaciones o razones que el alumnado analizará, no sólo etiquetas del tema. Si pide reconocer y practicar, describe la práctica concreta planificada en cada ámbito exigido; redactar acuerdos, presentar un prototipo o declarar cumplimiento no la sustituye. Si el contexto o los recursos necesarios dependen de una decisión docente no disponible, no los inventes ni simules suficiencia. La práctica puede planificarse con continuidad compatible con las restricciones; no presupongas que ocurrió ni fuerces desplazamientos simultáneos. No exijas fotografías, recibos privados, trabajos ya elaborados ni resultados históricos; pueden preverse datos accesibles o simulados cuando sean pertinentes y autorizados. No añadas exactitud absoluta, porcentajes de mejora, cantidades fijas de ejemplos ni obligaciones curriculares nuevas. Una cita literal y una afirmación de cumplimiento no prueban suficiencia.';
@@ -38,28 +39,24 @@ export function methodologyOperationPolicy(blueprint){
  return (blueprint?.methodology?.required_operations||[]).map(operation=>({operation,...METHODOLOGY_OPERATION_SEMANTICS[operation]}));
 }
 
-const normalized=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-const has=(text,re)=>re.test(normalized(text));
+const normalized=normalizeSpanish;
 const WORKED_LOCAL_SIGNALS=Object.freeze({
  source:/\b(consult|entrevist|observ|revis|pregunt|encuest|fuente|recuerdo|testimoni|document|registro previo|libro|texto|nota previa)/,
- process:/\b(compar|contrast|analiz|relacion|clasific|organiza|interpre|sintetiz|disting|seleccion|ordena|define.*criter)/,
+ process:/\b(compar|contrast|analiz|relacion|clasific|organiza|interpre|sintetiz|disting|seleccion|ordena|procesa|define.*criter)/,
  trace:/\b(registr|anot|escrib|redact|ficha|nota|bitacora|lista|cuadro|esquema|dibuja.*registro)/,
- share:/\b(compart|explic|comunic|present|socializ|expone|dialoga con|cuenta a)/,
- explain:/\b(explic|describ|narra|cuenta)/,
- propose:/\b(propone|proponen|proponga|propongan|proponemos|sugiere|sugieren|formula(?:n)?(?:\s+\w+){0,6}\s+acuerdo|plantea(?:n)?(?:\s+\w+){0,6}\s+acuerdo|acuerda(?:n)?\s+que)\b/
+ share:/\b(compart|explic|comunic|present|socializ|expon|dialog|cuent)/,
+ explain:/\b(explic|describ|narr|cuent)/
 });
-const PDA_SCOPE_STOPWORDS=new Set(['acerca','desde','entre','hacia','hasta','sobre','segun','para','como','cuando','donde','quien','quienes','cuales','estas','estos','forma','formas','manera','maneras','importancia','socializacion','comparte','compartir','explica','explicar','comunica','comunicar','indaga','indagar','informacion','procesa','procesar']);
-const scopeStems=text=>normalized(text).split(/[^a-z0-9]+/).filter(x=>x.length>=5&&!PDA_SCOPE_STOPWORDS.has(x)).map(x=>x.slice(0,6));
-const sourceScopeClause=action=>{
- const a=normalized(action),m=WORKED_LOCAL_SIGNALS.source.exec(a);if(!m)return '';
- const tail=a.slice(m.index,Math.min(a.length,m.index+220));
- return tail.split(/[.;,]/)[0];
-};
-const indagaScopeMatches=(official,action)=>{
- const officialStems=scopeStems(official),clauseStems=scopeStems(sourceScopeClause(action));
- if(!officialStems.length||!clauseStems.length)return false;
- return officialStems.some(o=>clauseStems.some(c=>o===c||o.startsWith(c)||c.startsWith(o)));
-};
+const PROPOSE_DIRECT_STEMS=Object.freeze(['propon','propong','propus','sugier','suger','sugir']);
+const PROPOSE_OBJECT_STEMS=Object.freeze(['formul','plante','elabor','disen','construy','establec','establezc']);
+const PROPOSE_OBJECT_NOUN=/^(?:\s+\w+){0,6}\s+(?:acuerdo|propuesta|alternativa|accion|compromiso|medida|solucion|estrategia)s?\b/;
+const PROPOSE_AGREE_STEMS=Object.freeze(['acuerd','acord']);
+const PROPOSE_AGREE_TAIL=/^\s+(?:que|acciones|compromisos|medidas|acuerdos|propuestas)\b/;
+const hasActivePropose=action=>
+ hasActiveSpanishVerb(action,PROPOSE_DIRECT_STEMS,{rejectIntention:true})||
+ hasActiveSpanishVerb(action,PROPOSE_OBJECT_STEMS,{rejectIntention:true,requiredObjectAfter:PROPOSE_OBJECT_NOUN})||
+ hasActiveSpanishVerb(action,PROPOSE_AGREE_STEMS,{rejectIntention:true,requiredObjectAfter:PROPOSE_AGREE_TAIL});
+const indagaScopeMatches=(official,action)=>spanishStemsOverlap(official,extractInquiryScopeClause(action,WORKED_LOCAL_SIGNALS.source));
 const RECOGNITION_ACTION=/\b(reconoc|identific|compar|contrast|revis|detect|disting|analiz|valora|ubica)\w*/;
 const RECOGNITION_OBJECT=/\b(hallazg|relacion|dificult|criter|diferenc|avance|ajust|necesidad|resultado|cambi|pendient|falta|mejor|calidad)\w*/;
 
@@ -90,7 +87,7 @@ export function workedSemanticMissing(officialText,studentAction){
   if(WORKED_LOCAL_SIGNALS.source.test(action)&&!indagaScopeMatches(official,action))missing.push('INDAGA_OFFICIAL_SCOPE');
  }
  if(/\bexplic/.test(official)&&!WORKED_LOCAL_SIGNALS.explain.test(action))missing.push('EXPLICA_LOCAL_ACTION');
- if(/\bpropon/.test(official)&&!WORKED_LOCAL_SIGNALS.propose.test(action))missing.push('PROPONE_LOCAL_ACTION');
+ if(/\bpropon/.test(official)&&!hasActivePropose(action))missing.push('PROPONE_LOCAL_ACTION');
  if(/\b(compart|socializ|comunic)/.test(official)&&!WORKED_LOCAL_SIGNALS.share.test(action))missing.push('SHARE_OR_COMMUNICATE_PURPOSE');
  return missing;
 }

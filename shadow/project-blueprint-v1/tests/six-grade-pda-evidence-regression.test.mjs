@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {makeConstraints,makeSnapshot,sourceBinding} from '../contracts.mjs';
 import {hasIndependentClauseBreak,PDA_REFERENCE_FORMAT} from '../text-evidence.mjs';
-import {applyEvidenceAudit,buildApprovedBlueprintPreservation,buildPdaCoverageRepairTargets,pdaReferenceSources,resolvePdaReviewReferences} from '../semantic-evidence.mjs';
+import {applyEvidenceAudit,buildApprovedBlueprintPreservation,buildPdaCoverageRepairTargets,diagnosePdaContentGrounding,pdaReferenceSources,resolvePdaReviewReferences} from '../semantic-evidence.mjs';
 import {generateShadow} from '../shadow.mjs';
 import {callProvider} from '../provider.mjs';
 
@@ -349,4 +349,28 @@ test('6-grade real pedagogical gap in Grade 6 preserves approved Grades 1-5 in t
  assert.deepEqual(preserved.approved_grades,[1,2,3,4,5]);
  assert.deepEqual(preserved.approved_pda_ids,SIX_GRADE_PDAS.slice(0,5).map(p=>p.pda_id));
  assert.deepEqual(preserved.approved_contribution_ids,['grade_1','grade_2','grade_3','grade_4','grade_5']);
+});
+
+test('pdaReferenceSources exposes exact per-field max_token bounds and diagnosePdaContentGrounding detects pda_focus stage misalignment',()=>{
+ const input=buildSixGradeInput();
+ const sources=pdaReferenceSources(input);
+ assert.equal(sources.official[0].max_token,sources.official[0].tokens.length);
+ assert.equal(sources.contributions[0].contribution_max_token,sources.contributions[0].contribution.length);
+ assert.equal(sources.contributions[0].evidence_max_token,sources.contributions[0].evidence.length);
+ assert.equal(sources.stages[0].operation_max_token,sources.stages[0].operation.length);
+ const cleanGrounding=diagnosePdaContentGrounding(input);
+ assert.equal(cleanGrounding.gaps.length,0);
+ assert.equal(cleanGrounding.grounded_pda_ids.length,6);
+
+ // Misalign Grade 6 PDA to session 0 while its operation still lives in stage 'investigate' (session 1).
+ const misaligned=buildSixGradeInput();
+ misaligned.blueprint.session_progression[1].pda_focus=SIX_GRADE_PDAS.slice(0,5).map(p=>p.pda_id);
+ misaligned.blueprint.session_progression[0].pda_focus=['F5-ENS-6-065'];
+ const diag=diagnosePdaContentGrounding(misaligned);
+ assert.equal(diag.grounded_pda_ids.length,5);
+ assert.equal(diag.gaps.length,1);
+ assert.equal(diag.gaps[0].pda_id,'F5-ENS-6-065');
+ assert.ok(diag.gaps[0].missing_in_operation.length>0);
+ assert.equal(diag.gaps[0].other_stages_with_fewer_missing[0].stage_id,'investigate');
+ assert.equal(diag.gaps[0].other_stages_with_fewer_missing[0].missing_count,0);
 });

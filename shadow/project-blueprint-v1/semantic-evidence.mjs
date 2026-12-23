@@ -5,20 +5,32 @@ const str={type:'string'},strings={type:'array',items:str};
 const status={type:'string',enum:['PASS','FAIL','NOT_EVALUABLE']};
 const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
 const array=items=>({type:'array',items});
-const PDA_FUNCTION_WORDS=new Set(['a','al','de','del','el','la','las','lo','los','e','o','u','y','en','que','con','por','para','un','una','unos','unas','su','sus','se','como','cómo','mediante','durante','acerca','así','cuál','cuáles','cuándo','dónde','entre','qué','es','son','era','eran','fue','fueron','sobre','nuestro','nuestra','nuestros','nuestras']);
+const PDA_FUNCTION_WORDS=new Set(['a','al','de','del','el','la','las','lo','los','e','o','u','y','en','que','con','por','para','un','una','unos','unas','su','sus','se','ello','sí','mismo','misma','más','mas','este','esta','estos','estas','ese','esa','esos','esas','aquel','aquella','aquellos','aquellas','alguno','alguna','algunos','algunas','puede','pueden','tiene','tienen','como','cómo','mediante','durante','acerca','así','cuál','cuáles','cuándo','dónde','entre','qué','es','son','era','eran','fue','fueron','sobre','nuestro','nuestra','nuestros','nuestras']);
 const foldSpanish=value=>String(value||'').toLocaleLowerCase('es-MX').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const PDA_FUNCTION_WORDS_FOLDED=new Set([...PDA_FUNCTION_WORDS].map(foldSpanish));
+const SPANISH_MORPH_FAMILIES=[
+ ['describ','descrip'],
+ ['propon','propuest','propos'],
+ ['comprend','comprens'],
+ ['resuelv','resolv','resoluc'],
+ ['expon','expuest','expos'],
+ ['produc','product'],
+ ['construy','construc'],
+ ['distingu','distinc'],
+];
 function sameSpanishVerbForm(officialWord,quoteWord){
  if(officialWord===quoteWord)return true;
  if(officialWord.length<4||quoteWord.length<4)return false;
  const stems=w=>{
-  const base=w.replace(/(?:aciones|acion|iciones|icion|amiento|imiento|ativos|ativas|ativo|ativa|arios|arias|ario|aria|ados|adas|ado|ada|idos|idas|ido|ida|ando|iendo|aron|ieron|cion|ciones|ar|er|ir|an|en|as|es|a|e|o|s)$/,'');
+  const base=w.replace(/(?:aciones|acion|iciones|icion|amiento|imiento|ativos|ativas|ativo|ativa|arios|arias|ario|aria|ados|adas|ado|ada|idos|idas|ido|ida|ando|iendo|aron|ieron|ciones|cion|iones|ion|ar|er|ir|an|en|as|es|a|e|o|s)$/,'');
   const out=[w,base];
   if(base.length>=5&&/[tc]$/.test(base))out.push(base.slice(0,-1));
   return out.filter(s=>s.length>=3);
  };
- const a=new Set(stems(officialWord));
- return stems(quoteWord).some(s=>a.has(s));
+ const sa=stems(officialWord),sb=stems(quoteWord);
+ const a=new Set(sa);
+ if(sb.some(s=>a.has(s)))return true;
+ return SPANISH_MORPH_FAMILIES.some(fam=>sa.some(x=>fam.some(p=>x.startsWith(p)))&&sb.some(y=>fam.some(p=>y.startsWith(p))));
 }
 function containsAnchor(quote,anchor){
  if(typeof quote!=='string'||typeof anchor!=='string'||!anchor.trim())return false;
@@ -244,15 +256,76 @@ function findExactQuoteOffset(source,quote){
  const start=literal?source.indexOf(literal):-1;
  return {start,end:start<0?-1:start+literal.length};
 }
+function officialClauseRanges(text){
+ const tokens=indexedText(text);
+ if(!tokens.length)return [];
+ const ranges=[];
+ let start=1;
+ for(let i=1;i<=tokens.length;i++){
+  const slice=resolveTextReference(text,[start,i])?.text||'';
+  if(i>start&&hasIndependentClauseBreak(slice)){
+   ranges.push([start,i-1]);
+   start=i;
+  }
+ }
+ ranges.push([start,tokens.length]);
+ return ranges;
+}
 export function pdaReferenceSources(input){
  return {
   official:input.curriculum.pdas.filter(p=>input.constraints.selected_pda_ids.includes(p.pda_id))
-   .map(p=>({pda_id:p.pda_id,grade:p.grade,tokens:indexedText(p.pda_official)})),
-  contributions:input.blueprint.grade_contributions.map(row=>({id:row.contribution_id??null,grade:row.grade??null,
-   contribution:indexedText(row.project_contribution),evidence:indexedText(row.expected_evidence)})),
-  stages:input.blueprint.project_stages.map(row=>({id:row.stage_id??null,artifact_id:row.output_artifact_id??null,
-   operation:indexedText(row.student_operation)})),
+   .map(p=>{const tokens=indexedText(p.pda_official);return {pda_id:p.pda_id,grade:p.grade,official_text:p.pda_official,max_token:tokens.length,clause_ranges:officialClauseRanges(p.pda_official),tokens};}),
+  contributions:input.blueprint.grade_contributions.map(row=>{const contribution=indexedText(row.project_contribution),evidence=indexedText(row.expected_evidence);return {id:row.contribution_id??null,grade:row.grade??null,
+   contribution_max_token:contribution.length,contribution,evidence_max_token:evidence.length,evidence};}),
+  stages:input.blueprint.project_stages.map(row=>{const operation=indexedText(row.student_operation);return {id:row.stage_id??null,artifact_id:row.output_artifact_id??null,
+   operation_max_token:operation.length,operation};}),
  };
+}
+
+export function diagnosePdaContentGrounding(input){
+ const stages=new Map((input.blueprint?.project_stages||[]).map(stage=>[stage.stage_id,stage]));
+ const gradeContributions=Array.isArray(input.blueprint?.grade_contributions)?input.blueprint.grade_contributions:[];
+ const sessionProgression=Array.isArray(input.blueprint?.session_progression)?input.blueprint.session_progression:[];
+ const selected=input.curriculum.pdas.filter(pda=>input.constraints.selected_pda_ids.includes(pda.pda_id));
+ const grounded_pda_ids=[];
+ const gaps=[];
+ for(const pda of selected){
+  const owned=gradeContributions.filter(row=>row.grade===pda.grade&&Array.isArray(row.pda_ids)&&row.pda_ids.includes(pda.pda_id));
+  const focusedSessions=sessionProgression.filter(session=>Array.isArray(session.pda_focus)&&session.pda_focus.includes(pda.pda_id));
+  const eligibleStageIds=sessionProgression.length
+   ?new Set(focusedSessions.flatMap(session=>session.expected_output_artifact_ids||[]).flatMap(artifactId=>[...stages.values()].filter(stage=>stage.output_artifact_id===artifactId).map(stage=>stage.stage_id)))
+   :new Set(stages.keys());
+  const contribCombined=owned.map(row=>row.project_contribution||'').join(' ');
+  const evidenceCombined=owned.map(row=>row.expected_evidence||'').join(' ');
+  const opCombined=[...eligibleStageIds].map(id=>stages.get(id)?.student_operation||'').join(' ');
+  const missing_in_contribution=missingOfficialContentTerms(contribCombined,pda.pda_official);
+  const missing_in_operation=missingOfficialContentTerms(opCombined,pda.pda_official);
+  const missing_in_evidence=missingOfficialContentTerms(evidenceCombined,pda.pda_official);
+  if(owned.length>0&&eligibleStageIds.size>0&&!missing_in_contribution.length&&!missing_in_operation.length&&!missing_in_evidence.length){
+   grounded_pda_ids.push(pda.pda_id);
+   continue;
+  }
+  const other_stages_with_fewer_missing=missing_in_operation.length
+   ?[...stages.values()]
+     .filter(stage=>!eligibleStageIds.has(stage.stage_id))
+     .map(stage=>({stage_id:stage.stage_id,output_artifact_id:stage.output_artifact_id,missing_count:missingOfficialContentTerms(stage.student_operation||'',pda.pda_official).length}))
+     .filter(row=>row.missing_count<missing_in_operation.length)
+     .sort((a,b)=>a.missing_count-b.missing_count)
+     .slice(0,3)
+   :[];
+  gaps.push({
+   pda_id:pda.pda_id,
+   owner_grade:pda.grade,
+   official_text:pda.pda_official,
+   contribution_ids:owned.map(row=>row.contribution_id),
+   eligible_stage_ids:[...eligibleStageIds],
+   missing_in_contribution,
+   missing_in_operation,
+   missing_in_evidence,
+   ...(other_stages_with_fewer_missing.length?{other_stages_with_fewer_missing}:{}),
+  });
+ }
+ return {grounded_pda_ids,gaps};
 }
 
 function resolveIndexedPdaComponents(input,check,pda,stages){
@@ -261,7 +334,13 @@ function resolveIndexedPdaComponents(input,check,pda,stages){
  const verifiedArtifactIds=new Set(Array.isArray(check.artifact_ids)?check.artifact_ids:[]);
  const component_checks=check.component_checks.map(row=>{
   const official=resolveTextReference(pda?.pda_official,row.official_ref);
-  const anchor=resolveTextReference(pda?.pda_official,row.anchor_ref);
+  let anchorRef=row.anchor_ref;
+  if(Array.isArray(anchorRef)&&anchorRef.length>2&&Array.isArray(row.official_ref)&&row.official_ref.length>=1&&row.official_ref.length<=2){
+   const offFirst=row.official_ref[0],offLast=row.official_ref.length===1?offFirst:row.official_ref[1];
+   const strictlyOrdered=anchorRef.every((n,idx)=>Number.isInteger(n)&&n>=offFirst&&n<=offLast&&(idx===0||n>anchorRef[idx-1]));
+   if(strictlyOrdered)anchorRef=[anchorRef[0],anchorRef.at(-1)];
+  }
+  const anchor=resolveTextReference(pda?.pda_official,anchorRef);
   const mergedClauses=Boolean(official?.text&&hasIndependentClauseBreak(official.text));
   const official_span=official?.text&&!mergedClauses?official.text:'';
   const official_span_rejection_reason=!official?.text?'OFFICIAL_REF_INVALID':mergedClauses?'OFFICIAL_SPAN_MERGES_INDEPENDENT_CLAUSES':null;

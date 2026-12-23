@@ -103,13 +103,15 @@ function summarize(state){
  return {revision:Number(state.revision),finished:state.finished===true,resumable:state.resumable===true,checkpoint_sha256:state.payload?state.payload_sha256:null,unresolved,blocked:unresolved.length>0};
 }
 function windowEnabled(env,now=Date.now()){
- if(env.enabled!=='1'||env.startsAt==null||env.expiresAt==null)return false;
+ if(env.enabled!=='1')return false;
+ if(env.persistent===true)return true;
+ if(env.startsAt==null||env.expiresAt==null)return false;
  const z=/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/;
  if(!z.test(env.startsAt)||!z.test(env.expiresAt))return false;
  const start=Date.parse(env.startsAt),end=Date.parse(env.expiresAt);return Number.isFinite(start)&&Number.isFinite(end)&&end>start&&end-start<=600000&&now>=start&&now<end;
 }
 export function createStage7CheckpointHarness({enabled=false,target,publishableKey,fetchImpl=fetch,database,loadSeed,ackLossProbeEnabled=false,window={},verifyCoordinatorRequest,assertAdmission,onSafeFailure=()=>{}}={}){
- if(!enabled||!windowEnabled({enabled:window.enabled,startsAt:window.startsAt,expiresAt:window.expiresAt}))return async()=>reply(404,'LAB_CHECKPOINT_HARNESS_DISABLED');
+ if(!enabled||!windowEnabled({enabled:window.enabled,persistent:window.persistent===true,startsAt:window.startsAt,expiresAt:window.expiresAt}))return async()=>reply(404,'LAB_CHECKPOINT_HARNESS_DISABLED');
  if(target?.project_ref!==LAB||database?.project_ref!==LAB||typeof database?.transaction!=='function'||typeof loadSeed!=='function'||typeof ackLossProbeEnabled!=='boolean')fail('LAB_CONFIGURATION_REQUIRED');
  return async request=>{
   if(request.method!=='POST')return reply(405,'LAB_METHOD_NOT_ALLOWED');

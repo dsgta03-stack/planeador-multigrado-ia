@@ -3,7 +3,7 @@ import {compileAuthoring,assertCompositionOutcomeAuthoring,compositionOutcomeDia
 import {compileConstruction} from './construction.mjs';
 import {gradeContributionRepair} from './grade-contribution-contract.mjs';
 import {traceGradeCoverage} from './grade-coverage-trace.mjs';
-import {applyEvidenceAudit,stageReviewTelemetry,buildPdaCoverageRepairTargets,buildApprovedBlueprintPreservation,resolvePdaReviewReferences} from './semantic-evidence.mjs';
+import {applyEvidenceAudit,stageReviewTelemetry,buildPdaCoverageRepairTargets,buildApprovedBlueprintPreservation,resolvePdaReviewReferences,diagnosePdaContentGrounding} from './semantic-evidence.mjs';
 import {randomUUID} from 'node:crypto';
 import {assertContract,hash,deepFreeze,sourceBinding} from './contracts.mjs';
 import {blueprintGate,semanticInputHash,functionalDiagnostics} from './gate.mjs';
@@ -60,31 +60,36 @@ export async function generateShadow(sources,options={},provider=callProvider){
   }
  }
  const downstream=options.downstreamRepair;
- const maxRevisions=downstream?1:2;
+ const maxSemanticRevisions=downstream?1:2;
+ const maxRevisions=downstream?1:4;
+ let semanticRevisions=0;
+ let preReviewGroundingRepairs=0;
  for(let revision=1;revision<=maxRevisions;revision++){
   const previous=revisions.at(-1);
   const pdaCoverageTargets=previous?.semantic?.audit?buildPdaCoverageRepairTargets({...frozen,blueprint:previous.blueprint},previous.semantic.audit):[];
   const approvedPreservation=previous?.semantic?.audit?buildApprovedBlueprintPreservation({...frozen,blueprint:previous.blueprint},previous.semantic.audit):null;
-  const semanticRepair=previous?{previous_blueprint:previous.blueprint,triggering_rules:[...previous.gate.deterministic_findings,...previous.gate.semantic_findings].filter(x=>x.status!=='PASS'),...(pdaCoverageTargets.length?{pda_coverage_targets:pdaCoverageTargets}:{}),...(approvedPreservation?.approved_pda_ids?.length?{preserved_approved:approvedPreservation}:{}),instruction:pdaCoverageTargets.length?`Repara únicamente los déficits del Blueprint anterior. Trata cada pda_coverage_target como una tarea separada para su owner_grade y pda_id, usando el official_text del snapshot como autoridad.${approvedPreservation?.approved_pda_ids?.length?' CONSERVA INTACTAS las aportaciones (grade_contributions), evidencias y etapas ya aprobadas de los grados/PDA en preserved_approved.approved_pda_ids y los componentes ya aprobados (preserved_component_indices); modifica EXCLUSIVAMENTE los componentes con brecha en pda_coverage_targets para no introducir regresiones en otros grados.':''} Para cada término/componente oficial no anclado o ausente (missing_in_contribution, missing_in_operation, missing_in_evidence), diseña una acción observable y evidencia propia en la aportación del grado propietario y en etapas elegibles que efectivamente desarrollen ese PDA; no basta copiar el término, citarlo, cambiar el estado del claim ni repetir una justificación. Cada operación debe realizar el desempeño de forma pedagógicamente auténtica, apropiada al grado y viable dentro de las sesiones y minutos ya autorizados. Conserva las decisiones de composición, pregunta, producto, método, fuentes, límites y secuencia existente. No transfieras evidencia entre grados ni inventes pasos, sesiones, recursos o hechos. Si el desempeño completo no cabe auténticamente en el Blueprint, no simules cobertura: devuelve el Blueprint sin aprobar y deja que la validación existente lo rechace.`:'Repara sólo el Blueprint. Conserva decisiones docentes, texto oficial, método y fuentes. No añadas frases para aparentar PASS.'}:null;
+  const semanticRepair=previous?{previous_blueprint:previous.blueprint,triggering_rules:[...previous.gate.deterministic_findings,...previous.gate.semantic_findings].filter(x=>x.status!=='PASS'),...(pdaCoverageTargets.length?{pda_coverage_targets:pdaCoverageTargets}:{}),...(approvedPreservation?.approved_pda_ids?.length?{preserved_approved:approvedPreservation}:{}),instruction:pdaCoverageTargets.length?`Repara únicamente los déficits del Blueprint anterior. Trata cada pda_coverage_target como una tarea separada para su owner_grade y pda_id, usando el official_text del snapshot como autoridad.${approvedPreservation?.approved_pda_ids?.length?' CONSERVA INTACTAS las aportaciones (grade_contributions), evidencias y etapas ya aprobadas de los grados/PDA en preserved_approved.approved_pda_ids y los componentes ya aprobados (preserved_component_indices); modifica EXCLUSIVAMENTE los componentes con brecha en pda_coverage_targets para no introducir regresiones en otros grados.':''} Para cada término/componente oficial no anclado o ausente (missing_in_contribution, missing_in_operation, missing_in_evidence), diseña una acción observable y evidencia propia en la aportación del grado propietario y en etapas elegibles que efectivamente desarrollen ese PDA, integrando explícitamente esos términos curriculares oficiales o sus formas verbales/nominales directas en el campo faltante (sin sustituirlos por sinónimos vagos ni limitarte a copiarlos sin acción pedagógica). OBLIGATORIO CUANDO missing_in_operation NO ESTÁ VACÍO: DEBES MODIFICAR Y AMPLIAR project_stages[*].student_operation de las etapas en eligible_stage_evidence de ese PDA: conserva intacta la oración inicial actual (para que cada coverage.action_quote siga siendo subcadena literal contigua sin romper BPD-019) y AÑADE al final de ese student_operation una cláusula diferenciada explícita del grado propietario ("En esta etapa, X.º grado ...") que ejecute de forma observable TODOS los términos de missing_in_operation. Devolver student_operation sin cambios volverá a fallar BPS-004 y BPS-005. Cada operación debe realizar el desempeño de forma pedagógicamente auténtica, apropiada al grado y viable dentro de las sesiones y minutos ya autorizados. Conserva las decisiones de composición, pregunta, producto, método, fuentes, límites y secuencia existente. No transfieras evidencia entre grados ni inventes pasos, sesiones, recursos o hechos. Si el desempeño completo no cabe auténticamente en el Blueprint, no simules cobertura: devuelve el Blueprint sin aprobar y deja que la validación existente lo rechace.`:'Repara sólo el Blueprint. Conserva decisiones docentes, texto oficial, método y fuentes. No añadas frases para aparentar PASS.'}:null;
   const repair=constructionRepair||semanticRepair||downstream;constructionRepair=null;
   const task=repair?'REPAIR':'GENERATE';
   if(repair&&projectComposition)repair.binding_final_outcome=structuredClone(projectComposition.final_outcome);
 
-  let r;try{r=await provider(task,frozen,{...options,projectComposition,repair,traceContext:{correlation_id:id,revision}})}catch(e){
-   errors.push({revision,task,error:String(e),code:e.code||'PROVIDER_ERROR'});
+  const blueprintRevision=semanticRevisions+1;
+  let r;try{r=await provider(task,frozen,{...options,projectComposition,repair,traceContext:{correlation_id:id,revision:blueprintRevision}})}catch(e){
+   errors.push({revision:blueprintRevision,task,error:String(e),code:e.code||'PROVIDER_ERROR'});
    telemetry.push({...e.telemetry,task,error:String(e),repair_count:repairCount});
    break; // Preserve prior revisions; transport failure is not a pedagogical rejection.
   }
   repairCount=downstream?1:revision-1;
   telemetry.push({...r.telemetry,repair_count:repairCount});
   let raw=structuredClone(r.output);
+  const rawAuthoringProposal=options.constructionPlan&&options.authoringCompact?structuredClone(raw):null;
   if(options.constructionPlan){
-   traceGradeCoverage({phase:'input',revision,correlation_id:id,composition_id:projectComposition?.composition_id,telemetry:r.telemetry,proposal:raw,plan:options.constructionPlan});
-   try{assertCompositionOutcomeAuthoring(raw,projectComposition,revision);const built=options.authoringCompact?compileAuthoring(raw,frozen,options.constructionPlan,{blueprint_id:id,revision,projectComposition}):compileConstruction(raw,options.constructionPlan);construction_attempts.push({revision,status:'CONSTRUCTED',...built.record});raw=built.blueprint;}
+   traceGradeCoverage({phase:'input',revision:blueprintRevision,correlation_id:id,composition_id:projectComposition?.composition_id,telemetry:r.telemetry,proposal:raw,plan:options.constructionPlan});
+   try{assertCompositionOutcomeAuthoring(raw,projectComposition,blueprintRevision);const built=options.authoringCompact?compileAuthoring(raw,frozen,options.constructionPlan,{blueprint_id:id,revision:blueprintRevision,projectComposition}):compileConstruction(raw,options.constructionPlan);construction_attempts.push({revision,status:'CONSTRUCTED',...built.record});raw=built.blueprint;}
    catch(e){
-    if(e.rule==='BPD-002')traceGradeCoverage({phase:'rejected',revision,correlation_id:id,composition_id:projectComposition?.composition_id,telemetry:r.telemetry,proposal:raw,plan:options.constructionPlan,error:e});
+    if(e.rule==='BPD-002')traceGradeCoverage({phase:'rejected',revision:blueprintRevision,correlation_id:id,composition_id:projectComposition?.composition_id,telemetry:r.telemetry,proposal:raw,plan:options.constructionPlan,error:e});
     construction_attempts.push({revision,status:'CONSTRUCTION_REJECTED',raw_proposal:raw,rule:e.rule||null,error:String(e),...(e.outcome_binding_diagnostics?{outcome_binding_diagnostics:e.outcome_binding_diagnostics}:{})});
-    const repairable=revision<maxRevisions&&(e.code==='CONSTRUCTION_REJECTED'||e.code==='AUTHORING_CONTRACT_INVALID'||e.code==='AUTHORING_FIELD_EXCESSIVE_LENGTH'||String(e?.message||e)==='AUTHORING_EVIDENCE_REFERENCE_INVALID');
+    const repairable=revision<maxRevisions&&semanticRevisions===0&&construction_attempts.filter(a=>a.status==='CONSTRUCTION_REJECTED').length<2&&(e.code==='CONSTRUCTION_REJECTED'||e.code==='AUTHORING_CONTRACT_INVALID'||e.code==='AUTHORING_FIELD_EXCESSIVE_LENGTH'||String(e?.message||e)==='AUTHORING_EVIDENCE_REFERENCE_INVALID');
     if(repairable){constructionRepair={previous_authoring_proposal:structuredClone(raw),...(e.outcome_binding_diagnostics?{outcome_binding_diagnostics:e.outcome_binding_diagnostics}:{}),...(e.functional_profile_targets?{functional_profile_targets:structuredClone(e.functional_profile_targets)}:{}),...(e.coverage_diagnostics?{coverage_diagnostics:structuredClone(e.coverage_diagnostics)}:{}),triggering_rules:[{rule_id:e.rule||e.code||'AUTHORING_CONSTRUCTION',status:'FAIL',scope:'AUTHORING_CONSTRUCTION',observed:String(e),expected:'La propuesta de autoría debe superar sin excepciones el contrato y la construcción local estricta.'}],instruction:'Repara sólo la propuesta de autoría compacta que falló la construcción local. Corrige todas las incidencias reportadas sin alterar fuentes, plan de construcción ni decisiones no relacionadas. Para BPD-019 revisa TODAS las filas coverage contra la versión FINAL de project_stages. Si coverage_diagnostics indica que action_quote se copió de acceptance_criteria o expected_output en lugar de student_operation, reemplaza esa action_quote por una subcadena literal exacta copiada de stage_student_operation (NUNCA de acceptance_criteria ni expected_output). Toda coverage.action_quote que ya era válida en la propuesta anterior se considera inmutable: consérvala carácter por carácter como subcadena literal contigua dentro del student_operation final de su misma etapa. Si necesitas agregar una acción faltante, añádela sin reescribir ni cambiar puntuación o conjunciones de las citas válidas existentes. Sólo modifica una coverage.action_quote previamente inválida cuando sea necesario para que copie exactamente una subcadena literal contigua de la acción final. Antes de devolver la reparación verifica fila por fila que cada action_quote aparezca literalmente en su student_operation final y que cada evidence_ref siga apuntando a expected_output o acceptance_criteria de la misma etapa. No inventes evidencia, no relajes criterios y no cambies metadatos del compilador. Para BPD-019, cuando repares una cobertura inválida, conserva carácter por carácter como subcadena literal contigua cada coverage.action_quote que ya era válida en la propuesta anterior y mantenla dentro del student_operation de su mismo stage_id. Puedes reescribir libremente el resto del student_operation. Modifica únicamente las action_quote que eran inválidas o que deban citar una nueva acción añadida. Antes de responder, verifica todas las filas coverage contra los project_stages finales para confirmar que cada action_quote sigue siendo literal y contigua.'};
      const gradeCoverage=gradeContributionRepair(raw,options.constructionPlan,e);
      if(gradeCoverage){
@@ -103,7 +108,7 @@ export async function generateShadow(sources,options={},provider=callProvider){
     frozen
    );
   }
-  const b={...raw,blueprint_id:id,revision,status:'DRAFT',gate_result:null};
+  const b={...raw,blueprint_id:id,revision:blueprintRevision,status:'DRAFT',gate_result:null};
   const input={...frozen,blueprint:b};let gate=blueprintGate(input),semantic=null,reviewUnavailable=false;
    if(projectComposition){
     try{
@@ -114,7 +119,7 @@ export async function generateShadow(sources,options={},provider=callProvider){
       severity:'CRITICAL',
       status:'FAIL',
       scope:'project_composition',
-      observed:String(e?.message||e)+(String(e?.message||e).startsWith('PCB-003')?' '+JSON.stringify(compositionOutcomeDiagnostics(b,projectComposition,revision)):''),
+      observed:String(e?.message||e)+(String(e?.message||e).startsWith('PCB-003')?' '+JSON.stringify(compositionOutcomeDiagnostics(b,projectComposition,blueprintRevision)):''),
       expected:'El Blueprint debe conservar exactamente el proyecto central, outcome y uso operacional de LTG aprobados por PROJECT_COMPOSITION_V1.'
      };
      gate=deepFreeze({
@@ -130,25 +135,40 @@ export async function generateShadow(sources,options={},provider=callProvider){
    }
   // Full gate is rerun after semantic review. Invalid schema is never sent for review.
   if(!gate.deterministic_findings.some(x=>(options.constructionPlan||x.rule_id==='BPD-SCHEMA'||x.rule_id==='PCB-BINDING')&&x.status!=='PASS')){
-   try{semantic=await reviewBlueprint(input,{...options,projectComposition,traceContext:{correlation_id:id,revision}},provider);telemetry.push({...semantic.telemetry,repair_count:revision-1})}catch(e){telemetry.push({...e.telemetry,task:'REVIEW',error:String(e),repair_count:revision-1});reviewUnavailable=true;errors.push({revision,task:'REVIEW',code:e.code||'PROVIDER_ERROR',error:String(e)})}
+   if(rawAuthoringProposal&&options.preReviewPdaGroundingRepair!==false&&semanticRevisions===0&&preReviewGroundingRepairs<1&&revision<maxRevisions){
+    const grounding=diagnosePdaContentGrounding(input);
+    if(grounding.gaps.length>0){
+     preReviewGroundingRepairs++;
+     construction_attempts.push({revision,status:'PRE_REVIEW_GROUNDING_REPAIR',gap_count:grounding.gaps.length,gap_pda_ids:grounding.gaps.map(g=>g.pda_id),grounded_pda_ids:grounding.grounded_pda_ids});
+     constructionRepair={
+      previous_authoring_proposal:rawAuthoringProposal,
+      preserved_grounded_pda_ids:grounding.grounded_pda_ids,
+      pda_grounding_gaps:grounding.gaps,
+      triggering_rules:[{rule_id:'PRE_REVIEW_PDA_GROUNDING',status:'NOT_EVALUABLE',scope:'pda_grounding',observed:`${grounding.gaps.length} PDA con términos curriculares oficiales ausentes antes de revisión semántica.`,expected:'Todo PDA seleccionado debe acreditar explícitamente cada término sustantivo de su texto oficial en project_contribution, expected_evidence y el student_operation de sus etapas elegibles según session_progression.pda_focus.'}],
+      instruction:`La propuesta de autoría superó la construcción local, pero antes de la revisión semántica se detectaron brechas de anclaje curricular en pda_grounding_gaps. CONSERVA INTACTOS los grados y PDA ya completos listados en preserved_grounded_pda_ids. Repara EXCLUSIVAMENTE los PDA listados en pda_grounding_gaps: 1) si missing_in_contribution no está vacío, enriquece grade_contributions.project_contribution del grado propietario integrando explícitamente esos términos oficiales; 2) si missing_in_evidence no está vacío, enriquece grade_contributions.expected_evidence especificando cómo el producto observable del grado demuestra explícitamente TODOS esos términos oficiales (sin resumir ni omitir cláusulas); 3) OBLIGATORIO cuando missing_in_operation no está vacío: DEBES MODIFICAR Y AMPLIAR project_stages[*].student_operation de la etapa indicada en eligible_stage_ids (o alinear session_progression[*].pda_focus si other_stages_with_fewer_missing muestra que otra etapa ya tiene esa acción). Para ampliar student_operation SIN romper BPD-019: mantén intacta la oración inicial existente (donde viven las subcadenas coverage.action_quote) y AÑADE AL FINAL del student_operation una nueva oración diferenciada por grado (por ejemplo: "En esta etapa, 1.º grado ...; 4.º grado ...") que ejecute concretamente TODOS los términos listados en missing_in_operation (tienes hasta 4000 caracteres por student_operation). NO devuelvas student_operation sin cambios. No inventes recursos, sesiones ni alteres final_outcome ni la composición.`
+     };
+     continue;
+    }
+   }
+   try{semantic=await reviewBlueprint(input,{...options,projectComposition,traceContext:{correlation_id:id,revision:blueprintRevision}},provider);telemetry.push({...semantic.telemetry,repair_count:revision-1})}catch(e){telemetry.push({...e.telemetry,task:'REVIEW',error:String(e),repair_count:revision-1});reviewUnavailable=true;errors.push({revision:blueprintRevision,task:'REVIEW',code:e.code||'PROVIDER_ERROR',error:String(e)})}
    gate=blueprintGate(input,semantic);
-   if(!reviewUnavailable&&options.allowTargetedPdaRereview!==false&&gate.status==='NOT_EVALUABLE'&&gate.deterministic_findings.every(x=>x.status==='PASS')&&gate.semantic_findings.every(x=>x.status==='PASS'||(['BPS-004','BPS-005'].includes(x.rule_id)&&x.status==='NOT_EVALUABLE'))&&semantic?.audit){
+   if(!reviewUnavailable&&options.allowTargetedPdaRereview!==false&&gate.status==='NOT_EVALUABLE'&&gate.deterministic_findings.every(x=>x.status==='PASS')&&gate.semantic_findings.every(x=>x.status==='PASS'||(['BPS-004','BPS-005','BPS-007'].includes(x.rule_id)&&x.status==='NOT_EVALUABLE'))&&gate.semantic_findings.some(x=>['BPS-004','BPS-005'].includes(x.rule_id)&&x.status==='NOT_EVALUABLE')&&semantic?.audit){
     const repTargets=buildPdaCoverageRepairTargets(input,semantic.audit);
     if(repTargets.length>0&&repTargets.every(t=>t.representation_only===true)){
      try{
-      const retried=await reviewBlueprint(input,{...options,reviewFocus:'PDA',baseAudit:semantic.audit,pdaRepresentationRetryTargets:repTargets.map(t=>({pda_id:t.pda_id,owner_grade:t.owner_grade,local_reasons:t.local_reasons})),projectComposition,traceContext:{correlation_id:id,revision}},provider);
+      const retried=await reviewBlueprint(input,{...options,reviewFocus:'PDA',baseAudit:semantic.audit,pdaRepresentationRetryTargets:repTargets.map(t=>({pda_id:t.pda_id,owner_grade:t.owner_grade,local_reasons:t.local_reasons,unanchored_terms:(t.unanchored_official_terms||[]).map(u=>u.term),failed_components:(t.component_targets||[]).map(c=>({component_index:c.component_index,stage_id:c.stage_id,missing_requirements:c.missing_requirements}))})),projectComposition,traceContext:{correlation_id:id,revision:blueprintRevision}},provider);
       telemetry.push({...retried.telemetry,repair_count:revision-1});
       semantic=retried;
       gate=blueprintGate(input,semantic);
      }catch(e){telemetry.push({...e.telemetry,task:'REVIEW',targeted_pda_rereview:true,error:String(e),repair_count:revision-1});}
     }
    }
-   if(!reviewUnavailable&&options.allowTargetedStagesRereview!==false&&gate.status==='NOT_EVALUABLE'&&gate.deterministic_findings.every(x=>x.status==='PASS')&&gate.semantic_findings.every(x=>x.status==='PASS'||(x.rule_id==='BPS-007'&&x.status==='NOT_EVALUABLE'))&&semantic?.audit){
+   if(!reviewUnavailable&&options.allowTargetedStagesRereview!==false&&gate.status==='NOT_EVALUABLE'&&gate.deterministic_findings.every(x=>x.status==='PASS')&&gate.semantic_findings.every(x=>x.status==='PASS'||(['BPS-004','BPS-005','BPS-007'].includes(x.rule_id)&&x.status==='NOT_EVALUABLE'))&&gate.semantic_findings.some(x=>x.rule_id==='BPS-007'&&x.status==='NOT_EVALUABLE')&&semantic?.audit){
     const bps007=gate.semantic_findings.find(x=>x.rule_id==='BPS-007');
     let parsedObs=null;try{parsedObs=JSON.parse(bps007?.observed||'null');}catch{}
     if(parsedObs&&parsedObs.fail_count===0&&Array.isArray(parsedObs.stage_diagnostics)&&parsedObs.stage_diagnostics.length>0&&parsedObs.stage_diagnostics.every(d=>Array.isArray(d.reasons)&&d.reasons.length>0&&d.reasons.every(r=>['CRITERIA_QUOTE_NOT_LITERAL','OPERATION_QUOTE_NOT_LITERAL'].includes(r)))){
      try{
-      const retriedStages=await reviewBlueprint(input,{...options,reviewFocus:'STAGES',baseAudit:semantic.audit,projectComposition,traceContext:{correlation_id:id,revision}},provider);
+      const retriedStages=await reviewBlueprint(input,{...options,reviewFocus:'STAGES',baseAudit:semantic.audit,stagesCitationRetryTargets:parsedObs.stage_diagnostics.map(d=>({stage_id:d.stage_id,reasons:d.reasons})),projectComposition,traceContext:{correlation_id:id,revision:blueprintRevision}},provider);
       telemetry.push({...retriedStages.telemetry,repair_count:revision-1});
       semantic=retriedStages;
       gate=blueprintGate(input,semantic);
@@ -156,13 +176,14 @@ export async function generateShadow(sources,options={},provider=callProvider){
     }
    }
   }
-  const status=reviewUnavailable?errors.at(-1).code:gate.status==='PASS'?'APPROVED':b.pda_analysis?.some(x=>['WEAK','INCOMPATIBLE'].includes(x.integration_strength))?'NEEDS_TEACHER_DECISION':revision===1?'NEEDS_REPAIR':gate.status==='NOT_EVALUABLE'?'NEEDS_REPAIR':'REJECTED';
-  revisions.push({revision,label:reviewUnavailable?errors.at(-1).code:revision===1?(status==='APPROVED'?'PASS':'FAIL'):(status==='APPROVED'?'REPAIRED':'REPAIR_FAILED'),status,blueprint:b,gate,semantic,functional_diagnostics:b.final_outcome&&b.project_stages?functionalDiagnostics(b):[],diff:previous?structuralDiff(previous.blueprint,b):[],triggering_rules:repair?.triggering_rules.map(x=>x.rule_id)||[]});
+  semanticRevisions++;
+  const status=reviewUnavailable?errors.at(-1).code:gate.status==='PASS'?'APPROVED':b.pda_analysis?.some(x=>['WEAK','INCOMPATIBLE'].includes(x.integration_strength))?'NEEDS_TEACHER_DECISION':semanticRevisions<maxSemanticRevisions?'NEEDS_REPAIR':gate.status==='NOT_EVALUABLE'?'NEEDS_REPAIR':'REJECTED';
+  revisions.push({revision:blueprintRevision,label:reviewUnavailable?errors.at(-1).code:semanticRevisions===1?(status==='APPROVED'?'PASS':'FAIL'):(status==='APPROVED'?'REPAIRED':'REPAIR_FAILED'),status,blueprint:b,gate,semantic,functional_diagnostics:b.final_outcome&&b.project_stages?functionalDiagnostics(b):[],diff:previous?structuralDiff(previous.blueprint,b):[],triggering_rules:repair?.triggering_rules.map(x=>x.rule_id)||[]});
   if(traceStore){
-   try{const trace=buildBlueprintEvidenceTrace({blueprint:b,semantic,sources:frozen,composition:projectComposition,authorTelemetry:r.telemetry,run_id:options.runId??null});let persistence_status='PERSISTED';try{await traceStore.write(trace)}catch{persistence_status='FAILED'}console.error('[BLUEPRINT_EVIDENCE_TRACE]',JSON.stringify(publicBlueprintEvidenceTrace(trace,persistence_status)));}catch{console.error('[BLUEPRINT_EVIDENCE_TRACE]',JSON.stringify({blueprint_id:id,composition_id:projectComposition?.composition_id??null,revision,persistence_status:'FAILED'}));}
+   try{const trace=buildBlueprintEvidenceTrace({blueprint:b,semantic,sources:frozen,composition:projectComposition,authorTelemetry:r.telemetry,run_id:options.runId??null});let persistence_status='PERSISTED';try{await traceStore.write(trace)}catch{persistence_status='FAILED'}console.error('[BLUEPRINT_EVIDENCE_TRACE]',JSON.stringify(publicBlueprintEvidenceTrace(trace,persistence_status)));}catch{console.error('[BLUEPRINT_EVIDENCE_TRACE]',JSON.stringify({blueprint_id:id,composition_id:projectComposition?.composition_id??null,revision:blueprintRevision,persistence_status:'FAILED'}));}
   }
   if(options.constructionPlan&&gate.deterministic_findings.some(f=>f.status!=='PASS'&&!['PCB-BINDING','BPD-PDA-OPPORTUNITY'].includes(f.rule_id)))break;
-  if(reviewUnavailable||['APPROVED','NEEDS_TEACHER_DECISION'].includes(status))break;
+  if(reviewUnavailable||['APPROVED','NEEDS_TEACHER_DECISION'].includes(status)||semanticRevisions>=maxSemanticRevisions)break;
  }
  const final=revisions.at(-1);
  if(final&&(final.status==='NEEDS_REPAIR'||final.gate?.status==='NOT_EVALUABLE')){

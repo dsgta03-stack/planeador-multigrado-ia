@@ -48,12 +48,13 @@ function shadowSignedText({method,pathname,audience,timestamp,nonce,digest}) {
 }
 const SHADOW_TASKS = new Set(['PROJECT_COMPOSITION','GENERATE','REPAIR','REVIEW','EVIDENCE_READ','BLUEPRINT_TRACE_READ','BLUEPRINT_TRACE_WRITE']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const SHADOW_REQUEST_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|sessiongraph-(?:generate|repair|review|review-(?:worked|methodology|functional))-[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
 function allowedShadowRequest(pathname,rawBody){
   if(pathname!==SHADOW_PATH||typeof rawBody!=='string')return false;
   try{
     const body=JSON.parse(rawBody);
     if(!body||Array.isArray(body)||body.delivery!=='coordinator'||!SHADOW_TASKS.has(body.task)||!UUID.test(body.owner_id??'')||!UUID.test(body.run_id??''))return false;
-    if(['PROJECT_COMPOSITION','GENERATE','REPAIR','REVIEW','EVIDENCE_READ'].includes(body.task)&&!UUID.test(body.request_id??''))return false;
+    if(['PROJECT_COMPOSITION','GENERATE','REPAIR','REVIEW','EVIDENCE_READ'].includes(body.task)&&!SHADOW_REQUEST_ID.test(body.request_id??''))return false;
     if(body.task==='EVIDENCE_READ'&&!['request','received','parsed','result'].includes(body.part))return false;
     if(body.task==='BLUEPRINT_TRACE_WRITE'&&body.trace?.run_id!==body.run_id)return false;
     return true;

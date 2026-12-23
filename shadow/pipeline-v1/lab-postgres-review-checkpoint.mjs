@@ -68,6 +68,17 @@ export function createLabPostgresReviewCheckpoint({transport,attemptId,runId,res
     }
    }
   };
+  const reacquireLease=async()=>{
+   // The restricted checkpoint executor has no renew/release RPC. Once the
+   // lease expires, reacquire with the same holder and expected revision;
+   // acquire issues a new fence atomically. Any competitor wins atomically
+   // and makes this worker fail closed with RECOVERY_BUSY or STALE_RECOVERY_REVISION.
+   const waitMs=Math.max(0,leaseDeadline-Date.now()+25);
+   if(waitMs>0)await new Promise(resolve=>setTimeout(resolve,waitMs));
+   const state=await transport(result(`multiplan_recovery.read_state(${a})`));
+   if(Number(state?.revision)!==revision)throw Error('STALE_RECOVERY_REVISION');
+   await acquire(state.bindings,state.versions);
+  };
   const io={
    get revision(){return revision;}, // Private coordinator compares the bundle head after acquisition.
    read:()=>serial(async()=>{
@@ -84,15 +95,8 @@ export function createLabPostgresReviewCheckpoint({transport,attemptId,runId,res
     if(fence===null||finished)throw Error('LAB_RECOVERY_NO_ACTIVE_LEASE');
     if(leaseMode==='bounded'){if(Date.now()>=leaseDeadline-1000)throw Error('LAB_RECOVERY_LEASE_DEADLINE');return;}
     if(leaseMode==='reacquire'){
-     if(Date.now()<leaseDeadline-1000)return;
-     // The restricted checkpoint executor has no renew/release RPC. Once the
-     // lease expires, reacquire with the same holder and expected revision;
-     // acquire issues a new fence. Any competitor wins atomically and makes
-     // this old worker fail before it can publish.
-     await new Promise(resolve=>setTimeout(resolve,Math.max(0,leaseDeadline-Date.now()+5)));
-     const state=await transport(result(`multiplan_recovery.read_state(${a})`));
-     if(Number(state?.revision)!==revision)throw Error('STALE_RECOVERY_REVISION');
-     await acquire(state.bindings,state.versions);return;
+     if(Date.now()<leaseDeadline-2000)return;
+     await reacquireLease();return;
     }
     await renew();
    }),
@@ -102,18 +106,34 @@ export function createLabPostgresReviewCheckpoint({transport,attemptId,runId,res
     if(!stageMode&&!copy.snapshot){if(resume||fence!==null)throw Error('LAB_RECOVERY_INCOMPLETE');return;}
     if(stageMode&&(copy.version!=='PIPELINE_STAGE_CHECKPOINT_V1'||copy.bindings?.run_id!==runId||copy.bindings?.attempt_id!==attemptId))throw Error('LAB_STAGE_BINDING_REQUIRED');
     const s=copy.snapshot,raw=JSON.stringify({data:copy,digest:hash(copy)});
-    let sql='';
-    if(fence===null){
-     const bindings=stageMode?copy.bindings:{blueprint_hash:s.blueprint_hash,graph_hash:s.graph_hash,sources_hash:hash(copy.sources),critical_input_hash:buildCriticalClaimsReviewRequest({...copy.sources,blueprint:s.blueprintEnvelope.blueprint,approval:s.blueprintApproval,graph:s.graph}).input_hash,composition_id:s.projectComposition.composition_id,graph_id:s.graph.graph_id,graph_revision:s.graph.revision};
-     const versions={checkpoint_version:copy.version,code_version:stageMode?copy.bindings.code_version:copy.code_version,...(stageMode&&copy.bindings.versions?.canonical_store==='POSTGRES_CANONICAL_V1'?{canonical_versions:copy.bindings.versions}:{})};
-     // Creation, acquisition and first complete checkpoint are one transaction.
-     sql+=`SELECT multiplan_recovery.${stageMode?'create_stage_attempt':'create_attempt'}(${a},${text(runId)}::uuid,${json(copy.sources)},${json(bindings)},${json(versions)});\n`;
-     sql+=`SELECT multiplan_recovery.acquire(${a},${h},0,${json(bindings)},${json(versions)},${leaseSeconds});\n`;
+    if(fence!==null&&leaseMode==='reacquire'&&Date.now()>=leaseDeadline-2000){
+     await reacquireLease();
     }
-    const acquiringInitialLease=fence===null,activeFence=fence??1;
-    sql+=result(stageMode?`multiplan_recovery.append_stage_state(${a},${h},${activeFence},${revision},${text(raw)},${text(sha(raw))})`:`multiplan_recovery.append_state(${a},${h},${activeFence},${revision},${text(raw)},${text(sha(raw))},${retryFailedFamilies?'true':'false'})`);
+    const buildAppendSql=useFence=>{
+     let stmt='';
+     if(fence===null){
+      const bindings=stageMode?copy.bindings:{blueprint_hash:s.blueprint_hash,graph_hash:s.graph_hash,sources_hash:hash(copy.sources),critical_input_hash:buildCriticalClaimsReviewRequest({...copy.sources,blueprint:s.blueprintEnvelope.blueprint,approval:s.blueprintApproval,graph:s.graph}).input_hash,composition_id:s.projectComposition.composition_id,graph_id:s.graph.graph_id,graph_revision:s.graph.revision};
+      const versions={checkpoint_version:copy.version,code_version:stageMode?copy.bindings.code_version:copy.code_version,...(stageMode&&copy.bindings.versions?.canonical_store==='POSTGRES_CANONICAL_V1'?{canonical_versions:copy.bindings.versions}:{})};
+      // Creation, acquisition and first complete checkpoint are one transaction.
+      stmt+=`SELECT multiplan_recovery.${stageMode?'create_stage_attempt':'create_attempt'}(${a},${text(runId)}::uuid,${json(copy.sources)},${json(bindings)},${json(versions)});\n`;
+      stmt+=`SELECT multiplan_recovery.acquire(${a},${h},0,${json(bindings)},${json(versions)},${leaseSeconds});\n`;
+     }
+     stmt+=result(stageMode?`multiplan_recovery.append_stage_state(${a},${h},${useFence},${revision},${text(raw)},${text(sha(raw))})`:`multiplan_recovery.append_state(${a},${h},${useFence},${revision},${text(raw)},${text(sha(raw))},${retryFailedFamilies?'true':'false'})`);
+     return stmt;
+    };
+    const acquiringInitialLease=fence===null;
+    let activeFence=fence??1;
     const fault=await testHooks.beforeCommit?.(copy);
-    const next=await transport(sql,{beforeCommitSql:fault==='ROLLBACK_ERROR'?'SELECT 1/0;':''});
+    let next;
+    try{
+     next=await transport(buildAppendSql(activeFence),{beforeCommitSql:fault==='ROLLBACK_ERROR'?'SELECT 1/0;':''});
+    }catch(error){
+     if(leaseMode==='reacquire'&&!acquiringInitialLease&&error?.message==='STALE_RECOVERY_LEASE'){
+      await reacquireLease();
+      activeFence=fence;
+      next=await transport(buildAppendSql(activeFence),{beforeCommitSql:fault==='ROLLBACK_ERROR'?'SELECT 1/0;':''});
+     }else throw error;
+    }
     revision=next;fence=activeFence;if(acquiringInitialLease)leaseDeadline=Date.now()+leaseSeconds*1000;finished=stageMode?!!copy.final:copy.finished;heartbeat();
     // Test-only crash boundary: COMMIT has completed in a separate psql process.
     await testHooks.afterCommit?.(copy,{revision,fence});

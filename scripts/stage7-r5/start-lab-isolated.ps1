@@ -1,4 +1,7 @@
-param([switch]$EnableR5ForAuthorizedLabTest)
+param(
+  [switch]$EnableR5ForAuthorizedLabTest,
+  [switch]$RequireWindowScope
+)
 $ErrorActionPreference = 'Stop'
 
 $expectedRoot = 'C:\Users\Sanchez O\multiplan-consolidation-r1-test'
@@ -70,7 +73,8 @@ $scoped = @{
   PORT = [string]$port
   MULTIPLAN_BIND_HOST = '127.0.0.1'
   MULTIPLAN_AUTH_LAB_ENABLED = '1'
-  MULTIPLAN_STAGE7_R5_REQUIRE_WINDOW_SCOPE = $(if ($projectRoot -eq $integratedRoot) { '1' } else { '0' })
+  MULTIPLAN_R5_PERSISTENT_LAB_MODE = $(if ($EnableR5ForAuthorizedLabTest -and $projectRoot -eq $integratedRoot -and -not $RequireWindowScope) { '1' } else { '0' })
+  MULTIPLAN_STAGE7_R5_REQUIRE_WINDOW_SCOPE = $(if ($projectRoot -eq $integratedRoot -and $RequireWindowScope) { '1' } else { '0' })
   MULTIPLAN_STAGE7_R5_HISTORY_DECOUPLED_READ = $(if ($EnableR5ForAuthorizedLabTest -and $projectRoot -eq $integratedRoot) { '1' } else { '0' })
   MULTIPLAN_PLAN_RUN_PREFLIGHT_EXPERIMENTAL = $(if ($EnableR5ForAuthorizedLabTest) { '1' } else { '0' })
   MULTIPLAN_STAGE7_R5_INITIALIZATION_ENABLED = $(if ($EnableR5ForAuthorizedLabTest) { '1' } else { '0' })
