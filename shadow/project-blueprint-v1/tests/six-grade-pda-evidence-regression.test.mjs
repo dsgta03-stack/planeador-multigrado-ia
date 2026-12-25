@@ -374,3 +374,174 @@ test('pdaReferenceSources exposes exact per-field max_token bounds and diagnoseP
  assert.equal(diag.gaps[0].other_stages_with_fewer_missing[0].stage_id,'investigate');
  assert.equal(diag.gaps[0].other_stages_with_fewer_missing[0].missing_count,0);
 });
+
+const RUN_30074274_PDAS=[
+ {pda_id:'F3-SPC-1-011',grade:1,field:'Saberes y Pensamiento Científico',content_official:'Impacto de las actividades humanas en el entorno natural.',pda_official:'Identifica actividades personales, familiares y de la comunidad que impactan en la naturaleza y en la salud de las personas, las registra y clasifica como positivas o negativas.'},
+ {pda_id:'F3-SPC-2-012',grade:2,field:'Saberes y Pensamiento Científico',content_official:'Impacto de las actividades humanas en el entorno natural.',pda_official:'Identifica, describe y participa en acciones y prácticas socioculturales para disminuir el impacto en plantas, animales, agua, suelo y aire y cuidar el entorno natural.'},
+ {pda_id:'F4-SPC-3-017',grade:3,field:'Saberes y Pensamiento Científico',content_official:'Impacto de las actividades humanas en la naturaleza y en la salud.',pda_official:'Propone y practica acciones que favorecen el cuidado de la naturaleza, la salud de las personas y el bienestar animal.'},
+ {pda_id:'F4-SPC-4-020',grade:4,field:'Saberes y Pensamiento Científico',content_official:'Impacto de las actividades humanas en la naturaleza y en la salud.',pda_official:'Propone y practica acciones de consumo responsable para prevenir o mitigar la contaminación de agua, aire y suelo, así como la generación de residuos sólidos.'},
+ {pda_id:'F5-DHC-5-019',grade:5,field:'De lo Humano y lo Comunitario',content_official:'Acciones individuales que repercuten en la conservación y mejora de la salud.',pda_official:'Construye alternativas saludables y sostenibles asociadas con hábitos de higiene personal y limpieza de los espacios, para promover la toma de conciencia sobre su impacto en el bienestar personal y social.'},
+ {pda_id:'F5-SPC-6-023',grade:6,field:'Saberes y Pensamiento Científico',content_official:'Pérdida de biodiversidad y problemas medio ambientales.',pda_official:'Indaga y propone acciones orientadas a promover el consumo responsable en la escuela, familia y comunidad para favorecer estilos de vida sustentables y el bienestar común.'},
+];
+
+function buildRun30074274EvidenceInput({repaired=false}={}){
+ const raw=baseFixture();
+ const constraints=makeConstraints({
+  ...raw.constraints,
+  grades:[1,2,3,4,5,6],
+  selected_pda_ids:RUN_30074274_PDAS.map(p=>p.pda_id),
+  students_by_grade:{'1':4,'2':4,'3':4,'4':4,'5':4,'6':4},
+ });
+ const curriculum=makeSnapshot({
+  corpus_version_or_provenance:raw.curriculum.corpus_version_or_provenance,
+  pdas:RUN_30074274_PDAS.map(p=>({...p,verification_status:'Verificado'})),
+  ltg:[],
+ });
+ const methodology=raw.methodology;
+ const blueprint=structuredClone(raw.blueprint);
+ blueprint.source=sourceBinding({constraints,curriculum,methodology});
+ const evidenceByGrade=repaired?{
+  1:'Cuaderno con la identificación, el registro gráfico y la clasificación de las actividades personales, familiares y de la comunidad que impactan en la naturaleza y en la salud de las personas como positivas o negativas.',
+  2:'Cuaderno con la identificación y descripción detallada y participación activa en acciones y prácticas socioculturales para disminuir el impacto en plantas, animales, agua, suelo y aire y cuidar el entorno natural.',
+  3:'Ecoladrillos armados y registro de propuestas y práctica de acciones en el cuaderno que favorecen el cuidado de la naturaleza, la salud de las personas y el bienestar animal.',
+  4:'Tabla de registro de residuos y prototipo de compactador acompañado de propuesta y práctica de acciones de consumo responsable para prevenir o mitigar la contaminación de agua, aire y suelo, así como la generación de residuos sólidos.',
+  5:'Plan de brigadas y registro de construcción de alternativas saludables y sostenibles asociadas con hábitos de higiene personal y limpieza de los espacios, para promover la toma de conciencia sobre su impacto en el bienestar personal y social.',
+  6:'Informe de indagación y propuesta documentada de acciones orientadas a promover el consumo responsable en la escuela, familia y comunidad para favorecer estilos de vida sustentables y el bienestar común.',
+ }:{
+  1:'Cuaderno con el registro gráfico y la clasificación de las actividades personales, familiares y de la comunidad que impactan en la naturaleza y en la salud de las personas como positivas o negativas.',
+  2:'Descripción detallada en el cuaderno y participación activa en acciones y prácticas socioculturales para disminuir el impacto en plantas, animales, agua, suelo y aire y cuidar el entorno natural.',
+  3:'Ecoladrillos armados y propuestas prácticas registradas en el cuaderno que favorecen el cuidado de la naturaleza, la salud de las personas y el bienestar animal.',
+  4:'Tabla de registro de residuos y prototipo de compactador acompañado de acciones de consumo responsable para prevenir o mitigar la contaminación de agua, aire y suelo, así como la generación de residuos sólidos.',
+  5:'Plan de brigadas y registro de alternativas saludables y sostenibles asociadas con hábitos de higiene personal y limpieza de los espacios, para promover la toma de conciencia sobre su impacto en el bienestar personal y social.',
+  6:'Informe de indagación y propuesta documentada de acciones orientadas a promover el consumo responsable en la escuela, familia y comunidad para favorecer estilos de vida sustentables y el bienestar común.',
+ };
+ blueprint.pda_analysis=RUN_30074274_PDAS.map(p=>({
+  pda_id:p.pda_id,grade:p.grade,official_text:p.pda_official,
+  central_cognitive_action:p.pda_official.split(/\s+/u)[0].toUpperCase(),
+  cognitive_interpretation:{official_text_basis:p.pda_official,reasoning:'Interpretación directa del desempeño oficial.',performance_indicators:[p.pda_official]},
+  expected_performance:p.pda_official,observable_evidence_conditions:[evidenceByGrade[p.grade]],
+  possible_project_contribution:`Aporte grado ${p.grade}`,integration_strength:'DIRECT',integration_reason:'Aporte directo al proyecto.',
+ }));
+ blueprint.grade_contributions=RUN_30074274_PDAS.map(p=>({
+  contribution_id:`grade_${p.grade}`,grade:p.grade,curriculum_mode:'PDA_SELECTED',pda_ids:[p.pda_id],
+  learning_role:`Rol grado ${p.grade}`,
+  project_contribution:`Grado ${p.grade}: ${p.pda_official}`,
+  expected_evidence:evidenceByGrade[p.grade],
+  complexity_level:`Nivel grado ${p.grade}`,support_need:'Acompañamiento docente',integration_destination:'outcome_01',
+ }));
+ blueprint.project_stages[1].student_operation=`Recorrido y análisis grupal. ${RUN_30074274_PDAS.map(p=>`Grado ${p.grade}: ${p.pda_official}`).join(' ')}`;
+ blueprint.session_progression[1].pda_focus=RUN_30074274_PDAS.map(p=>p.pda_id);
+ blueprint.session_progression[1].expected_output_artifact_ids=['shared_explanations'];
+ blueprint.session_progression[0].pda_focus=[];
+ blueprint.session_progression[2].pda_focus=[];
+ return {constraints,curriculum,methodology,blueprint};
+}
+
+function buildRun30074274ReviewerAudit(input){
+ const sources=pdaReferenceSources(input);
+ const stageSource=sources.stages.find(s=>s.id==='investigate');
+ return {
+  audit_version:'LOCAL_EVIDENCE_V1',
+  pda_reference_format:PDA_REFERENCE_FORMAT,
+  pda_checks:RUN_30074274_PDAS.map(p=>{
+   const off=sources.official.find(o=>o.pda_id===p.pda_id);
+   const contrib=sources.contributions.find(c=>c.id===`grade_${p.grade}`);
+   const opRange=findWordRange(stageSource.operation,p.pda_official);
+   return {
+    pda_id:p.pda_id,grade:p.grade,contribution_ids:[`grade_${p.grade}`],stage_ids:['investigate'],artifact_ids:['shared_explanations'],
+    evidence_reason:`Revisor marcó PASS individual para grado ${p.grade}.`,bps004:'PASS',bps005:'PASS',
+    component_checks:[{
+     component_type:0,official_ref:[1,off.max_token],anchor_ref:[1,off.max_token],
+     contribution_id:`grade_${p.grade}`,stage_id:'investigate',
+     contribution_ref:[1,contrib.contribution_max_token],operation_ref:opRange,evidence_ref:[1,contrib.evidence_max_token],
+     bps004:'PASS',bps005:'PASS',reason:'Cobertura verificada por el revisor.',
+    }],
+   };
+  }),
+  stage_checks:input.blueprint.project_stages.map(s=>({
+   stage_id:s.stage_id,operation_quote:s.student_operation,artifact_id:s.output_artifact_id,
+   criteria_quote:s.acceptance_criteria[0],consumed_by:s.consumed_by,outcome_link:'Conexión verificada.',bps007:'PASS',
+  })),
+  methodology_checks:input.methodology.required_operations.map(op=>{
+   const stage=input.blueprint.project_stages.find(s=>s.methodology_operations.includes(op));
+   return {operation_id:op,stage_ids:[stage.stage_id],operation_quote:stage.student_operation,artifact_ids:[stage.output_artifact_id],evidence_reason:'Operación cubierta.',bps008:'PASS'};
+  }),
+  findings:['BPS-001','BPS-002','BPS-003','BPS-006','BPS-009','BPS-010','BPS-011','BPS-012'].map(rule_id=>({
+   rule_id,severity:'CRITICAL',status:'PASS',scope:'blueprint',observed:'Cumple.',expected:'Regla verificada.',
+  })),
+ };
+}
+
+test('run 30074274 regression: individual PASS overridden to NOT_EVALUABLE when expected_evidence omits PDA terms, and repaired natural Spanish nominalization order passes BPS-004/BPS-005',()=>{
+ // 1) Exact stored 30074274 Rev 1/Rev 2 evidence MUST still stay NOT_EVALUABLE (no gate weakening).
+ const ungrounded=buildRun30074274EvidenceInput({repaired:false});
+ const resolvedUngrounded=resolvePdaReviewReferences(ungrounded,buildRun30074274ReviewerAudit(ungrounded));
+ const ungroundedFindings=applyEvidenceAudit(ungrounded,resolvedUngrounded).filter(f=>['BPS-004','BPS-005'].includes(f.rule_id));
+ assert.deepEqual(ungroundedFindings.map(f=>f.status),['NOT_EVALUABLE','NOT_EVALUABLE']);
+
+ const targets=buildPdaCoverageRepairTargets(ungrounded,resolvedUngrounded);
+ assert.deepEqual(targets.map(t=>t.owner_grade),[1,2,3,4,5]);
+ assert.ok(targets.every(t=>t.reviewer_overridden_by_local_evidence===true));
+ assert.ok(targets.every(t=>t.missing_in_contribution.length===0&&t.missing_in_operation.length===0&&t.missing_in_evidence.length>0));
+ assert.ok(targets.every(t=>t.required_field_updates.length===1&&t.required_field_updates[0].field==='grade_contributions.expected_evidence'));
+ assert.deepEqual(buildApprovedBlueprintPreservation(ungrounded,resolvedUngrounded).approved_grades,[6]);
+
+ // 2) Once expected_evidence includes the missing terms (even with Spanish nominalization
+ // fronting "registro y clasificación" before "actividades" in Grade 1), both
+ // diagnosePdaContentGrounding and applyEvidenceAudit agree on PASS.
+ const repaired=buildRun30074274EvidenceInput({repaired:true});
+ const grounding=diagnosePdaContentGrounding(repaired);
+ assert.equal(grounding.gaps.length,0);
+ assert.equal(grounding.grounded_pda_ids.length,6);
+ const resolvedRepaired=resolvePdaReviewReferences(repaired,buildRun30074274ReviewerAudit(repaired));
+ const repairedFindings=applyEvidenceAudit(repaired,resolvedRepaired).filter(f=>['BPS-004','BPS-005'].includes(f.rule_id));
+ assert.deepEqual(repairedFindings.map(f=>f.status),['PASS','PASS']);
+
+ // 3) Anti-gaming: replacing Grade 1's "identificación" with an ungrounded paraphrase MUST fail.
+ const paraphrased=buildRun30074274EvidenceInput({repaired:true});
+ paraphrased.blueprint.grade_contributions[0].expected_evidence=paraphrased.blueprint.grade_contributions[0].expected_evidence.replace('identificación','revisión general');
+ const resolvedParaphrased=resolvePdaReviewReferences(paraphrased,buildRun30074274ReviewerAudit(paraphrased));
+ const paraphrasedFindings=applyEvidenceAudit(paraphrased,resolvedParaphrased).filter(f=>['BPS-004','BPS-005'].includes(f.rule_id));
+ assert.deepEqual(paraphrasedFindings.map(f=>f.status),['NOT_EVALUABLE','NOT_EVALUABLE']);
+});
+
+test('run 30074274 regression: semantic REPAIR prompt explicitly mandates updating expected_evidence even when reviewer_status is PASS',async()=>{
+ const oldRun=process.env.MULTIPLAN_SHADOW_RUN,oldNode=process.env.NODE_ENV;
+ process.env.MULTIPLAN_SHADOW_RUN='1';process.env.NODE_ENV='test';
+ const ungrounded=buildRun30074274EvidenceInput({repaired:false});
+ const repaired=buildRun30074274EvidenceInput({repaired:true});
+ const {blueprint,...sources}=ungrounded;
+ let capturedRepair=null;
+ let reviewCount=0;
+ try{
+  const provider=async(task,_sources,options={})=>{
+   if(task==='GENERATE')return {output:structuredClone(blueprint),telemetry:{task}};
+   if(task==='REVIEW'){
+    reviewCount++;
+    const currentInput=reviewCount===1?ungrounded:repaired;
+    return {output:buildRun30074274ReviewerAudit(currentInput),telemetry:{task}};
+   }
+   assert.equal(task,'REPAIR');
+   return callProvider(task,_sources,{
+    ...options,
+    endpoint:'https://example.test/plan-project-blueprint-v1-shadow',
+    token:'synthetic-unit-test-token',
+    fetchImpl:async(_url,init)=>{
+     capturedRepair=JSON.parse(init.body).prompt.repair;
+     return new Response(JSON.stringify({output:structuredClone(repaired.blueprint)}),{status:200,headers:{'content-type':'application/json'}});
+    },
+   });
+  };
+  const result=await generateShadow(sources,{},provider);
+  assert.equal(result.status,'APPROVED');
+  assert.equal(result.revisions.length,2);
+ }finally{
+  if(oldRun===undefined)delete process.env.MULTIPLAN_SHADOW_RUN;else process.env.MULTIPLAN_SHADOW_RUN=oldRun;
+  if(oldNode===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=oldNode;
+ }
+ assert.ok(capturedRepair);
+ assert.match(capturedRepair.instruction,/OBLIGATORIO CUANDO missing_in_evidence NO ESTÁ VACÍO/);
+ assert.match(capturedRepair.instruction,/reviewer_overridden_by_local_evidence/);
+ assert.equal(capturedRepair.pda_coverage_targets.length,5);
+ assert.ok(capturedRepair.pda_coverage_targets.every(t=>t.required_field_updates[0].field==='grade_contributions.expected_evidence'));
+});

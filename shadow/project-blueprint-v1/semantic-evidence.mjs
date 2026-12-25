@@ -17,6 +17,15 @@ const SPANISH_MORPH_FAMILIES=[
  ['produc','product'],
  ['construy','construc'],
  ['distingu','distinc'],
+ ['analiz','analis'],
+ ['sintetiz','sintes'],
+ ['elig','elecc','elect'],
+ ['decid','decis'],
+ ['escrib','escrit'],
+ ['mid','medid','medic'],
+ ['obten','obtenc'],
+ ['manten','mantenc'],
+ ['concluy','conclus'],
 ];
 function sameSpanishVerbForm(officialWord,quoteWord){
  if(officialWord===quoteWord)return true;
@@ -39,17 +48,18 @@ function containsAnchor(quote,anchor){
  const anchorTokens=(a.match(/[a-zñ0-9]+/g)||[]).filter(token=>!PDA_FUNCTION_WORDS_FOLDED.has(token));
  if(!anchorTokens.length)return false;
  const quoteTokens=q.match(/[a-zñ0-9]+/g)||[];
- let cursor=0;
+ const used=new Set();
  for(let i=0;i<anchorTokens.length;i++){
   const target=anchorTokens[i];
   const allowMorph=/^[a-zñ]{4,}$/.test(target);
   let matched=-1;
-  for(let j=cursor;j<quoteTokens.length;j++){
+  for(let j=0;j<quoteTokens.length;j++){
+   if(used.has(j))continue;
    const candidate=quoteTokens[j];
    if(candidate===target||(allowMorph&&/^[a-zñ]{4,}$/.test(candidate)&&sameSpanishVerbForm(target,candidate))){matched=j;break;}
   }
   if(matched===-1)return false;
-  cursor=matched+1;
+  used.add(matched);
  }
  return true;
 }
@@ -518,7 +528,13 @@ export function buildPdaCoverageRepairTargets(input,audit){
   const focusedSessions=input.blueprint.session_progression.filter(session=>session.pda_focus.includes(pda.pda_id));
   const eligibleStageIds=new Set(focusedSessions.flatMap(session=>session.expected_output_artifact_ids||[]).flatMap(artifactId=>[...stages.values()].filter(stage=>stage.output_artifact_id===artifactId).map(stage=>stage.stage_id)));
   const eligibleStages=[...eligibleStageIds].map(stageId=>{const stage=stages.get(stageId);return {stage_id:stage.stage_id,output_artifact_id:stage.output_artifact_id,student_operation:stage.student_operation,expected_output:stage.expected_output,acceptance_criteria:stage.acceptance_criteria};});
-  return [{target_id:`PDA_COVERAGE:${pda.pda_id}:GRADE_${pda.grade}`,pda_id:pda.pda_id,owner_grade:pda.grade,official_text:pda.pda_official,reviewer_status:reviewerStatus,local_status:diagnostics.status,local_reasons:diagnostics.reasons,failure_category:diagnostics.failure_category,representation_only:diagnostics.representation_only===true,missing_in_contribution:diagnostics.missing_in_contribution||[],missing_in_operation:diagnostics.missing_in_operation||[],missing_in_evidence:diagnostics.missing_in_evidence||[],preserved_component_indices:diagnostics.passed_component_indices||[],unanchored_official_terms:(diagnostics.unanchored_official_terms||[]).slice(0,64),component_targets:(diagnostics.component_diagnostics||[]).filter(row=>row.missing_requirements.length||row.reviewer_status.bps004!=='PASS'||row.reviewer_status.bps005!=='PASS').slice(0,32),owner_contributions:ownerContributions,eligible_stage_evidence:eligibleStages}];
+  const required_field_updates=[
+   ...(diagnostics.missing_in_contribution?.length?[{field:'grade_contributions.project_contribution',missing_terms:diagnostics.missing_in_contribution}]:[]),
+   ...(diagnostics.missing_in_evidence?.length?[{field:'grade_contributions.expected_evidence',missing_terms:diagnostics.missing_in_evidence}]:[]),
+   ...(diagnostics.missing_in_operation?.length?[{field:'project_stages.student_operation',missing_terms:diagnostics.missing_in_operation}]:[]),
+  ];
+  const reviewer_overridden_by_local_evidence=reviewerStatus.bps004==='PASS'&&reviewerStatus.bps005==='PASS'&&diagnostics.status!=='PASS';
+  return [{target_id:`PDA_COVERAGE:${pda.pda_id}:GRADE_${pda.grade}`,pda_id:pda.pda_id,owner_grade:pda.grade,official_text:pda.pda_official,reviewer_status:reviewerStatus,reviewer_overridden_by_local_evidence,local_status:diagnostics.status,local_reasons:diagnostics.reasons,failure_category:diagnostics.failure_category,representation_only:diagnostics.representation_only===true,missing_in_contribution:diagnostics.missing_in_contribution||[],missing_in_operation:diagnostics.missing_in_operation||[],missing_in_evidence:diagnostics.missing_in_evidence||[],required_field_updates,preserved_component_indices:diagnostics.passed_component_indices||[],unanchored_official_terms:(diagnostics.unanchored_official_terms||[]).slice(0,64),component_targets:(diagnostics.component_diagnostics||[]).filter(row=>row.missing_requirements.length||row.reviewer_status.bps004!=='PASS'||row.reviewer_status.bps005!=='PASS').slice(0,32),owner_contributions:ownerContributions,eligible_stage_evidence:eligibleStages}];
  });
 }
 // Aggregates explicit local judgements. Never infers pedagogy from verb keywords.
