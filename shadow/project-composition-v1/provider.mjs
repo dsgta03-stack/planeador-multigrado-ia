@@ -64,9 +64,14 @@ const cleanCandidate=candidate=>({
     candidate.structurally_eligible_base,
 
   verified_activities:
-    candidate.verified_activities.map(
-      cleanActivity
-    )
+    candidate.verified_activities.map(activity=>{
+      // Composition decides relevance, not how to run the entire lesson.
+      // Keep explicit choices intact and rehydrate selected projects at Blueprint.
+      const row=cleanActivity(activity);
+      if(candidate.explicit_intent && candidate.explicit_intent!=='NONE')return row;
+      const {activity_id,title,summary,evidence_or_record,product_contribution}=row;
+      return {activity_id,title,summary,evidence_or_record,product_contribution};
+    })
 });
 
 const selectedPdaContext=sources=>{
@@ -335,10 +340,15 @@ export function createProjectCompositionProvider({
       throw error;
     }
 
+    // Carry counters from the receipt, never arbitrary request or response fields.
+    const metrics=raw?.usage??raw?.usageMetadata;
+    const usage=Object.fromEntries(['promptTokenCount','candidatesTokenCount','thoughtsTokenCount','cachedContentTokenCount','totalTokenCount']
+      .filter(key=>Number.isSafeInteger(metrics?.[key])&&metrics[key]>=0).map(key=>[key,metrics[key]]));
     return {
       proposal,
       composition,
       provider:{
+        ...(Object.keys(usage).length?{usage}:{}),
         provider_version:
           PROJECT_COMPOSITION_PROVIDER_VERSION,
 

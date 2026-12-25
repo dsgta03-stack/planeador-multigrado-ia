@@ -24,10 +24,7 @@ export function realCase(id,reject=false,onRepairSend=()=>{}){
  const target=proposal.sessions[session-1].activities[0].grade_participation.find(g=>g.grade===grade);
  assert.deepEqual(target.pda_mobilization,[]);
  if(!reject)Object.assign(target,{student_action,evidence,pda_mobilization:[{pda_id,status:'DEVELOPING'}]});
- for(const s of proposal.sessions){
-  delete s.ltg_decisions;
-  for(const a of s.activities){delete a.ltg_use;delete a.ltg_activity_ids;}
- }
+ const {grade:ownerGrade,...change}=target;
  const receipts=new Map();
  const driver=createSessionGraphDrivers({
   endpoint:'https://offline.invalid/plan-project-blueprint-v1-shadow',token:'x'.repeat(64),durableEvidence:true,minIntervalMs:0,pollIntervalMs:0,maxPolls:2,sleep:async()=>{},
@@ -36,7 +33,10 @@ export function realCase(id,reject=false,onRepairSend=()=>{}){
    if(body.task==='EVIDENCE_READ')return Response.json(receipts.get(body.request_id));
    onRepairSend();
    assert.deepEqual(body.prompt.repair_session_numbers,[session]);
-   receipts.set(body.request_id,{http_status:200,body:{output:{status:'PROPOSAL',reason:'SGD-014 controlled offline reply',proposal}}});
+   assert.equal(body.prompt.slots.length,1);
+   assert.equal(body.prompt.slots[0].grade,ownerGrade);
+   assert.equal(body.prompt.previous_proposal,undefined);
+   receipts.set(body.request_id,{http_status:200,body:{output:{status:'PROPOSAL',reason:'SGD-014 controlled offline reply',changes:{[body.prompt.slots[0].id]:change}}}});
    return Response.json({status:'ACCEPTED',request_id:body.request_id},{status:202});
   }
  });
@@ -95,6 +95,11 @@ export function controlledReview(body,sample){
 }
 
 export function controlledAudit({claims,input_hash},sample,focus){
+ // Reconstitute the exact input to the independent fixture oracle. No pinned digest changes.
+ if(focus==='WORKED')claims={...claims,worked:claims.worked.map(({literal_sources,...row})=>{
+  const join=prefix=>Object.entries(literal_sources).filter(([k])=>k.startsWith(prefix)).map(([,s])=>s).join('');
+  return {...row,student_action:join('A'),evidence:join('E')};
+ })};
  assert.equal(hash(claims),pinned[sample][focus]);
  const reason='Controlled reviewer fixture limited to the repaired six-grade examples';
  return {input_hash,worked_audits:claims.worked.map(c=>{

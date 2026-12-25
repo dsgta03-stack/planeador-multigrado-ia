@@ -297,6 +297,7 @@ test('provider compiles verified proposal into canonical composition',async()=>{
         return {
           output:proposal(),
           request_id:'composition-test-1',
+          usageMetadata:{promptTokenCount:101,candidatesTokenCount:54,thoughtsTokenCount:-1,extra:'discard'},
           model:'stub-model'
         };
       }
@@ -333,6 +334,7 @@ test('provider compiles verified proposal into canonical composition',async()=>{
     result.provider.request_id,
     'composition-test-1'
   );
+  assert.deepEqual(result.provider.usage,{promptTokenCount:101,candidatesTokenCount:54});
 });
 
 test('provider cannot smuggle invented LTG project id',async()=>{

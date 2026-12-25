@@ -39,6 +39,7 @@ const GRADE_ONLY_RULES=new Set([
  'PDA_WORKED_COVERAGE'
 ]);
 
+const gradeTarget=t=>GRADE_ONLY_RULES.has(t.rule_id)&&!t.field?.startsWith('execution')&&t.field!=='resources'&&t.field!=='contributes_to_artifact_ids';
 function targetSessions(target,source){
  const out=new Set();
  if(Number.isInteger(target?.session))out.add(target.session);
@@ -91,7 +92,7 @@ export function computeSurgicalRepairScope(previousProposal,targets=[],source={}
   for(const s of sessions){
    markSession(s);
    const prevSession=previousProposal?.sessions?.find(row=>row.session_number===s);
-   const isGradeOnly=GRADE_ONLY_RULES.has(t.rule_id)&&!t.field?.startsWith('execution')&&t.field!=='resources'&&t.field!=='contributes_to_artifact_ids';
+   const isGradeOnly=gradeTarget(t);
    if(t.activity_key){
     markActivity(s,t.activity_key);
     if(isGradeOnly&&Number.isInteger(t.grade)){
@@ -130,8 +131,8 @@ export function computeSurgicalRepairScope(previousProposal,targets=[],source={}
      lockedActivities.push({session:sRow.session_number,activity_key:act.activity_key});
      continue;
     }
-    if(!activityFieldsTargeted.has(actId)&&affectedGradesByActivity.has(actId)){
-     const targetGrades=affectedGradesByActivity.get(actId);
+    if(affectedGradesByActivity.has(actId)||activityFieldsTargeted.has(actId)){
+     const targetGrades=affectedGradesByActivity.get(actId)??new Set();
      for(const gp of act.grade_participation||[]){
       if(!targetGrades.has(gp.grade)){
        lockedGradeRows.push({session:sRow.session_number,activity_key:act.activity_key,grade:gp.grade});
@@ -344,4 +345,118 @@ export function assertApprovedContentPreserved(previousProposal,mergedProposal,s
   preserved_grade_rows:preservedGradeRows
  };
  return {...receipt,preservation_digest:hash(receipt)};
+}
+
+// A provider may suggest replacements only for fields in this local slot table.
+// Slot ownership, IDs, protected LTG links and untouched grades never round-trip.
+export function surgicalWire(ctx,source,targets,scope,guardrails,shape){
+ if(!scope||scope.global_scope||!targets.length||targets.some(t=>t.rule_id==='SGD-013'))return null;
+ const slots=[],properties={},destinations=new Map();
+ const activity=shape.properties.proposal.properties.sessions.items.properties.activities.items;
+ const gradeShape=activity.properties.grade_participation.items;
+ const add=(destination,schema,fields,context,executionFields=null)=>{
+  const id='edit_'+(slots.length+1);
+  const allowed=fields.filter(k=>Object.hasOwn(schema.properties,k));
+  if(!allowed.length)throw Error('SESSION_PATCH_SCOPE_INVALID');
+  slots.push({id,...context,editable:allowed});
+  properties[id]={type:'object',properties:Object.fromEntries(allowed.map(k=>[k,schema.properties[k]]))};
+  if(executionFields){
+   const execution=schema.properties.execution;
+   if(!executionFields.length||executionFields.some(k=>!Object.hasOwn(execution.properties,k)))throw Error('SESSION_PATCH_EXECUTION_SCOPE_INVALID');
+   properties[id].properties.execution={type:'object',properties:Object.fromEntries(executionFields.map(k=>[k,execution.properties[k]]))};
+   slots.at(-1).editable_execution_fields=executionFields;
+  }
+  destinations.set(id,{...destination,allowed,executionFields});
+ };
+ for(const s of ctx.previous_proposal.sessions){
+  const keys=scope.affected_activities_by_session.get(s.session_number);
+  if(!keys)continue;
+  for(const a of s.activities){
+   if(!keys.has(a.activity_key))continue;
+   const key=s.session_number+'|'+a.activity_key;
+   const address={session_number:s.session_number,activity_key:a.activity_key};
+   const {grade_participation,...common}=a;
+   const grades=scope.affected_grades_by_activity.get(key);
+   if(scope.activity_fields_targeted.has(key)){
+    const affected=targets.filter(t=>!(gradeTarget(t)&&Number.isInteger(t.grade))&&(!t.activity_key||t.activity_key===a.activity_key)&&targetSessions(t,source).includes(s.session_number));
+    const fields=affected.flatMap(t=>{
+     if(t.field==='resources')return ['resources','execution'];
+     if(t.field?.startsWith('execution'))return ['execution'];
+     if(t.field==='contributes_to_artifact_ids')return ['contributes_to_artifact_ids'];
+     if(t.rule_id==='FUNCTIONAL_LINK')return ['common_student_action','output','evidence','functional_requirement_ids'];
+     if(t.rule_id==='METHODOLOGY_LINK')return ['common_student_action','output','evidence','methodology_operations'];
+     return ACTIVITY_LEVEL_FIELDS.filter(k=>!k.startsWith('ltg_'));
+    });
+    const executionFields=affected.every(t=>['resources','execution.resource_use','execution.grouping'].includes(t.field))
+     ?[...new Set(affected.map(t=>t.field==='execution.grouping'?'grouping':'resource_use'))]:null;
+    add(address,activity,[...new Set(fields)],{...address,current:common},executionFields);
+   }
+   for(const grade of grades||[]){
+    const row=grade_participation.find(g=>g.grade===grade);
+    add({...address,grade},gradeShape,['student_action','differentiation','evidence','pda_mobilization'],{
+     ...address,grade,current:row??null,common:{title:a.title,action:a.common_student_action,output:a.output,evidence:a.evidence,criteria:a.assessment_criteria,minutes:a.minutes}
+    });
+   }
+  }
+ }
+ if(!slots.length)throw Error('SESSION_PATCH_EMPTY_SCOPE');
+ const numbers=new Set(scope.affected_sessions);
+ const allGrades=slots.some(s=>!s.grade);
+ const grades=new Set(slots.map(s=>s.grade));
+ const sessions=source.blueprint.session_progression.filter(s=>numbers.has(s.session_number));
+ const stages=new Set(guardrails.session_obligation_matrix.sessions.filter(s=>numbers.has(s.session_number)).flatMap(s=>s.stage_ids));
+ const requirements=source.blueprint.final_outcome?.functional_requirements||[];
+ const dependencies=[];
+ for(const s of ctx.previous_proposal.sessions)for(const a of s.activities){
+  const ref='session_'+s.session_number+':'+a.activity_key;
+  if(slots.some(slot=>{
+   const owner=ctx.previous_proposal.sessions.find(row=>row.session_number===slot.session_number);
+   const inputs=owner.activities.find(row=>row.activity_key===slot.activity_key)?.input_refs||[];
+   return inputs.includes(ref)||(a.input_refs||[]).includes('session_'+slot.session_number+':'+slot.activity_key)||
+    (s===owner&&(inputs.includes(a.activity_key)||(a.input_refs||[]).includes(slot.activity_key)));
+  })){
+   dependencies.push({ref,output:a.output,inputs:a.input_refs});
+  }
+ }
+ const prompt={
+  protocol:'SESSION_SCOPED_PATCH_V1',repair_session_numbers:[...numbers],repair_targets:targets,slots,
+  instruction:'Devuelve solo cambios por id edit_N. Cada cambio reemplaza solo sus campos indicados, no la sesión. Conserva lo válido. Resuelve todos los targets con acciones ejecutables y evidencias del mismo grado. WORKED requiere todos los componentes en la misma acción. No inventes evidencias ni cambies IDs. Si es incompatible con el Blueprint explica la contradicción en reason y devuelve BLUEPRINT_REVISION_REQUIRED con changes vacío.',
+  constraints:source.constraints,sessions,dependencies,
+  stages:source.blueprint.project_stages.filter(s=>stages.has(s.stage_id)),
+  requirements:requirements.filter(r=>r.stage_ids?.some(id=>stages.has(id))||targets.some(t=>t.requirement_id===r.requirement_id)),
+  pdas:guardrails.worked_coverage_policy.selected_pdas.filter(p=>allGrades||grades.has(p.grade)),
+  signals:guardrails.worked_pda_policy.filter(p=>allGrades||grades.has(p.grade)).map(({pda_id,required_local_signals})=>({pda_id,required_local_signals})),
+  ...(allGrades?{methodology:guardrails.methodology_operation_policy,dependency_policy:guardrails.dependency_policy.sessions.filter(s=>numbers.has(s.session_number))}:{})
+ };
+ const response_schema={type:'object',properties:{status:shape.properties.status,reason:{type:'string'},changes:{type:'object',properties}},required:['status','reason','changes']};
+ return {prompt,response_schema,apply(output){
+  const changes=output?.changes;
+  if(!changes||typeof changes!=='object'||Array.isArray(changes)||!Object.keys(changes).length||
+     Object.keys(output).some(k=>!['status','reason','changes'].includes(k)))throw Error('SESSION_PATCH_INVALID');
+  const next=structuredClone(ctx.previous_proposal);
+  for(const [id,patch] of Object.entries(changes)){
+   const dest=destinations.get(id);
+   if(!dest||!patch||typeof patch!=='object'||Array.isArray(patch)||!Object.keys(patch).length||
+      Object.keys(patch).some(k=>!dest.allowed.includes(k)))throw Error('SESSION_PATCH_OUT_OF_SCOPE');
+   const rows=next.sessions.filter(s=>s.session_number===dest.session_number);
+   const acts=rows[0]?.activities.filter(a=>a.activity_key===dest.activity_key);
+   if(rows.length!==1||acts?.length!==1)throw Error('SESSION_PATCH_AMBIGUOUS');
+   let row=acts[0];
+   if(dest.grade!==undefined){
+    const candidates=row.grade_participation.filter(g=>g.grade===dest.grade);
+    if(candidates.length>1)throw Error('SESSION_PATCH_AMBIGUOUS');
+    if(!candidates.length)row.grade_participation.push({grade:dest.grade});
+    row=candidates[0]??row.grade_participation.at(-1);
+   }
+   const change=structuredClone(patch);
+   if(dest.executionFields&&Object.hasOwn(change,'execution')){
+    const sub=change.execution;
+    if(!sub||typeof sub!=='object'||Array.isArray(sub)||!Object.keys(sub).length||
+       Object.keys(sub).some(k=>!dest.executionFields.includes(k)))throw Error('SESSION_PATCH_EXECUTION_OUT_OF_SCOPE');
+    change.execution={...row.execution,...sub};
+   }
+   Object.assign(row,change);
+  }
+  return next;
+ }};
 }

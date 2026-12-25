@@ -310,3 +310,16 @@ test('lost terminal ACK is reconciled through owner-bound read; repeated RESUME 
  }
  assert.equal(calls,1);assert.equal(writes,1);
 });
+
+for(const terminal of [true,false])test('unverifiable session review persists FAILED only with complete receipts, terminal='+terminal,async()=>{
+ const records=[];let snapshots=0;
+ const handler=createUnifiedPreviewServerRoute({env,...helpers(),fetchImpl:ownerFetch,
+  planRunPreflight:async()=>({mode:'RESUME',owner:ownerA,run_id:runId}),
+  r5Resumer:async()=>terminal?{status:'BLOCKED',reason:'SESSION_REVIEW_UNVERIFIABLE',terminal:true,diagnosticCode:'R5_REVIEW_WORKED_UNVERIFIABLE',stage:'SESSION_REVIEW',revision:64}:{status:'BLOCKED',reason:'SESSION_REVIEW_INCOMPLETE'},
+  terminalOutcomeRecorder:async(_auth,o)=>{records.push(o);return {status:'RECORDED'};},
+  snapshotPersister:async()=>{snapshots++;}});
+ const out=response();await handler(request({plan_run_mode:'RESUME',run_id:runId},runId),out.res);
+ assert.equal(out.read().status,409);assert.equal(out.read().body.code,terminal?'R5_REVIEW_UNVERIFIABLE':'R5_RECOVERY_PENDING_EVIDENCE');
+ assert.equal(out.read().body.plan,null);assert.equal(snapshots,0);
+ assert.deepEqual(records,terminal?[{run_id:runId,terminal_status:'FAILED',terminal_reason:'R5_REVIEW_WORKED_UNVERIFIABLE',stage:'SESSION_REVIEW',revision:64}]:[]);
+});

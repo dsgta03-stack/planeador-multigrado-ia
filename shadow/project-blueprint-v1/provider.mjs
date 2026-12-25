@@ -1,3 +1,4 @@
+import {providerContext} from './provider-context.mjs';
 import {createDurableReadRecovery} from './durable-read-recovery.mjs';
 import {gradeContributionContract} from './grade-contribution-contract.mjs';
 import {providerResponseSchema,providerPdaReviewShapeSchema,providerAuthoringShapeSchema,assertProviderSchema,PROVIDER_SCHEMA_VERSION} from './provider-schema.mjs';
@@ -108,6 +109,7 @@ export async function callProvider(task,input,{endpoint,token,identity='multipla
  if(task==='REVIEW'&&reviewFocus!=='PDA')response_schema=providerResponseSchema(response_schema).schema;
  assertProviderSchema(response_schema); // Before limiter, fetch, or provider quota.
  const start=Date.now(),attempts=[];
+ if(prompt.input)prompt={...prompt,input:providerContext(prompt.input,projectComposition)};
  const base={task,provider_schema_version:PROVIDER_SCHEMA_VERSION,authoring_version:task!=='REVIEW'&&authoringCompact?AUTHORING_VERSION:null,transport_version:task==='REVIEW'?null:TRANSPORT_VERSION,review_focus:task==='REVIEW'?reviewFocus:null,reviewer_version:task==='REVIEW'?REVIEWER_VERSION:null,provider:'google',model,prompt_version:PROMPT_VERSION,input_hash:hash({task,system,prompt,response_schema}),output_hash:null,usage:null,cost:null};
  const body=JSON.stringify({task,prompt_version:SHADOW_OPERATION_CONTRACT_VERSION,model,system,prompt,input,...(diagnosticMaxOutput&&task!=='REVIEW'?{output_diagnostic:true}:{}),...(response_schema?{response_schema}:{})});
  fetchImpl=durableOperationFetch(fetchImpl);

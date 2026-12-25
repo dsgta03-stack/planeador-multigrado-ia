@@ -73,7 +73,8 @@ test('REPAIR preserves Blueprint as immutable context, runs full preflight, and 
  assert.match(sent.prompt.repair_completion_contract.rule,/SGD-009/);
  assert.match(sent.prompt.repair_completion_contract.rule,/dependency_policy/);
  assert.match(sent.prompt.repair_instruction,/TODOS los repair_targets/i);
- assert.match(sent.prompt.repair_instruction,/revisa TODAS/i);
+ assert.match(sent.prompt.repair_instruction,/dependencias de las actividades modificadas/i);
+ assert.doesNotMatch(sent.prompt.repair_instruction,/revisa TODAS las actividades/i);
  assert.match(sent.prompt.repair_instruction,/dependency_policy/i);
  assert.match(sent.prompt.dependency_policy.rule,/session_N:activity_key/);
  assert.match(sent.prompt.repair_instruction,/pda_grade_policy/i);

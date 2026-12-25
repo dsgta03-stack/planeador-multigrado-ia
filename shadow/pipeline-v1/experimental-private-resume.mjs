@@ -10,6 +10,25 @@ const blocked=reason=>({status:'BLOCKED',reason,recovery_authorized:false,genera
 // A completed, rejected repair is not a transient provider failure. Never
 // confuse a pending receipt, an exhausted lease or a crashed worker with it.
 export function sessionRejection(result,checkpoint,revision){
+ if(result?.status==='SESSION_REVIEW_UNAVAILABLE'&&checkpoint&&!checkpoint.final){
+  const review=checkpoint.review_state?.data;
+  const missing=[...(result.session_gate?.semantic_findings??[]),...(result.session_critical_gate?.findings??[])].filter(row=>row.status==='NOT_EVALUABLE');
+  // Only a sealed, evaluated graph can be terminal. A timeout, a lost ACK
+  // or an unresolved family must remain resumable using its original request.
+  if(!missing.length||review?.final_status!==result.status||!result.session_graph||
+     checkpoint.review_state.digest!==hash(review)||review.snapshot?.graph_hash!==hash(result.session_graph)||
+     !review.snapshot.graph||hash(review.snapshot.graph)!==review.snapshot.graph_hash||
+     Object.values(checkpoint.provider_operations??{}).some(op=>!['COMPLETED','FAILED'].includes(op.state))||
+     !['WORKED','FUNCTIONAL','METHODOLOGY'].every(name=>{
+      const f=review.families?.[name];
+      return f?.status==='COMPLETED'&&f.focus===name&&f.request_id&&f.request_id===f.result?.provider?.request_id&&
+       f.result.provider.focus===name&&review.code_version&&f.code_version===review.code_version&&
+       f.input_hash&&f.input_hash===result.session_critical_gate?.input_hash&&f.result_hash===hash(f.result);
+     }))return null;
+  const kinds=['WORKED','FUNCTIONAL_LINK','METHODOLOGY_LINK'].filter(type=>missing.some(m=>m.claim_type===type));
+  return {...blocked('SESSION_REVIEW_UNVERIFIABLE'),terminal:true,
+   diagnosticCode:kinds.length===1?'R5_REVIEW_'+kinds[0]+'_UNVERIFIABLE':'R5_REVIEW_UNVERIFIABLE',stage:'SESSION_REVIEW',revision};
+ }
  if(!checkpoint||checkpoint.final||!['SESSION_GRAPH_CONTRACT_REJECTED','SESSION_REPAIR_FAILED','SESSION_AUTHORING_FAILED'].includes(result?.status))return null;
  const ops=Object.values(checkpoint.provider_operations??{});
  if(ops.some(op=>!['COMPLETED','FAILED'].includes(op.state)))return null;
@@ -94,6 +113,7 @@ export function createExperimentalPrivateResumer({enabled=false,ownershipBoundar
    if(result.status==='READY_FOR_TEACHER')return {status:'LOCAL_READY',result,sources:context.sources};
    const rejection=sessionRejection(result,durable,revision);
    if(rejection)return rejection;
+   if(result.status==='SESSION_REVIEW_UNAVAILABLE')return blocked('SESSION_REVIEW_INCOMPLETE');
    const pedagogicalRejection=result.status==='BLUEPRINT_REVISION_REQUIRED'||
     (result.status==='BLUEPRINT_NOT_APPROVED'&&result.blueprint_gate?.status==='FAIL')||
     (result.status==='SESSION_GRAPH_REJECTED'&&[result.session_gate?.status,result.session_critical_gate?.status].includes('FAIL'));

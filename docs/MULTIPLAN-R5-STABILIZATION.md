@@ -56,3 +56,65 @@ La rama local `codex/multiplan-r5-p05-continuity` incorpora P0.2–P0.4 de Antig
 - **Corrección mínima sin debilitar `BPS-004`/`BPS-005`:** `containsAnchor` ahora verifica presencia completa con consumo único de cada término sustantivo del ancla sin exigir orden monotónico artificial y amplía familias morfológicas irregulares del español; `buildPdaCoverageRepairTargets` expone `reviewer_overridden_by_local_evidence` y `required_field_updates`; `shadow.mjs` y `provider.mjs` hacen obligatoria la actualización de `expected_evidence` y `project_contribution` cuando existen brechas. Nuevo `localReviewCodeVersion`: `9a7addbd6ba25e1b9930ee2a6206ab359fee46e306ad899af07967bffa5a72e4`.
 - **Recuperabilidad de `30074274`:** sus 42 checkpoints y 12 operaciones `COMPLETED` permanecen intactos. No puede avanzar a `SESSION_AUTHORING` sin violar `IMMUTABLE_STAGE_RESULT` ni `code_version` binding (`PROJECT_BLUEPRINT` quedó sellado en `COMPLETED/INCOMPLETE`, `NEEDS_REPAIR`); bajo su `code_version` original (`7a5c3b53…`) la reanudación únicamente lo reconciliaría de forma determinista a estado terminal `ERROR` sin invocar a Gemini.
 - **Pruebas offline y admisión LAB:** 93/93 pruebas dirigidas (incluidas 2 regresiones nuevas basadas en `30074274`), `npm test` (37/37 snapshot + suites v0.12.4), `npm run check:v0124`, `r5-persistent-admission.test.ps1` y `r5-version-admission-journal.test.ps1` en `PASS`. Edge Functions LAB (`initialize-plan-run-v1` v230, `worker` v240, `harness` v234, `shadow` v223, `persist-final-plan-snapshot-v1` v223) con `verify_jwt=true` y paridad de manifiestos verificada.
+
+## 2026-12-25 · Eficiencia de R5 y revisión verificable
+
+Candidato local `codex/multiplan-r5-efficiency` desde `c9ea95720870074013196146812c6b3f6f2f82fd`. Node v24.19.0. Huella de ejecución local `f7ba6d7223450d8c5988612968a43b46677eb419a8b57a971bb5a1ee64e57d08`. No reasignar intentos históricos a esta huella. Se mantuvo intacto el checkout de integración.
+
+### Evidencia del caso 36660d73
+
+Lectura de LAB. La ejecución seguía en GENERATING, sin lease ni snapshot final, con 64 checkpoints. Entre el primero y el último transcurrieron 435,29 s. Es un intervalo de persistencia, no la latencia completa. El segundo grafo ya había consumido la reparación. El resultado guardado de revisión fue SESSION_REVIEW_UNAVAILABLE. Pasaron los 12 controles SGS. El evaluador marcó 10 WORKED como PASS, pero 2 de 14 citas de componentes no figuraban literalmente en la acción del grado. Las evidencias sí eran literales. Hubo 5 enlaces metodológicos aprobados y 8 funcionales aprobados frente a 6 rechazados. Aunque se corrigiesen ambas citas, subsistirían los fallos funcionales. El código anterior traducía la revisión no verificable en un bloqueo genérico sin registrar un desenlace. Nada de esto autoriza aprobar o reescribir ese intento.
+
+| Solicitud histórica | Entrada | Salida |
+|---|---:|---:|
+| Composición, residuo calculado* | 37 288 | 1 137 |
+| Blueprint inicial | 44 000 | 7 708 |
+| Blueprint reparación | 51 336 | 8 110 |
+| Revisión global | 45 216 | 1 527 |
+| Revisión PDA | 8 371 | 2 042 |
+| Revisión etapas | 3 776 | 871 |
+| Revisión metodología | 3 772 | 1 284 |
+| Autoría de sesiones | 60 675 | 9 371 |
+| Reparación de sesiones | 74 887 | 8 091 |
+| Revisión de sesiones | 56 400 | 1 437 |
+| WORKED | 4 349 | 3 041 |
+| Funcional | 7 915 | 1 815 |
+| Metodología | 2 464 | 669 |
+| Total reportado | 400 449 | 47 103 |
+
+\* Doce registros con contadores suman 363 161 y 45 966. El residuo se obtiene por diferencia con el total comunicado, sin atribución independiente. La composición conserva ahora los contadores numéricos que entregue el proveedor mediante una lista de campos admitidos. El caso contenía 25 proyectos y 135 actividades en el catálogo. Solo 3 proyectos quedaron referenciados en el diseño.
+
+### Contrato de trabajo y validación
+
+- La composición recibe una ficha breve por actividad opcional. Las elecciones explícitas conservan el detalle. Antes del Blueprint se toman la base y los apoyos vinculantes. Tras la selección se proyectan proyectos y actividades referenciados. La fuente original sigue disponible para reconstrucción, validación de referencias y hashes. Sin selección vinculante se conserva el catálogo.
+- El motor pedagógico normaliza los defectos mecánicos y vuelve a calcular obligaciones sobre el resultado. DIRECT con una única opción autorizada se resuelve sin proveedor. Una ambigüedad sigue requiriendo decisión. Para cambios localizados, SESSION_SCOPED_PATCH_V1 limita entradas y salidas por sesión, actividad, grado y campo. Los campos comunes y los de grado se autorizan por separado. El ensamblado y la comprobación de conservación son locales. Las reparaciones globales sin propietario inequívoco y la ruta especial LTG SGD-013 mantienen el contrato anterior.
+- El evaluador WORKED puede señalar fragmentos contiguos mediante referencias de su propia fila. El cliente resuelve a la cadena literal antes del control existente. Una referencia ajena o inexistente no justifica un PASS. La evaluación pedagógica sigue siendo independiente. Una reparación idéntica tras fallo semántico no origina otra revisión. Ante cambios efectivos se conserva la verificación completa cuando el contrato depende del hash del grafo entero. No se transfieren certificaciones de otro grafo.
+- R5 conserva fuentes, huellas, operaciones, exclusión y recibos. Una revisión incompleta sigue recuperable. Una revisión no evaluable sellada con el grafo correcto, tres recibos completos y verificables y sin operaciones inciertas se comunica como R5_REVIEW_UNVERIFIABLE y solicita FAILED por la vía terminal existente. Un rechazo pedagógico corresponde a NEEDS_ADJUSTMENT. La confirmación de escritura sigue siendo obligatoria. No se migra el histórico ni se alteran compuertas.
+
+Responsabilidad primaria de las 57 reglas de `multiplan-pedagogical-rules-v1.md`. Los aspectos comprobables se resuelven con contratos, inventario y validadores existentes. La clasificación describe la responsabilidad principal, sin convertir coincidencias léxicas en aprobación pedagógica.
+
+| Naturaleza | Reglas | Alcance |
+|---|---|---|
+| Determinista (6) | PDA-03/04/06, TIME-01, VAL-04/06 | Estados, selección, presupuesto de tiempo y decisión de compuertas. La suficiencia de un WORKED requiere juicio. |
+| Estructural (15) | PRJ-02–06, SES-02–04, MET-02, MG-05, LTG-03, TIME-04, VAL-01–03 | Referencias, secuencia, recursos declarados, dependencias y revisión independiente. |
+| Semántica (21) | PRJ-01/07, PDA-01/02/05/07/08, SES-01/05/06, MET-07, EVD-01/02/03/05, LTG-01/02/04, COH-01–03 | Sentido de la acción y la evidencia, pertinencia y uso real del contexto. |
+| Pedagógica (15) | MET-01/03–06, EVD-04, MG-01–04/06/07, TIME-02/03, VAL-05 | Método, diferenciación, viabilidad y evaluación formativa. |
+| Persistencia y recuperación | Transversal, fuera de las 57 | No constituye una segunda evaluación de contenido. |
+
+### Comparación reproducible sin proveedor
+
+`node --test shadow/pipeline-v1/tests/provider-budget.test.mjs` captura las solicitudes construidas para el fixture 7727083c de seis grados con transporte local interceptado. Suma bytes UTF-8 de system, prompt y response_schema según el adaptador Shadow. La reparación es un SGD-014 localizado en el grado 5 de la sesión 4. Es otro caso distinto al del consumo histórico.
+
+| Entrada medida | c9ea957 | Candidato |
+|---|---:|---:|
+| Composición | 101 258 | 74 439 |
+| Blueprint | 139 951 | 79 869 |
+| Revisión global | 141 391 | 63 664 |
+| Autoría | 206 386 | 128 659 |
+| Reparación | 262 692 | 8 709 |
+| Revisión de sesiones | 190 628 | 112 901 |
+| Total de las seis entradas | 1 042 306 | 468 241 |
+
+Reducción del 55,08 % de bytes en esta muestra y del 96,68 % en su reparación. No es una estimación de facturación ni una comparación de tokens entre ejecuciones equivalentes. La reparación mecánica probada usó cero llamadas. Una reparación semántica idéntica mantuvo un solo ciclo de revisión. El conjunto de 314 pruebas dirigidas pasó sin omisiones, incluidos casos 7727083c y 5f134182 con respuestas controladas hasta DOCX, interrupción y recuperación HTTP local. También pasaron npm test y npm run check:v0124. Los ensayos offline no validan la calidad de respuestas nuevas, latencia, persistencia remota ni capacidad para mil docentes.
+
+Siguiente comprobación controlada. Antes de cualquier consumo, cotejar huella y paridad, admisión del candidato en LAB y autorización de una corrida nueva. Registrar contadores por tarea y por intento, tiempo completo hasta Word, repeticiones, estado de checkpoints y aprobaciones internas. Comparar con el objetivo de 100 000 tokens y después 50 000, sin cortar validez por presupuesto. Conservar los runtimes anteriores para los intentos existentes. Reversión local mediante el candidato c9ea957 para ejecuciones compatibles. No requiere SQL ni cambios de secretos.

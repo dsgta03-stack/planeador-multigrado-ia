@@ -37,6 +37,44 @@ const outputFromPayload=payload=>{
 };
 const literalValues=values=>[...new Set(values.filter(value=>typeof value==='string'&&value.trim().length>0))];
 
+// References are local to this exact owner row. The model still decides
+// whether the performance is sufficient; an address never implies a PASS.
+export function workedReferenceTable(claims){
+ const table=new Map();
+ const key=c=>JSON.stringify([c.activity_id,c.grade,c.pda_id]);
+ const rows=claims.map((claim,i)=>{
+  const refs={};
+  for(const [prefix,field] of [['A','student_action'],['E','evidence']]){
+   const text=claim[field];
+   if(typeof text!=='string')continue;
+   // Separate contiguous sentences, keeping accents and original punctuation.
+   for(const [j,part] of text.split(/(?<=[.;!?])(?=\s)/u).entries()){
+    if(part.trim())refs[prefix+(i+1)+'.'+(j+1)]=part;
+   }
+  }
+  const k=key(claim);
+  if(table.has(k))throw Error('SESSION_WORKED_OWNER_DUPLICATE');
+  table.set(k,refs);
+  const {student_action,evidence,...rest}=claim;
+  return {...rest,literal_sources:refs};
+ });
+ return {rows,resolve(audits){
+  return audits.map(row=>{
+   if(!row||!Array.isArray(row.component_checks))return row;
+   const refs=table.get(key(row));
+   const literal=(value,prefix)=>{
+    if(typeof value!=='string'||!/^\s*[AE]\d+\.\d+\s*$/u.test(value))return value;
+    if(!value.startsWith(prefix)||!refs||!Object.hasOwn(refs,value))return null;
+    return refs[value];
+   };
+   return {...row,component_checks:row.component_checks.map(c=>{
+    if(!c)return c;
+    const action=literal(c.exact_quote,'A'),evidence=literal(c.evidence_quote,'E');
+    return {...c,exact_quote:evidence===null?null:action,...(Object.hasOwn(c,'evidence_quote')?{evidence_quote:evidence}:{})};
+   })};
+  });
+ }};
+}
 const MAX_FUNCTIONAL_QUOTE_ENUM_CHARS=400;
 const functionalAuditShape=claims=>{
  const shape=structuredClone(criticalAuditResponseShape.properties.functional_link_audits);
@@ -128,6 +166,11 @@ export function createSplitCriticalReview({endpoint,token,identity='multiplan-bl
    input_hash:request.input_hash,
    ...(request_id?{request_id}:{})
   };
+  const addresses=!v2&&group.focus==='WORKED'&&claims.some(c=>c.obligations)?workedReferenceTable(claims):null;
+  if(addresses){
+   body.prompt.claims={worked:addresses.rows};
+   body.prompt.quote_policy='En literal_sources, A identifica el texto exacto de student_action y E el de evidence. Para cada componente usa en exact_quote y evidence_quote el ID de una oración que lo demuestre dentro de ESA fila. Si no basta, devuelve FAIL. No cites otros grados ni afirmes lo que no dice la oración.';
+  }
   if(v2){const {output_schema,...prompt}=v2;body.prompt=prompt;}
   request_id=await reserveProviderOperation(request_id,body,group.focus,SESSION_PROVIDER_VERSION);
   if(request_id)body.request_id=request_id;
@@ -167,7 +210,7 @@ export function createSplitCriticalReview({endpoint,token,identity='multiplan-bl
   if(group.paired&&!Array.isArray(output[group.paired.result_key]))throw Error('SESSION_CRITICAL_FUNCTIONAL_ROWS_REQUIRED');
   if(group.focus==='WORKED')traceWorkedResults({claims,rows:output[group.result_key],request_id,input_hash:request.input_hash,token});
   const result={
-   rows:output[group.result_key],
+   rows:addresses?addresses.resolve(output[group.result_key]):output[group.result_key],
    ...(group.paired?{functionalRows:output[group.paired.result_key]}:{}),
    provider:{focus:group.focus,request_id,model,finish_reason:payload.finish_reason||null,usage:payload.usage||payload.usageMetadata||null}
   };

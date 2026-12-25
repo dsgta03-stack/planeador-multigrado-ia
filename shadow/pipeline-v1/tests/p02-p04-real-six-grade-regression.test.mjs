@@ -15,16 +15,15 @@ import {blueprintApprovalFromEnvelope,runShadowPipeline} from '../pipeline.mjs';
 const __dirname=path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','real-six-grade-7727083c-5f134182.json'),'utf8'));
 
-function stripLockedLtgFields(proposal){
- const copy=structuredClone(proposal);
- for(const s of copy.sessions||[]){
-  delete s.ltg_decisions;
-  for(const a of s.activities||[]){
-   delete a.ltg_use;
-   delete a.ltg_activity_ids;
-  }
- }
- return copy;
+function gradeChanges(body,proposal){
+ assert.equal(body.prompt.protocol,'SESSION_SCOPED_PATCH_V1');
+ assert.equal(Object.hasOwn(body.prompt,'previous_proposal'),false);
+ assert.equal(body.prompt.slots.length,1);
+ assert.ok(body.input.constraints&&body.input.methodology&&body.input.curriculum);
+ const slot=body.prompt.slots[0];
+ const activity=proposal.sessions.find(s=>s.session_number===slot.session_number).activities.find(a=>a.activity_key===slot.activity_key);
+ const {grade,...patch}=activity.grade_participation.find(g=>g.grade===slot.grade);
+ return {[slot.id]:patch};
 }
 
 function loadRealCase(id){
@@ -263,7 +262,7 @@ test('P0.4: surgical repair preserves approved sessions, activities, and unaffec
    endpoint:'https://example.invalid/plan-project-blueprint-v1-shadow',
    token:'x'.repeat(64),
    durableEvidence:false,
-   fetchImpl:async()=>new Response(JSON.stringify({output:{status:'PROPOSAL',reason:'Surgical SGD-014 fix',proposal:stripLockedLtgFields(noisyLlmProposal)}}))
+   fetchImpl:async(_,opts)=>new Response(JSON.stringify({output:{status:'PROPOSAL',reason:'Surgical SGD-014 fix',changes:gradeChanges(JSON.parse(opts.body),noisyLlmProposal)}}))
   });
   const repaired=await driver.sessionRepair({
    sources:fx.sources,
@@ -311,7 +310,7 @@ test('P0.4 + Pipeline: runShadowPipeline with surgicalSessionRepair=true compile
   fetchImpl:async(_url,opts)=>{
    const body=JSON.parse(opts.body);
    observedRepairSessionNumbers=body.prompt?.repair_session_numbers??null;
-   return new Response(JSON.stringify({output:{status:'PROPOSAL',reason:'Surgical SGD-014 fix',proposal:stripLockedLtgFields(fixed)}}));
+   return new Response(JSON.stringify({output:{status:'PROPOSAL',reason:'Surgical SGD-014 fix',changes:gradeChanges(body,fixed)}}));
   }
  });
 

@@ -546,3 +546,18 @@ test('bounded return to Blueprint uses existing sources and stops after the same
   assert.equal(blueprints,2);assert.equal(authors,2);
  }
 });
+
+test('a scoped semantic repair returning identical content cannot spend another review',async()=>{
+ const f=fixture();let reviews=0,repairs=0,critical=0;
+ const result=await runShadowPipeline({sources:f.sources,drivers:{blueprintRunner:async()=>f.blueprintEnvelope,
+  sessionAuthor:async()=>f.proposal,sessionReview:async args=>{reviews++;return passReview(args);},
+  sessionRepair:async ctx=>{repairs++;return {proposal:structuredClone(ctx.previous_proposal)};},
+  sessionCriticalReview:async args=>{
+   critical++;
+   const audit=await passCriticalReview(args);audit.worked_audits[0].status='FAIL';
+   audit.worked_audits[0].component_checks=[{component:'synthetic failure',satisfied:false,exact_quote:''}];return audit;
+  }},options:{graphId:'no-duplicate-revision',maxSessionRepairs:1,surgicalSessionRepair:true}});
+ assert.equal(result.status,'SESSION_GRAPH_REJECTED');
+ assert.deepEqual([repairs,reviews,critical],[1,1,1]);
+ assert.equal(result.stages.at(-1).status,'NO_CHANGE');
+});
