@@ -45,16 +45,17 @@ export function ltgDecisionAuthority(matrix){
 }
 
 // Explicit ownership boundary, before normalization; never rewrite or discard provider decisions/uses.
-export function assembleLtgDecisions(proposal,matrix){
+export function assembleLtgDecisions(proposal,matrix,{repair=false}={}){
  const authority=ltgDecisionAuthority(matrix),assembled=structuredClone(proposal);
+ const aliases=repair?new Map(wireRows(matrix).map(r=>[r.ref,r.row_id])):null;
  for(const session of assembled.sessions||[]){
   const allowed=new Map(authority.provider_rows.filter(r=>r.session===session.session_number).map(r=>[r.row_id,r]));
   const authored=session.ltg_decisions;
-  if(!Array.isArray(authored)&&matrix.length)throw Error('SESSION_PROVIDER_LTG_AUTHORITY: decisions array required');
+  if(!Array.isArray(authored)&&matrix.length)throw authorityError('decisions array required');
   for(const item of [...(Array.isArray(authored)?authored:[]),...(session.activities||[]).flatMap(a=>a.ltg_use||[])]){
-   if(Object.hasOwn(item,'project_id')||Object.hasOwn(item,'role'))throw Error(`SESSION_PROVIDER_LTG_AUTHORITY: session=${session.session_number} PROJECT_ID_NOT_PROVIDER_OWNED`);
-   const row=allowed.get(item.row_id);
-   if(!row)throw Error(`SESSION_PROVIDER_LTG_AUTHORITY: session=${session.session_number} UNKNOWN_OR_NONLOCAL_ROW_ID NOT_PROVIDER_OWNED`);
+   if(Object.hasOwn(item,'project_id')||Object.hasOwn(item,'role'))throw authorityError(`session=${session.session_number} PROJECT_ID_NOT_PROVIDER_OWNED`);
+   const row=allowed.get(aliases?.get(item.row_id)??item.row_id);
+   if(!row)throw authorityError(`session=${session.session_number} UNKNOWN_OR_NONLOCAL_ROW_ID NOT_PROVIDER_OWNED`);
    delete item.row_id;
    item.project_id=row.project_id;
   }
@@ -64,11 +65,11 @@ export function assembleLtgDecisions(proposal,matrix){
 }
 
 // Transport-only schema; the persisted authoring contract and validators are unchanged.
-export function providerLtgRowSchema(schema){
+export function providerLtgRowSchema(schema,refs=[]){
  const copy=structuredClone(schema),session=copy.properties.sessions.items;
  for(const item of [session.properties.ltg_decisions.items,session.properties.activities.items.properties.ltg_use.items]){
   delete item.properties.project_id;
-  item.properties.row_id={type:'string'};
+  item.properties.row_id={type:'string',...(refs.length?{enum:refs}:{})};
   item.required=item.required.map(field=>field==='project_id'?'row_id':field);
   item.additionalProperties=false;
  }
@@ -90,4 +91,91 @@ export function ltgEligibilityDiagnostics(proposal,source,matrix){
   if(row?.eligible)return [];
   return [{session:s.session_number,project_id:d.project_id,role:row?.role??null,authored_decision:d.decision,eligible:false,compatible_pda_ids_count:row?.compatible_pda_ids.length??0,authorized_activity_ids_count:row?.authorized_activity_ids.length??0,reasons:row?.reasons||['PROJECT_NOT_SELECTED']}];
  }))};
+}
+
+// Only transport changes. The opaque session/project identities remain local.
+function authorityError(reason){
+ return Object.assign(Error('SESSION_PROVIDER_LTG_AUTHORITY: '+reason),{code:'SESSION_GRAPH_AUTHORING_INVALID',rule:'SGD-013'});
+}
+function wireRows(matrix){
+ const projects=[...new Set(matrix.map(r=>r.project_id))];
+ return ltgDecisionAuthority(matrix).provider_rows.map(row=>({
+  ...row,ref:'S'+row.session+'L'+(projects.indexOf(row.project_id)+1)
+ }));
+}
+
+export function ltgRepairAuthority(matrix){
+ const authority=ltgDecisionAuthority(matrix);
+ return {...authority,provider_rows:wireRows(matrix).map(({ref,row_id,...row})=>({...row,row_id:ref}))};
+}
+
+// Bind uses to a single eligible row once, rather than asking the model to
+// repeat a digest in each decision and activity (including ineligible sessions).
+export function ltgAuthoringWire(schema,matrix){
+ if(!matrix.length)return {schema:providerLtgRowSchema(schema)};
+ const rows=wireRows(matrix);
+ const copy=structuredClone(schema),session=copy.properties.sessions.items,activity=session.properties.activities.items;
+ const decision=session.properties.ltg_decisions.items.properties,use=activity.properties.ltg_use.items.properties;
+ const omit=(o,keys)=>{for(const key of keys)delete o.properties[key];o.required=o.required.filter(k=>!keys.includes(k));};
+ session.additionalProperties=false;activity.additionalProperties=false;
+ omit(session,['ltg_decisions']);omit(activity,['ltg_use','ltg_activity_ids']);
+ const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
+ if(rows.length){
+  copy.properties.ltg_rows={type:'array',items:object({
+   row_id:{type:'string',enum:rows.map(r=>r.ref)},decision:{...decision.decision,enum:['USE','NOT_RECOMMENDED']},reason:decision.reason,
+   uses:{type:'array',items:object({activity_key:{type:'string'},activity_id:use.activity_id,student_action:use.student_action,moment:use.moment,purpose:use.purpose})}
+  })};
+  copy.required.push('ltg_rows');
+ }
+ const provider_rows=rows.map(({ref,project_id,session,role})=>{
+  const {compatible_grade,compatible_pda_ids,authorized_activity_ids,null_activity_allowed}=matrix.find(r=>r.project_id===project_id&&r.session===session);
+  return {row_id:ref,session,project_id,role,compatible_grade,compatible_pda_ids,authorized_activity_ids,null_activity_allowed};
+ });
+ const forbidden_sessions=[...new Set(matrix.map(r=>r.session))].filter(n=>!rows.some(r=>r.session===n));
+ return {schema:copy,authority:{provider_rows,forbidden_sessions,
+  instruction:'Solo usa libros en filas de provider_rows. En forbidden_sessions NO declares USE ni diseñes actividades que dependan del LTG. El motor fija los descartes. Usa activity_key única en todo el grafo. '+
+   (rows.length?'Devuelve ltg_rows en la raíz, una decisión por fila elegible (row_id exacto). USE requiere usos concretos en uses con activity_key de ESA sesión y grado participante, activity_id autorizado (null solo si null_activity_allowed), student_action, moment y purpose. NOT_RECOMMENDED requiere motivo y uses vacío. CORE requiere al menos un uso global válido.':'Sin filas, omite ltg_rows.')}};
+}
+
+export function assembleAuthoredLtg(proposal,matrix){
+ if(!matrix.length)return assembleLtgDecisions(proposal,matrix);
+ const copy=structuredClone(proposal),rows=wireRows(matrix),pending=new Map(rows.map(r=>[r.ref,r]));
+ const sessions=new Map(),activities=new Map();
+ const fail=reason=>{throw authorityError(reason);};
+ if(!Array.isArray(copy?.sessions)||pending.size!==rows.length)fail('INVALID_SESSION_OR_MATRIX');
+ for(const s of copy.sessions){
+  if(!Number.isInteger(s?.session_number)||sessions.has(s.session_number)||!matrix.some(r=>r.session===s.session_number)||!Array.isArray(s.activities)||Object.hasOwn(s,'ltg_decisions'))fail('INVALID_OR_INLINE_SESSION');
+  sessions.set(s.session_number,s);s.ltg_decisions=[];
+  for(const a of s.activities){
+   if(typeof a?.activity_key!=='string'||!a.activity_key.trim()||activities.has(a.activity_key)||Object.hasOwn(a,'ltg_use')||Object.hasOwn(a,'ltg_activity_ids'))fail('AMBIGUOUS_OR_INLINE_ACTIVITY');
+   activities.set(a.activity_key,{a,s});a.ltg_use=[];a.ltg_activity_ids=[];
+  }
+ }
+ if(sessions.size!==new Set(matrix.map(r=>r.session)).size)fail('SESSION_MISSING');
+ if(rows.length ? !Array.isArray(copy.ltg_rows) : Object.hasOwn(copy,'ltg_rows'))fail('ROW_SET_INVALID');
+ for(const item of copy.ltg_rows||[]){
+  // Only outer whitespace and ASCII case on the local alias are mechanical.
+  const ref=typeof item?.row_id==='string'?item.row_id.trim():'';
+  const row=/^[Ss][0-9]+[Ll][0-9]+$/.test(ref)&&pending.get(ref.toUpperCase());
+  if(!row||Object.keys(item).some(k=>!['row_id','decision','reason','uses'].includes(k)))fail('UNKNOWN_OR_DUPLICATE_ROW_ID');
+  pending.delete(row.ref);
+  const {row_id,project_id,session}=row,s=sessions.get(session);
+  const bound=matrix.find(r=>r.project_id===project_id&&r.session===session);
+  if(typeof item.reason!=='string'||!item.reason.trim())fail('DECISION_REASON_REQUIRED');
+  if(!Array.isArray(item.uses)||!['USE','NOT_RECOMMENDED'].includes(item.decision)||(item.decision==='USE')!==!!item.uses.length)fail('DECISION_USE_MISMATCH');
+  s.ltg_decisions.push({row_id,decision:item.decision,reason:item.reason});
+  for(const entry of item.uses){
+   const link=activities.get(entry?.activity_key);
+   if(!link||link.s!==s||!link.a.grade_participation?.some(g=>g.grade===bound.compatible_grade))fail('NONLOCAL_OR_WRONG_GRADE');
+   if(Object.keys(entry).some(k=>!['activity_key','activity_id','student_action','moment','purpose'].includes(k)))fail('USE_FIELDS_INVALID');
+   const {activity_key,...use}=entry;
+   if(!(use.activity_id===null?bound.null_activity_allowed:bound.authorized_activity_ids.includes(use.activity_id)))fail('UNAUTHORIZED_ACTIVITY');
+   if(link.a.ltg_use.some(u=>u.row_id===row_id&&u.activity_id===use.activity_id))fail('DUPLICATE_ACTIVITY_USE');
+   link.a.ltg_use.push({...use,row_id});
+   if(use.activity_id!==null)link.a.ltg_activity_ids.push(use.activity_id);
+  }
+ }
+ if(pending.size)fail('ROW_MISSING');
+ delete copy.ltg_rows;
+ return assembleLtgDecisions(copy,matrix);
 }

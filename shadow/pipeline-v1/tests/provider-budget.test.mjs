@@ -22,8 +22,8 @@ const graphProposal=structuredClone(prev);
 const gp=graphProposal.sessions[3].activities[0].grade_participation.find(g=>g.grade===5);
 gp.pda_mobilization=[{pda_id:'F5-SPC-5-023',status:'DEVELOPING'}];
 const graph=compileSessionGraph(graphProposal,src,{graph_id:fx.graph_id,revision:2}).graph;
-let repair,measures={},active='',count=0;
-function measure(req){if(active==='repair')repair=req;const size=v=>Buffer.byteLength(typeof v==='string'?v:JSON.stringify(v));measures[active]=[size(req.system),size(req.prompt),size(req.response_schema)];}
+let repair,review,author,measures={},active='',count=0;
+function measure(req){if(active==='author')author=req;if(active==='review')review=req;if(active==='repair')repair=req;const size=v=>Buffer.byteLength(typeof v==='string'?v:JSON.stringify(v));measures[active]=[size(req.system),size(req.prompt),size(req.response_schema)];}
 const settings={endpoint:'https://example.invalid/plan-project-blueprint-v1-shadow',token:'x'.repeat(64),durableEvidence:false,fetchImpl:async(_,opts)=>{measure(JSON.parse(opts.body));count++;return new Response(JSON.stringify({code:'OFFLINE_STOP'}),{status:400})}};
 const drivers=createSessionGraphDrivers(settings);
 active='composition';measure(buildProjectCompositionRequest(sources,buildProjectCandidatePool(sources)));
@@ -54,4 +54,29 @@ assert.ok(repair.prompt.slots.every(s=>s.session_number===4&&s.grade===5));
 assert.ok(repair.prompt.pdas.every(row=>row.grade===5));
 assert.equal(repair.response_schema.properties.proposal,undefined);
 assert.deepEqual(Object.keys(repair.response_schema.properties.changes.properties),repair.prompt.slots.map(s=>s.id));
+
+assert.ok(measures.author.reduce((n,x)=>n+x,0)<128659);
+assert.ok(measures.review.reduce((n,x)=>n+x,0)<112901);
+assert.deepEqual(review.input.graph,graph);
+assert.deepEqual(review.prompt.context.session_graph,graph);
+for(const session of graph.sessions)for(const a of session.activities)for(const use of a.ltg_use){
+ const find=curriculum=>curriculum.ltg.find(p=>p.project_id===use.project_id).verified_activities.find(v=>v.activity_id===use.activity_id);
+ assert.deepEqual(find(review.prompt.context.curriculum),find(src.curriculum));
+}
+const draft=structuredClone(graphProposal);
+draft.ltg_rows=[];
+for(const row of author.prompt.ltg_decision_authority.provider_rows){
+ const session=draft.sessions.find(s=>s.session_number===row.session);
+ const decision=session.ltg_decisions.find(d=>d.project_id===row.project_id);
+ const uses=session.activities.flatMap(a=>a.ltg_use.filter(u=>u.project_id===row.project_id).map(({project_id,...u})=>({...u,activity_key:a.activity_key})));
+ draft.ltg_rows.push({row_id:row.row_id,decision:decision?.decision??'NOT_RECOMMENDED',reason:decision?.reason??'No se utiliza el libro en esta fase del proyecto.',uses});
+}
+for(const session of draft.sessions){
+ delete session.ltg_decisions;
+ for(const a of session.activities){delete a.ltg_use;delete a.ltg_activity_ids;}
+}
+const replay=createSessionGraphDrivers({...settings,fetchImpl:async()=>new Response(JSON.stringify({output:draft}))});
+const {proposal}=await replay.sessionAuthor(ctx);
+const compiled=compileSessionGraph(proposal,src,{graph_id:fx.graph_id,revision:2}).graph;
+assert.deepEqual(compiled.sessions.map(s=>s.activities),graph.sessions.map(s=>s.activities));
 });

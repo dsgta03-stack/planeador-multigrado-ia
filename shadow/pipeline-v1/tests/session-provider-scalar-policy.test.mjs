@@ -90,7 +90,7 @@ test('authoring and its single repair receive the same narrative-depth policy wi
  assert.deepEqual(sent.map(r=>r.task),['GENERATE','REPAIR']);
  for(const request of sent){
   assert.ok(request.prompt.instruction.includes(TEACHER_NARRATIVE_INSTRUCTION));
-  assert.ok(request.prompt.preflight_checklist.teacher_executability.includes(TEACHER_NARRATIVE_INSTRUCTION));
+  assert.equal(JSON.stringify(request.prompt).split(JSON.stringify(TEACHER_NARRATIVE_INSTRUCTION).slice(1,-1)).length,2);
   assert.deepEqual(request.input.constraints,f.ctx.sources.constraints);
   assert.deepEqual(request.input.curriculum,f.ctx.sources.curriculum);
   assert.deepEqual(request.prompt.blueprint,f.ctx.blueprint);

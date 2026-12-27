@@ -82,11 +82,23 @@ for(const role of ['SUPPORT','OPTIONAL'])test(role+' preserves existing decision
 });
 test('GENERATE and REPAIR share matrix; no eligible CORE blocks before any provider call',async()=>{
  const f=setup();let calls=0,sent;let output=structuredClone(f.proposal);for(const row of output.sessions)if(row.session_number!==4){row.ltg_decisions=[];row.activities.forEach(a=>{a.ltg_use=[];a.ltg_activity_ids=[];});}
- output=transport(output,ltgSessionEligibility(f));
+ const matrix=ltgSessionEligibility(f);
+ output.ltg_rows=[];
+ for(const s of output.sessions){
+  const uses=[];
+  for(const [i,a] of s.activities.entries()){
+   a.activity_key='local_'+s.session_number+'_'+i;
+   for(const {project_id,...use} of a.ltg_use)uses.push({...use,activity_key:a.activity_key});
+   delete a.ltg_use;delete a.ltg_activity_ids;
+  }
+  if(s.session_number===4)output.ltg_rows.push({row_id:'S4L1',decision:'USE',reason:'Uso verificado en el aula',uses});
+  delete s.ltg_decisions;
+ }
  const drivers=createSessionGraphDrivers({endpoint:'https://example.invalid/plan-project-blueprint-v1-shadow',token:'x'.repeat(64),durableEvidence:false,fetchImpl:async(_u,init)=>{calls++;sent=JSON.parse(init.body);return new Response(JSON.stringify({output}));}});
- const author=await drivers.sessionAuthor(ctx(f)),matrix=sent.prompt.ltg_session_eligibility;assert.equal(author.ltg_eligibility_diagnostics.local_decisions.length,0);assert.match(sent.prompt.ltg_session_eligibility_instruction,/NO declares USE/);
- assert.equal(sent.prompt.ltg_session_eligibility_instruction,LTG_SESSION_ELIGIBILITY_INSTRUCTION);
- assert.deepEqual(Object.keys(matrix[0]),['project_id','role','session','eligible','compatible_grade','compatible_pda_ids','selected_activity_ids','verified_activity_ids','authorized_activity_ids','null_activity_allowed','reasons']);
+ const author=await drivers.sessionAuthor(ctx(f));assert.equal(author.ltg_eligibility_diagnostics.local_decisions.length,0);
+ assert.deepEqual(sent.prompt.ltg_decision_authority.forbidden_sessions,[2,3]);
+ assert.deepEqual(sent.prompt.ltg_decision_authority.provider_rows.map(r=>r.session),matrix.filter(r=>r.eligible).map(r=>r.session));
+ assert.match(sent.prompt.ltg_decision_authority.instruction,/NO declares USE/);
  output={status:'PROPOSAL',proposal:f.proposal};await assert.rejects(drivers.sessionRepair(ctx(f)),/SESSION_PROVIDER_LTG_AUTHORITY/);assert.deepEqual(sent.prompt.ltg_session_eligibility,matrix);assert.equal(sent.prompt.repair_targets[0].authorized_use_possible,false);
  assert.equal(sent.prompt.ltg_session_eligibility_instruction,LTG_SESSION_ELIGIBILITY_INSTRUCTION);
  f.blueprint.session_progression.forEach(s=>s.pda_focus=['p3']);const priorCalls=calls;
