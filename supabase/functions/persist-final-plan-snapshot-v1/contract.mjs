@@ -8,6 +8,24 @@ export const MAX_SNAPSHOT_BYTES = 2_000_000;
 export const SNAPSHOT_RUN_ENGINE = PLAN_RUN_ENGINE;
 export const SNAPSHOT_RUN_RETRIEVAL_VERSION = PLAN_RUN_PREFLIGHT_VERSION;
 export const SNAPSHOT_ALLOWED_RUN_STATUSES = Object.freeze(["GENERATING", "VALIDATING", "APROBADO"]);
+export const SNAPSHOT_DIRECT_VERSION = "MULTIPLAN_DIRECT_LAB_V1";
+export const SNAPSHOT_RECOVERABLE_DIRECT_REASONS = Object.freeze(["DIRECT_LTG_COVERAGE", "DIRECT_TIMING"]);
+
+export function isRecoverableDirectRevisarRow(row) {
+  if (row?.status !== "REVISAR") return false;
+  if (row?.input_json?.direct_version !== SNAPSHOT_DIRECT_VERSION) return false;
+  const validator = row?.validator_json;
+  if (!validator || typeof validator !== "object" || Array.isArray(validator)) return false;
+  if (Object.hasOwn(validator, "final_output_snapshot") || Object.hasOwn(validator, "final_output_snapshot_meta")) return false;
+  const outcome = validator.r5_terminal_outcome;
+  return Boolean(
+    outcome &&
+    outcome.schema_version === TERMINAL_OUTCOME_VERSION &&
+    outcome.stage === "DIRECT_AUTHORING" &&
+    outcome.status === "NEEDS_ADJUSTMENT" &&
+    SNAPSHOT_RECOVERABLE_DIRECT_REASONS.includes(outcome.reason),
+  );
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SHA256 = /^[0-9a-f]{64}$/i;

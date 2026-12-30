@@ -12,7 +12,8 @@ import {planRunRequestHash,PLAN_RUN_ENGINE,PLAN_RUN_PREFLIGHT_VERSION} from '../
 import {canonicalPlanHash} from '../lib/v0125/blueprint-canonical-adapter.mjs';
 import {SNAPSHOT_VERSION,TERMINAL_OUTCOME_VERSION} from '../lib/v0124/history-fidelity.mjs';
 import {renderTeacherSessions} from '../lib/consolidation-r1/ui/teacher-presentation-ui.mjs';
-import {directContext,assembleDirect,DIRECT_VERSION,directSystem,buildSessionTimeBudget,reconcileSessionTimings} from '../lib/consolidation-r1/direct-plan.mjs';
+import {directContext,assembleDirect,DIRECT_VERSION,DIRECT_VALIDATION_POLICY,directSystem,buildSessionTimeBudget,reconcileSessionTimings} from '../lib/consolidation-r1/direct-plan.mjs';
+import {isRecoverableDirectRevisarRow} from '../supabase/functions/persist-final-plan-snapshot-v1/contract.mjs';
 import {buildPipelineSourcesFromProductionRequest} from '../shadow/router-integration-v1/source-adapter.mjs';
 import {createSupabaseCurriculumLookup} from '../shadow/router-integration-v1/supabase-curriculum.mjs';
 
@@ -87,9 +88,16 @@ function fixture(){
    }
    assert.equal(validateSnapshotRequest(body),null);
    if(state.writeFails)return ok({},503);
+   const recoverableDirect=isRecoverableDirectRevisarRow(row);
+   if(!['GENERATING','VALIDATING','APROBADO'].includes(row.status)&&!recoverableDirect)return ok({code:'PLAN_RUN_STATUS_NOT_FINALIZABLE'},409);
    const hash_sha256=canonicalPlanHash(snapshot);
    if(row.validator_json.final_output_snapshot)assert.equal(row.validator_json.final_output_snapshot_meta.hash_sha256,hash_sha256);
-   row.validator_json={final_output_snapshot:snapshot,final_output_snapshot_meta:{hash_sha256,schema_version:SNAPSHOT_VERSION}};
+   const priorOutcome=row.validator_json.r5_terminal_outcome;
+   const recoveryMeta=recoverableDirect?{
+    r5_terminal_outcome_history:[...(row.validator_json.r5_terminal_outcome_history||[]),priorOutcome],
+    direct_recovery:{recovered_from_status:'REVISAR',recovered_from_reason:priorOutcome.reason,original_recorded_at:priorOutcome.recorded_at??null,recovered_at:'2026-12-30T00:00:00.000Z'},
+   }:{};
+   row.validator_json={...row.validator_json,...recoveryMeta,final_output_snapshot:snapshot,final_output_snapshot_meta:{hash_sha256,schema_version:SNAPSHOT_VERSION}};
    row.status='APROBADO';
    if(state.lostFinal)throw Error('Final ACK lost');
    return ok({ok:true,run_id,hash_sha256,snapshot_version:SNAPSHOT_VERSION});
@@ -174,13 +182,23 @@ test('missing grades, false references and incorrect duration are rejected, comm
  const context=directContext(sources,input.ltg);
  for(const [mutate,code] of [
   [s=>s.tareas.pop(),'DIRECT_GRADES'],[s=>s.inicio.min=90,'DIRECT_TIMING'],[s=>s.inicio.min=0,'DIRECT_TIMING'],[s=>s.tareas[0].pda=['P3'],'DIRECT_PDA_REFERENCE'],
-  [s=>s.libros[0].ref='fake','DIRECT_LTG_REFERENCE'],[s=>s.libros=[],'DIRECT_LTG_COVERAGE'],
+  [s=>s.libros[0].ref='fake','DIRECT_LTG_REFERENCE'],
   [s=>s.tareas[0].evidencia='','DIRECT_INCOMPLETE'],
   [s=>s.libros[0].adaptacion='Ve a la página 999','DIRECT_LTG_REFERENCE'],
   [s=>s.tareas[1].accion='Resuelve F3-SPC-2-999','DIRECT_LTG_REFERENCE']
  ]){
   const data=response();mutate(data.sesiones[0]);assert.throws(()=>assembleDirect(context,randomUUID(),data),{code});
  }
+ // Optional LTG omission is non-blocking, transparently recorded and never fabricates justifications.
+ const omittedData=response();omittedData.sesiones[0].libros=[];
+ const omittedPlan=assembleDirect(context,randomUUID(),omittedData);
+ assert.deepEqual(omittedPlan.traceability.ltg_coverage,{selected:['book1'],used:[],omitted:['book1']});
+ assert.match(omittedPlan.teacher_presentation.direct.observations.join(' '),/LTG seleccionados no integrados \(recurso opcional\):.*Libro de prueba/);
+ // Explicitly required LTG omission remains blocking.
+ const requiredContext=directContext(sources,input.ltg.map(item=>({...item,required:true})));
+ assert.throws(()=>assembleDirect(requiredContext,randomUUID(),omittedData),{code:'DIRECT_LTG_COVERAGE'});
+ assert.ok(DIRECT_VALIDATION_POLICY.blocking.includes('DIRECT_LTG_REQUIRED_COVERAGE'));
+ assert.ok(DIRECT_VALIDATION_POLICY.non_blocking.includes('DIRECT_LTG_OPTIONAL_OMITTED'));
  // Moderate deviation (like run 2492a2b0: 10+15+15+10+15=65 for 50 min) reconciles proportionally without mutating original response.
  const drifted=response();
  for(const s of drifted.sesiones){s.inicio.min=10;s.rotaciones[0].min=15;s.rotaciones[1].min=15;s.rotaciones[2].min=10;s.cierre.min=15;}
@@ -246,4 +264,45 @@ test('direct generation cannot start outside a pinned and persistent LAB',()=>{
   assert.throws(()=>listenConsolidatedServer({env:{...env,PORT:port,MULTIPLAN_BIND_HOST:host}}),/DIRECT_LAB_BIND_REQUIRED/);
  for(const changed of [{MULTIPLAN_AUTH_LAB_ENABLED:'0'},{SUPABASE_URL:'https://example.invalid'},{MULTIPLAN_R5_PERSISTENT_LAB_MODE:'0'}])
   assert.throws(()=>createConsolidatedServer({env:{...env,...changed}}));
+});
+test('REVISAR run from DIRECT_LTG_COVERAGE recovers from durable evidence with zero provider calls, persists history and exports Word across restart',async t=>{
+ const fx=fixture(),id=randomUUID();
+ const first=await start(t,fx);
+ // Seed a completed durable provider response with omitted optional LTG.
+ fx.answer.sesiones[0].libros=[];
+ const create=await first.request('/api/gemini-plan',input,id);
+ assert.equal(create.status,200);
+ const callsAfterCreate=fx.calls.length;
+ assert.equal(callsAfterCreate,1);
+ // Reset row to REVISAR (simulating historical run created before optional-LTG policy change), preserving durable Storage receipts.
+ const row=fx.runs.get(id);
+ row.status='REVISAR';
+ row.validator_json={r5_terminal_outcome:{schema_version:TERMINAL_OUTCOME_VERSION,status:'NEEDS_ADJUSTMENT',reason:'DIRECT_LTG_COVERAGE',stage:'DIRECT_AUTHORING',revision:null,recorded_at:'2026-12-30T05:12:43.046Z'}};
+ const histBefore=await (await first.request('/api/history')).json();
+ assert.equal(histBefore.items[0].status,'DIRECT_RECOVERABLE');
+ assert.equal(histBefore.items[0].recovery_available,true);
+ // Recover via RESUME: must make ZERO new Gemini calls and transition atomically to APROBADO with audit history.
+ const resumed=await (await first.request('/api/v0125/unified-plan',{plan_run_mode:'RESUME',run_id:id},id)).json();
+ assert.equal(resumed.status,'READY_FOR_TEACHER');
+ assert.equal(resumed.snapshot_persistence?.status,'PERSISTED');
+ assert.equal(fx.calls.length,callsAfterCreate);
+ assert.equal(row.status,'APROBADO');
+ assert.equal(row.validator_json.r5_terminal_outcome_history.length,1);
+ assert.equal(row.validator_json.r5_terminal_outcome_history[0].reason,'DIRECT_LTG_COVERAGE');
+ assert.equal(row.validator_json.direct_recovery.recovered_from_status,'REVISAR');
+ first.close();
+ // Restart server keeping durable store and confirm reopening + Word download with 0 extra provider calls.
+ const second=await start(t,fx);
+ const detail=await (await second.request('/api/history/'+id)).json();
+ assert.equal(detail.model_output_json.traceability.ltg_coverage.omitted.length,1);
+ const word=await second.request('/api/export/docx',{plan:detail.model_output_json,canonical_plan_hash:detail.canonical_plan_hash});
+ assert.equal(word.status,200);
+ const xml=await (await JSZip.loadAsync(await word.arrayBuffer(),{checkCRC32:true})).file('word/document.xml').async('string');
+ assert.ok(xml.includes('LTG seleccionados no integrados (recurso opcional)'));
+ assert.equal(fx.calls.length,callsAfterCreate);
+ // Non-direct or receipt-less REVISAR rows remain blocked with 409.
+ const blockedId=randomUUID();
+ fx.runs.set(blockedId,{run_id:blockedId,user_id:row.user_id,input_json:{...row.input_json},request_hash:row.request_hash,status:'REVISAR',engine_version:PLAN_RUN_ENGINE,retrieval_version:PLAN_RUN_PREFLIGHT_VERSION,validator_json:{r5_terminal_outcome:{schema_version:TERMINAL_OUTCOME_VERSION,status:'NEEDS_ADJUSTMENT',reason:'DIRECT_LTG_COVERAGE',stage:'DIRECT_AUTHORING',revision:null,recorded_at:'2026-12-30T05:12:43.046Z'}}});
+ assert.equal((await second.request('/api/v0125/unified-plan',{plan_run_mode:'RESUME',run_id:blockedId},blockedId)).status,409);
+ assert.equal(fx.calls.length,callsAfterCreate);
 });

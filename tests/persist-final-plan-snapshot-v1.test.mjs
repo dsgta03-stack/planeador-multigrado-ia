@@ -440,3 +440,48 @@ test("record_terminal_outcome transitions GENERATING run to NEEDS_ADJUSTMENT ide
   assert.equal(blocked.body.code, "FINAL_SNAPSHOT_ALREADY_CONFIRMED");
   assert.equal(withSnapshot.state.writes, 0);
 });
+
+test("direct recoverable REVISAR transitions atomically to APROBADO preserving outcome history; R5 REVISAR stays blocked", async () => {
+  const directInput = { grades: [1, 2, 3, 4, 5, 6], direct_version: "MULTIPLAN_DIRECT_LAB_V1" };
+  const directHash = await planRunRequestHash(directInput);
+  const directRecoverable = setup({
+    status: "REVISAR",
+    inputJson: directInput,
+    requestHash: directHash,
+    validator: {
+      r5_terminal_outcome: {
+        schema_version: "R5-TERMINAL-OUTCOME-V1",
+        status: "NEEDS_ADJUSTMENT",
+        reason: "DIRECT_LTG_COVERAGE",
+        stage: "DIRECT_AUTHORING",
+        revision: null,
+        recorded_at: "2026-12-30T05:12:43.046Z",
+      },
+    },
+  });
+  const okRes = await result(await directRecoverable.handler(request()));
+  assert.equal(okRes.status, 201);
+  assert.equal(directRecoverable.state.row.status, "APROBADO");
+  assert.equal(directRecoverable.state.row.validator_json.r5_terminal_outcome.reason, "DIRECT_LTG_COVERAGE");
+  assert.equal(directRecoverable.state.row.validator_json.r5_terminal_outcome_history.length, 1);
+  assert.equal(directRecoverable.state.row.validator_json.direct_recovery.recovered_from_status, "REVISAR");
+  assert.equal(directRecoverable.state.row.validator_json.direct_recovery.recovered_from_reason, "DIRECT_LTG_COVERAGE");
+
+  const r5Revisar = setup({
+    status: "REVISAR",
+    validator: {
+      r5_terminal_outcome: {
+        schema_version: "R5-TERMINAL-OUTCOME-V1",
+        status: "NEEDS_ADJUSTMENT",
+        reason: "R5_PIPELINE_PEDAGOGICAL_REJECTED",
+        stage: "PROJECT_BLUEPRINT",
+        revision: 40,
+        recorded_at: "2026-12-27T04:42:15.000Z",
+      },
+    },
+  });
+  const denied = await result(await r5Revisar.handler(request()));
+  assert.equal(denied.status, 409);
+  assert.equal(denied.body.code, "PLAN_RUN_STATUS_NOT_FINALIZABLE");
+  assert.equal(r5Revisar.state.writes, 0);
+});

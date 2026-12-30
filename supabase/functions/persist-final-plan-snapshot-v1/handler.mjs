@@ -6,6 +6,7 @@ import {
   SNAPSHOT_VERSION,
   TERMINAL_OUTCOME_VERSION,
   inspectStoredSnapshot,
+  isRecoverableDirectRevisarRow,
   snapshotSha256,
   validateSnapshotRequest,
   validateTerminalOutcomeRequest,
@@ -58,7 +59,8 @@ async function resolveSavedState(row, hash, userId, runId) {
   try { requestHash = await planRunRequestHash(row.input_json); }
   catch { return { kind: "CONFLICT", code: "PLAN_RUN_BINDING_INVALID" }; }
   if (requestHash !== row.request_hash.toLowerCase()) return { kind: "CONFLICT", code: "PLAN_RUN_BINDING_INVALID" };
-  if (!SNAPSHOT_ALLOWED_RUN_STATUSES.includes(row.status)) return { kind: "CONFLICT", code: "PLAN_RUN_STATUS_NOT_FINALIZABLE" };
+  const recoverableDirect = isRecoverableDirectRevisarRow(row);
+  if (!SNAPSHOT_ALLOWED_RUN_STATUSES.includes(row.status) && !recoverableDirect) return { kind: "CONFLICT", code: "PLAN_RUN_STATUS_NOT_FINALIZABLE" };
   const validator = row.validator_json == null ? {} : row.validator_json;
   if (typeof validator !== "object" || Array.isArray(validator)) return { kind: "CONFLICT", code: "VALIDATOR_STATE_INVALID" };
   const stored = inspectStoredSnapshot(validator, hash);
@@ -72,7 +74,7 @@ async function resolveSavedState(row, hash, userId, runId) {
     return { kind: "CONFLICT", code: actualHash === stored.hash.toLowerCase() ? "FINAL_SNAPSHOT_ALREADY_CONFIRMED" : "FINAL_SNAPSHOT_INTEGRITY_FAILED" };
   }
   if (stored.state !== "EMPTY") return { kind: "CONFLICT", code: "FINAL_SNAPSHOT_STATE_INVALID" };
-  return { kind: "EMPTY", validator };
+  return { kind: "EMPTY", validator, recoveredDirect: recoverableDirect };
 }
 
 /** @param {{createRuntime?: () => Promise<any> | any, now?: () => string, logger?: (event: Record<string, string>) => void}} options */
@@ -214,8 +216,22 @@ export function createPersistFinalSnapshotHandler({ createRuntime, now = () => n
       }
 
       const capturedAt = now();
+      const priorOutcome = state.validator.r5_terminal_outcome;
+      const priorHistory = Array.isArray(state.validator.r5_terminal_outcome_history)
+        ? state.validator.r5_terminal_outcome_history
+        : [];
+      const recoveryMeta = state.recoveredDirect ? {
+        r5_terminal_outcome_history: [...priorHistory, priorOutcome],
+        direct_recovery: {
+          recovered_from_status: "REVISAR",
+          recovered_from_reason: priorOutcome.reason,
+          original_recorded_at: priorOutcome.recorded_at ?? null,
+          recovered_at: capturedAt,
+        },
+      } : {};
       const nextValidator = {
         ...state.validator,
+        ...recoveryMeta,
         final_output_snapshot: snapshot,
         final_output_snapshot_meta: {
           schema_version: SNAPSHOT_VERSION,
@@ -238,6 +254,7 @@ export function createPersistFinalSnapshotHandler({ createRuntime, now = () => n
             inputJson: row.input_json,
           },
           nextValidator,
+          ...(state.recoveredDirect ? { nextStatus: "APROBADO" } : {}),
           updatedAt: capturedAt,
         });
       } catch {
