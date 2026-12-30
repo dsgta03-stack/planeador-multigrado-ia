@@ -217,6 +217,14 @@ test('offline: signed Shadow, lost ACK, restart, owner history, persisted snapsh
  const xml=await (await JSZip.loadAsync(await word.arrayBuffer(),{checkCRC32:true})).file('word/document.xml').async('string');
  for(const line of ['Guía escolar','12–13','Lectura compartida','Actividad para 6','Rúbrica formativa multigrado','Orientación de retroalimentación','Texto literal de prueba 1','Punto de partida','Alcance curricular del proyecto','Destinatarios / beneficiarios','En desarrollo','Destacado','Nivel alcanzado'])assert.ok(xml.includes(line),'Missing in XML: '+line);
  assert.ok(!xml.includes('PUNTO_DE_PARTIDA'));
+ assert.ok(!xml.includes('</w:tbl><w:tbl>'),'Adjacent tables would be merged by Word and repeat wrong headers');
+ const headerRows=[...xml.matchAll(/<w:tr[\s\S]*?<\/w:tr>/g)].map(m=>m[0]).filter(r=>r.includes('<w:tblHeader'));
+ assert.ok(headerRows.every(r=>!r.includes('Rotación ')),'Rotation title rows must not set w:tblHeader');
+ for(const [rot,gs] of [['Rotación 1','1.º, 2.º'],['Rotación 2','3.º, 4.º'],['Rotación 3','5.º, 6.º']]){
+  const idx=xml.indexOf(rot);
+  assert.ok(idx>=0,'Missing '+rot);
+  assert.ok(xml.slice(idx,idx+1500).includes(gs),'Header mismatch for '+rot);
+ }
  const same=await request('/api/gemini-plan',input,id);
  assert.equal(same.headers.get('x-multiplan-snapshot-status'),'PERSISTED');
  assert.equal(fx.calls.length,1);
