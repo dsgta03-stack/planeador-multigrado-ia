@@ -12,7 +12,7 @@ import {planRunRequestHash,PLAN_RUN_ENGINE,PLAN_RUN_PREFLIGHT_VERSION} from '../
 import {canonicalPlanHash} from '../lib/v0125/blueprint-canonical-adapter.mjs';
 import {SNAPSHOT_VERSION,TERMINAL_OUTCOME_VERSION} from '../lib/v0124/history-fidelity.mjs';
 import {renderTeacherSessions} from '../lib/consolidation-r1/ui/teacher-presentation-ui.mjs';
-import {directContext,assembleDirect,DIRECT_VERSION,DIRECT_CONTRACT_V1,DIRECT_CONTRACT_V2,DIRECT_VALIDATION_POLICY,directSystem,humanizeMethodologyPhase,buildSessionTimeBudget,reconcileSessionTimings,reconcileTaskRotation} from '../lib/consolidation-r1/direct-plan.mjs';
+import {directContext,assembleDirect,DIRECT_VERSION,DIRECT_CONTRACT_V1,DIRECT_CONTRACT_V2,DIRECT_CONTRACT_V3,DIRECT_VALIDATION_POLICY,directSystem,humanizeMethodologyPhase,buildSessionTimeBudget,reconcileSessionTimings,reconcileTaskRotation} from '../lib/consolidation-r1/direct-plan.mjs';
 import {isRecoverableDirectRevisarRow,hasVerifiedRotationReconciliation} from '../supabase/functions/persist-final-plan-snapshot-v1/contract.mjs';
 import {buildPipelineSourcesFromProductionRequest} from '../shadow/router-integration-v1/source-adapter.mjs';
 import {createSupabaseCurriculumLookup} from '../shadow/router-integration-v1/supabase-curriculum.mjs';
@@ -40,7 +40,7 @@ function responseV1(){
    colaboracion:'Comparan sus registros',apoyos:'Lectura compartida',libros:i?[]:[{ref:'L1A1',adaptacion:'Comparar las zonas del patio'}],
    cierre:{min:10,consigna:'Acuerden la acción'},avance:'Registro '+i}))};
 }
-function response(){
+function responseV2(){
  const phaseCodes=['PUNTO_DE_PARTIDA','LO_QUE_SE_Y_QUIERO_SABER','ORGANICEMOS_ACTIVIDADES','CREATIVIDAD_EN_MARCHA','COMPARTIMOS_Y_EVALUAMOS'];
  return {
   titulo:'Patio limpio',
@@ -70,6 +70,50 @@ function response(){
    criterios:[{
     criterio:'Comprensión y acción sobre la problemática',
     grados:[1,2,3,4,5,6],
+    pda:['P1','P2','P3','P4','P5','P6'],
+    inicial:'Identifica con apoyo un elemento básico.',
+    en_desarrollo:'Describe relaciones sencillas con guía.',
+    logrado:'Explica causas y propone acciones viables.',
+    destacado:'Argumenta con evidencias y orienta acuerdos.',
+   }],
+  },
+ };
+}
+function response(){
+ const phaseNames=['Punto de partida','Lo que sé y lo que quiero saber','Organicemos las actividades','Creatividad en marcha','Compartimos y evaluamos lo aprendido'];
+ return {
+  titulo:'Patio limpio',
+  proposito:'Reducir los residuos',
+  producto:'Guía escolar',
+  destinatarios:'Estudiantes, docentes y familias de la escuela',
+  valoracion:'Comparar observaciones antes y después de la intervención prevista y revisar barreras.',
+  alcance_curricular:grades.map(g=>({pda:'P'+g,trabajado_en_proyecto:'Aplicación inicial en el entorno escolar para grado '+g,continuidad_posterior:'Consolidar en situaciones comunitarias futuras para grado '+g})),
+  sesiones:Array.from({length:5},(_,i)=>({
+   momento:phaseNames[i],
+   meta:'Investigar en equipo',
+   recursos:['Pizarrón','Cuadernos'],
+   inicio:'Observa el patio y acuerda el reto de la sesión.',
+   rotaciones:[1,3,5].map(g=>({
+    directa:[g,g+1],
+    docente:'Modela la tarea y verifica comprensión.',
+    tareas:[g,g+1].map(grado=>({grado,pda:['P'+grado],accion:'Actividad para '+grado,evidencia:'Registro específico '+grado,criterio:'Identifica cambios '+grado,retro:'Si identifica cambios, orienta a fundamentar; si requiere apoyo, retoma un ejemplo.'})),
+   })),
+   trabajo_autonomo:[
+    {titulo:'Exploración de hallazgos en equipo',grados:[1,2,3,4,5,6],agrupamiento:'Parejas por ciclo con apoyo entre pares',cuando:'mientras_esperan',consigna:'Comparen sus registros y organicen acuerdos con el guion del pizarrón.',materiales:['Cuadernos','Pizarrón'],inicio_y_continuidad:'Inicia al concluir la consigna común y continúa durante las dos rotaciones sin atención directa.',evidencia:'Notas y esquema comparativo en el cuaderno.',extension:'Redactar una pregunta para el cierre grupal.',apoyo_rezago:'Usar tarjetas visuales, banco de palabras y lectura compartida con pareja tutora.'},
+   ],
+   colaboracion:'Comparan sus registros',
+   apoyos:'Lectura compartida y supervisión visual en un mismo espacio',
+   libros:i?[]:[{ref:'L1A1',modo:'adaptado',adaptacion:'Comparar las zonas del patio'}],
+   cierre:'Acuerden la acción prevista',
+   avance:'Avance esperado '+i,
+   producto_parcial:'Producto parcial esperado '+i,
+   prepara_siguiente:i<4?'Prepara la sesión '+(i+2):'Enlaza con la valoración final prevista',
+  })),
+  instrumento:{
+   titulo:'Rúbrica formativa multigrado',
+   tipo:'Rúbrica analítica',
+   criterios:[{
+    criterio:'Comprensión y acción sobre la problemática',
     pda:['P1','P2','P3','P4','P5','P6'],
     inicial:'Identifica con apoyo un elemento básico.',
     en_desarrollo:'Describe relaciones sencillas con guía.',
@@ -183,7 +227,7 @@ test('offline: signed Shadow, lost ACK, restart, owner history, persisted snapsh
  const detail=await (await request('/api/history/'+id)).json();
  const plan=detail.model_output_json;
  assert.equal(plan.engine_version,DIRECT_VERSION);
- assert.equal(plan.traceability.contract_version,DIRECT_CONTRACT_V2);
+ assert.equal(plan.traceability.contract_version,DIRECT_CONTRACT_V3);
  assert.equal(plan.usage.total_tokens,123);
  assert.equal(plan.evaluation.length,30);
  assert.match(plan.ltg_use[0].usage,/Recorrido/);
@@ -205,12 +249,13 @@ test('offline: signed Shadow, lost ACK, restart, owner history, persisted snapsh
  assert.match(view,/Libro de prueba/);assert.match(view,/12–13/);assert.match(view,/Uso adaptado/);assert.doesNotMatch(view,/999|Incorrecto|PUNTO_DE_PARTIDA/);
  const req=fx.calls[0],prompt=JSON.parse(req.contents[0].parts[0].text);
  assert.equal(prompt.libros.length,1);assert.equal(prompt.pda.length,6);
- assert.deepEqual(prompt.presupuesto_tiempo,{minutos_sesion:50,inicio_min:7,rotaciones_min:[12,12,11],grupos_sugeridos:[[1,2],[3,4],[5,6]],cierre_min:8,regla:'Diseña actividades viables para este presupuesto; la suma exacta de inicio + rotaciones + cierre debe ser 50 minutos.'});
+ assert.deepEqual(prompt.presupuesto_tiempo,{minutos_sesion:50,docentes:1,inicio_min:7,rotaciones_min:[12,12,11],bloques_sugeridos:[[1,2],[3,4],[5,6]],cierre_min:8,regla:'Los minutos exactos los calcula MULTIPLAN según las rotaciones que elijas; diseña bloques viables y agrupamientos flexibles según docentes, grados y niveles de aprendizaje.'});
  assert.match(directSystem,/Jerarquía pedagógica/i);
  assert.match(directSystem,/recursos opcionales de apoyo/i);
  assert.match(directSystem,/seguridad e higiene/i);
  assert.match(directSystem,/alcance_curricular/i);
  assert.match(directSystem,/materiales improvisados/i);
+ assert.match(directSystem,/trabajo_autonomo/i);
  assert.doesNotMatch(directSystem,/filtro|bebedero|bioconstrucci/i);
  assert.equal(prompt.libros[0].proposito,undefined);
  assert.doesNotMatch(JSON.stringify(prompt.libros),/delimitado conforme a los encabezados/i);
@@ -219,9 +264,11 @@ test('offline: signed Shadow, lost ACK, restart, owner history, persisted snapsh
  const word=await request('/api/export/docx',payload);
  assert.equal(word.status,200);
  const xml=await (await JSZip.loadAsync(await word.arrayBuffer(),{checkCRC32:true})).file('word/document.xml').async('string');
- for(const line of ['Guía escolar','12–13','Lectura compartida','Actividad para 6','Rúbrica formativa multigrado','Orientación de retroalimentación','Texto literal de prueba 1','Punto de partida','Alcance curricular del proyecto','Destinatarios / beneficiarios','En desarrollo','Destacado','Nivel alcanzado','1.º · Estudiante 1','6.º · Estudiante 5'])assert.ok(xml.includes(line),'Missing in XML: '+line);
+ for(const line of ['Guía escolar','12–13','Lectura compartida','Actividad para 6','Rúbrica formativa multigrado','Orientación de retroalimentación','Texto literal de prueba 1','Punto de partida','Alcance curricular del proyecto','Destinatarios / beneficiarios','En desarrollo','Destacado','Nivel alcanzado','1.º · Estudiante 1','6.º · Estudiante 5','Vista rápida de la sesión','Misiones de trabajo autónomo','Apoyo para rezago'])assert.ok(xml.includes(line),'Missing in XML: '+line);
  assert.ok(!xml.includes('PUNTO_DE_PARTIDA'));
+ assert.ok(!xml.includes('L1A1'));
  assert.ok(!xml.includes('</w:tbl><w:tbl>'),'Adjacent tables would be merged by Word and repeat wrong headers');
+ assert.ok(html.includes('#mpViewPlan{position:fixed;left:12px;bottom:52px;'));
  const headerRows=[...xml.matchAll(/<w:tr[\s\S]*?<\/w:tr>/g)].map(m=>m[0]).filter(r=>r.includes('<w:tblHeader'));
  assert.ok(headerRows.every(r=>!r.includes('Rotación ')),'Rotation title rows must not set w:tblHeader');
  for(const [rot,gs] of [['Rotación 1','1.º, 2.º'],['Rotación 2','3.º, 4.º'],['Rotación 3','5.º, 6.º']]){
@@ -247,11 +294,13 @@ test('missing grades, false references and incorrect duration are rejected, comm
   [s=>s.libros[0].adaptacion='Ve a la página 999','DIRECT_LTG_REFERENCE'],
   [s=>s.tareas[1].accion='Resuelve F3-SPC-2-999','DIRECT_LTG_REFERENCE']
  ]){
-  const data=response();mutate(data.sesiones[0]);assert.throws(()=>assembleDirect(context,randomUUID(),data),{code});
+  const data=responseV2();mutate(data.sesiones[0]);assert.throws(()=>assembleDirect(context,randomUUID(),data),{code});
  }
- // Backward compatibility with unmodified v1 payloads.
+ // Backward compatibility with unmodified v1 and v2 payloads.
  const v1Plan=assembleDirect(context,randomUUID(),responseV1());
  assert.equal(v1Plan.traceability.contract_version,DIRECT_CONTRACT_V1);
+ const v2Plan=assembleDirect(context,randomUUID(),responseV2());
+ assert.equal(v2Plan.traceability.contract_version,DIRECT_CONTRACT_V2);
  // Phase humanization across all 4 NEM methodologies.
  assert.equal(humanizeMethodologyPhase('PUNTO_DE_PARTIDA'),'Punto de partida');
  assert.equal(humanizeMethodologyPhase('FORMULEMOS_EL_PROBLEMA'),'Formulemos el problema');
@@ -291,8 +340,8 @@ test('missing grades, false references and incorrect duration are rejected, comm
  assert.throws(()=>assembleDirect(requiredContext,randomUUID(),omittedData),{code:'DIRECT_LTG_COVERAGE'});
  assert.ok(DIRECT_VALIDATION_POLICY.blocking.includes('DIRECT_LTG_REQUIRED_COVERAGE'));
  assert.ok(DIRECT_VALIDATION_POLICY.non_blocking.includes('DIRECT_LTG_OPTIONAL_OMITTED'));
- // Moderate deviation (like run 2492a2b0: 10+15+15+10+15=65 for 50 min) reconciles proportionally without mutating original response.
- const drifted=response();
+ // Moderate deviation (like run 2492a2b0: 10+15+15+10+15=65 for 50 min) reconciles proportionally without mutating original response (V2 compatibility).
+ const drifted=responseV2();
  for(const s of drifted.sesiones){s.inicio.min=10;s.rotaciones[0].min=15;s.rotaciones[1].min=15;s.rotaciones[2].min=10;s.cierre.min=15;}
  const beforeHash=JSON.stringify(drifted);
  const reconciled=assembleDirect(context,randomUUID(),drifted);
@@ -312,7 +361,7 @@ test('missing grades, false references and incorrect duration are rejected, comm
  }
  assert.throws(()=>reconcileSessionTimings({inicio:{min:40},rotaciones:[{min:40},{min:40}],cierre:{min:20}},50,1),{code:'DIRECT_TIMING'});
  assert.throws(()=>directContext(sources,[{project_id:'book1',pda_id:'p2'}]),{code:'DIRECT_LTG_SELECTION'});
- const data=response();data.sesiones[0].libros=[];
+ const data=responseV2();data.sesiones[0].libros=[];
  data.sesiones[0].tareas[0].accion=data.sesiones[0].tareas[1].accion;
  assert.equal(assembleDirect(directContext(sources),randomUUID(),data).teacher_presentation.direct.observations.length,1);
  const partial=directContext({...sources,constraints:{...sources.constraints,selected_pda_ids:['p1']}});
@@ -491,13 +540,13 @@ test('reconcileTaskRotation and conditional DIRECT_GRADES recovery cover exact, 
  const {sources}=await buildPipelineSourcesFromProductionRequest(input,{curriculumLookup:createSupabaseCurriculumLookup({url:lab,authorization:jwt,publishableKey:pub,fetchImpl:async u=>ok(catalog[new URL(u).pathname.split('/').at(-1)]||[])})});
  const context=directContext(sources,input.ltg);
 
- // 1. Correctly assigned rotations -> zero adjustments.
- const exact=response();
+ // 1. Correctly assigned rotations -> zero adjustments (V2 backward compatibility).
+ const exact=responseV2();
  const exactPlan=assembleDirect(context,randomUUID(),exact);
  assert.equal(exactPlan.traceability.rotation_adjustments,undefined);
 
  // 2. Permuted task.rotacion (matching real run c4a34e2e S1: R1=[1,2], R2=[3,4], R3=[5,6], tasks shifted).
- const permuted=response();
+ const permuted=responseV2();
  const s1=permuted.sesiones[0];
  s1.tareas.forEach(task=>{task.rotacion=task.grado<=2?3:task.grado<=4?1:2;});
  const beforeRaw=JSON.stringify(permuted);
@@ -515,25 +564,25 @@ test('reconcileTaskRotation and conditional DIRECT_GRADES recovery cover exact, 
  assert.equal(hasVerifiedRotationReconciliation(exactPlan),false);
 
  // 3. Duplicate grades in tareas or rotaciones[].directa -> blocked with DIRECT_GRADES.
- const dupTask=response();dupTask.sesiones[0].tareas[5].grado=1;
+ const dupTask=responseV2();dupTask.sesiones[0].tareas[5].grado=1;
  assert.throws(()=>assembleDirect(context,randomUUID(),dupTask),{code:'DIRECT_GRADES'});
- const dupDirecta=response();dupDirecta.sesiones[0].rotaciones[0].directa=[1,1];
+ const dupDirecta=responseV2();dupDirecta.sesiones[0].rotaciones[0].directa=[1,1];
  assert.throws(()=>assembleDirect(context,randomUUID(),dupDirecta),{code:'DIRECT_GRADES'});
 
  // 4. Missing grade in tareas or absent from all rotaciones[].directa -> blocked with DIRECT_GRADES.
- const missingTask=response();missingTask.sesiones[0].tareas.pop();
+ const missingTask=responseV2();missingTask.sesiones[0].tareas.pop();
  assert.throws(()=>assembleDirect(context,randomUUID(),missingTask),{code:'DIRECT_GRADES'});
- const missingDirecta=response();missingDirecta.sesiones[0].rotaciones[2].directa=[5];
+ const missingDirecta=responseV2();missingDirecta.sesiones[0].rotaciones[2].directa=[5];
  assert.throws(()=>assembleDirect(context,randomUUID(),missingDirecta),{code:'DIRECT_GRADES'});
 
  // 5. Ambiguous grade (present in 2 rotations with invalid task.rotacion) -> blocked with DIRECT_GRADES.
- const ambiguous=response();
+ const ambiguous=responseV2();
  ambiguous.sesiones[0].rotaciones[1].directa=[1,3,4];
  ambiguous.sesiones[0].tareas[0].rotacion=3;
  assert.throws(()=>reconcileTaskRotation(ambiguous.sesiones[0],ambiguous.sesiones[0].tareas[0],1),{code:'DIRECT_GRADES'});
 
  // 6. Genuine contradiction between docente narrative and directa[] -> blocked with DIRECT_GRADES.
- const contradicted=response();
+ const contradicted=responseV2();
  contradicted.sesiones[0].rotaciones[2].docente='Trabajar con 1.º grado la clasificación inicial.';
  contradicted.sesiones[0].rotaciones[0].docente='Trabajo en mesa sin mencionar el grado.';
  contradicted.sesiones[0].tareas[0].rotacion=3;
