@@ -12,8 +12,8 @@ import {planRunRequestHash,PLAN_RUN_ENGINE,PLAN_RUN_PREFLIGHT_VERSION} from '../
 import {canonicalPlanHash} from '../lib/v0125/blueprint-canonical-adapter.mjs';
 import {SNAPSHOT_VERSION,TERMINAL_OUTCOME_VERSION} from '../lib/v0124/history-fidelity.mjs';
 import {renderTeacherSessions} from '../lib/consolidation-r1/ui/teacher-presentation-ui.mjs';
-import {directContext,assembleDirect,DIRECT_VERSION,DIRECT_CONTRACT_V1,DIRECT_CONTRACT_V2,DIRECT_VALIDATION_POLICY,directSystem,humanizeMethodologyPhase,buildSessionTimeBudget,reconcileSessionTimings} from '../lib/consolidation-r1/direct-plan.mjs';
-import {isRecoverableDirectRevisarRow} from '../supabase/functions/persist-final-plan-snapshot-v1/contract.mjs';
+import {directContext,assembleDirect,DIRECT_VERSION,DIRECT_CONTRACT_V1,DIRECT_CONTRACT_V2,DIRECT_VALIDATION_POLICY,directSystem,humanizeMethodologyPhase,buildSessionTimeBudget,reconcileSessionTimings,reconcileTaskRotation} from '../lib/consolidation-r1/direct-plan.mjs';
+import {isRecoverableDirectRevisarRow,hasVerifiedRotationReconciliation} from '../supabase/functions/persist-final-plan-snapshot-v1/contract.mjs';
 import {buildPipelineSourcesFromProductionRequest} from '../shadow/router-integration-v1/source-adapter.mjs';
 import {createSupabaseCurriculumLookup} from '../shadow/router-integration-v1/supabase-curriculum.mjs';
 
@@ -127,7 +127,7 @@ function fixture(){
    }
    assert.equal(validateSnapshotRequest(body),null);
    if(state.writeFails)return ok({},503);
-   const recoverableDirect=isRecoverableDirectRevisarRow(row);
+   const recoverableDirect=isRecoverableDirectRevisarRow(row,snapshot);
    if(!['GENERATING','VALIDATING','APROBADO'].includes(row.status)&&!recoverableDirect)return ok({code:'PLAN_RUN_STATUS_NOT_FINALIZABLE'},409);
    const hash_sha256=canonicalPlanHash(snapshot);
    if(row.validator_json.final_output_snapshot)assert.equal(row.validator_json.final_output_snapshot_meta.hash_sha256,hash_sha256);
@@ -136,7 +136,7 @@ function fixture(){
     r5_terminal_outcome_history:[...(row.validator_json.r5_terminal_outcome_history||[]),priorOutcome],
     direct_recovery:{recovered_from_status:'REVISAR',recovered_from_reason:priorOutcome.reason,original_recorded_at:priorOutcome.recorded_at??null,recovered_at:'2026-12-30T00:00:00.000Z'},
    }:{};
-   row.validator_json={...row.validator_json,...recoveryMeta,final_output_snapshot:snapshot,final_output_snapshot_meta:{hash_sha256,schema_version:SNAPSHOT_VERSION}};
+   row.validator_json={...row.validator_json,...recoveryMeta,final_output_snapshot:snapshot,final_output_snapshot_meta:{hash_sha256,schema_version:SNAPSHOT_VERSION,pedagogical_approval:false}};
    row.status='APROBADO';
    if(state.lostFinal)throw Error('Final ACK lost');
    return ok({ok:true,run_id,hash_sha256,snapshot_version:SNAPSHOT_VERSION});
@@ -241,7 +241,7 @@ test('missing grades, false references and incorrect duration are rejected, comm
  const {sources}=await buildPipelineSourcesFromProductionRequest(input,{curriculumLookup});
  const context=directContext(sources,input.ltg);
  for(const [mutate,code] of [
-  [s=>s.tareas.pop(),'DIRECT_GRADES'],[s=>s.tareas[0].rotacion=3,'DIRECT_GRADES'],[s=>s.inicio.min=90,'DIRECT_TIMING'],[s=>s.inicio.min=0,'DIRECT_TIMING'],[s=>s.tareas[0].pda=['P3'],'DIRECT_PDA_REFERENCE'],
+  [s=>s.tareas.pop(),'DIRECT_GRADES'],[s=>{s.rotaciones[1].directa=[1,3,4];s.tareas[0].rotacion=3;},'DIRECT_GRADES'],[s=>s.inicio.min=90,'DIRECT_TIMING'],[s=>s.inicio.min=0,'DIRECT_TIMING'],[s=>s.tareas[0].pda=['P3'],'DIRECT_PDA_REFERENCE'],
   [s=>s.libros[0].ref='fake','DIRECT_LTG_REFERENCE'],
   [s=>s.tareas[0].evidencia='','DIRECT_INCOMPLETE'],
   [s=>s.libros[0].adaptacion='Ve a la página 999','DIRECT_LTG_REFERENCE'],
@@ -486,4 +486,82 @@ test('directContext enriches LTG prompt projection with clean meaning-preserving
  // Official pages stay programmatically bound in refs without leaking into prompt.libros.
  assert.deepEqual(ctx.refs.get('L1A1').project.pages,{start:10,end:20});
  assert.equal(ctx.refs.get('L1A1').activity.page_start,10);
+});
+test('reconcileTaskRotation and conditional DIRECT_GRADES recovery cover exact, permuted, duplicate, missing, ambiguous, contradictory and idempotent cases',async t=>{
+ const {sources}=await buildPipelineSourcesFromProductionRequest(input,{curriculumLookup:createSupabaseCurriculumLookup({url:lab,authorization:jwt,publishableKey:pub,fetchImpl:async u=>ok(catalog[new URL(u).pathname.split('/').at(-1)]||[])})});
+ const context=directContext(sources,input.ltg);
+
+ // 1. Correctly assigned rotations -> zero adjustments.
+ const exact=response();
+ const exactPlan=assembleDirect(context,randomUUID(),exact);
+ assert.equal(exactPlan.traceability.rotation_adjustments,undefined);
+
+ // 2. Permuted task.rotacion (matching real run c4a34e2e S1: R1=[1,2], R2=[3,4], R3=[5,6], tasks shifted).
+ const permuted=response();
+ const s1=permuted.sesiones[0];
+ s1.tareas.forEach(task=>{task.rotacion=task.grado<=2?3:task.grado<=4?1:2;});
+ const beforeRaw=JSON.stringify(permuted);
+ const reconciled=assembleDirect(context,randomUUID(),permuted);
+ assert.equal(JSON.stringify(permuted),beforeRaw);
+ assert.equal(reconciled.traceability.rotation_adjustments.length,6);
+ assert.equal(reconciled.traceability.rotation_adjustments[0].session,1);
+ assert.equal(reconciled.traceability.rotation_adjustments[0].grade,1);
+ assert.equal(reconciled.traceability.rotation_adjustments[0].original_rotation,3);
+ assert.equal(reconciled.traceability.rotation_adjustments[0].resolved_rotation,1);
+ assert.equal(reconciled.traceability.rotation_adjustments[0].reason,'UNIQUE_DIRECT_ROTATION_RECONCILIATION');
+ assert.equal(reconciled.teacher_presentation.sessions[0].activity_blocks[0].direct_tasks.map(x=>x.grade).join(','),'1,2');
+ assert.match(reconciled.teacher_presentation.direct.observations.join(' '),/conciliados determinísticamente/);
+ assert.equal(hasVerifiedRotationReconciliation(reconciled),true);
+ assert.equal(hasVerifiedRotationReconciliation(exactPlan),false);
+
+ // 3. Duplicate grades in tareas or rotaciones[].directa -> blocked with DIRECT_GRADES.
+ const dupTask=response();dupTask.sesiones[0].tareas[5].grado=1;
+ assert.throws(()=>assembleDirect(context,randomUUID(),dupTask),{code:'DIRECT_GRADES'});
+ const dupDirecta=response();dupDirecta.sesiones[0].rotaciones[0].directa=[1,1];
+ assert.throws(()=>assembleDirect(context,randomUUID(),dupDirecta),{code:'DIRECT_GRADES'});
+
+ // 4. Missing grade in tareas or absent from all rotaciones[].directa -> blocked with DIRECT_GRADES.
+ const missingTask=response();missingTask.sesiones[0].tareas.pop();
+ assert.throws(()=>assembleDirect(context,randomUUID(),missingTask),{code:'DIRECT_GRADES'});
+ const missingDirecta=response();missingDirecta.sesiones[0].rotaciones[2].directa=[5];
+ assert.throws(()=>assembleDirect(context,randomUUID(),missingDirecta),{code:'DIRECT_GRADES'});
+
+ // 5. Ambiguous grade (present in 2 rotations with invalid task.rotacion) -> blocked with DIRECT_GRADES.
+ const ambiguous=response();
+ ambiguous.sesiones[0].rotaciones[1].directa=[1,3,4];
+ ambiguous.sesiones[0].tareas[0].rotacion=3;
+ assert.throws(()=>reconcileTaskRotation(ambiguous.sesiones[0],ambiguous.sesiones[0].tareas[0],1),{code:'DIRECT_GRADES'});
+
+ // 6. Genuine contradiction between docente narrative and directa[] -> blocked with DIRECT_GRADES.
+ const contradicted=response();
+ contradicted.sesiones[0].rotaciones[2].docente='Trabajar con 1.º grado la clasificación inicial.';
+ contradicted.sesiones[0].rotaciones[0].docente='Trabajo en mesa sin mencionar el grado.';
+ contradicted.sesiones[0].tareas[0].rotacion=3;
+ assert.throws(()=>reconcileTaskRotation(contradicted.sesiones[0],contradicted.sesiones[0].tareas[0],1),{code:'DIRECT_GRADES'});
+
+ // 7. Conditional recovery in contract + idempotent RESUME with 0 new Gemini calls.
+ const fx=fixture(),id=randomUUID(),srv=await start(t,fx);
+ fx.answer=permuted;
+ const first=await srv.request('/api/gemini-plan',input,id);
+ assert.equal(first.status,200);
+ const callsAfter=fx.calls.length;
+ assert.equal(callsAfter,1);
+ const row=fx.runs.get(id);
+ row.status='REVISAR';
+ row.validator_json={r5_terminal_outcome:{schema_version:TERMINAL_OUTCOME_VERSION,status:'NEEDS_ADJUSTMENT',reason:'DIRECT_GRADES',stage:'DIRECT_AUTHORING',revision:null,recorded_at:'2026-12-30T08:02:15.691Z'}};
+ // Without verified rotation_adjustments snapshot, DIRECT_GRADES is NOT recoverable at snapshot contract layer.
+ assert.equal(isRecoverableDirectRevisarRow(row),false);
+ assert.equal(isRecoverableDirectRevisarRow(row,exactPlan),false);
+ assert.equal(isRecoverableDirectRevisarRow(row,reconciled),true);
+ // Idempotent RESUME succeeds with 0 extra Gemini calls and preserves audit history.
+ const resumed1=await (await srv.request('/api/v0125/unified-plan',{plan_run_mode:'RESUME',run_id:id},id)).json();
+ assert.equal(resumed1.status,'READY_FOR_TEACHER');
+ assert.equal(resumed1.snapshot_persistence?.status,'PERSISTED');
+ assert.equal(row.status,'APROBADO');
+ assert.equal(row.validator_json.final_output_snapshot_meta.pedagogical_approval,false);
+ assert.equal(row.validator_json.direct_recovery.recovered_from_reason,'DIRECT_GRADES');
+ assert.equal(row.validator_json.r5_terminal_outcome_history[0].reason,'DIRECT_GRADES');
+ const resumed2=await (await srv.request('/api/v0125/unified-plan',{plan_run_mode:'RESUME',run_id:id},id)).json();
+ assert.equal(resumed2.canonical_plan_hash,resumed1.canonical_plan_hash);
+ assert.equal(fx.calls.length,callsAfter);
 });

@@ -48,7 +48,7 @@ async function readBoundedBody(req) {
   return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
-async function resolveSavedState(row, hash, userId, runId) {
+async function resolveSavedState(row, hash, userId, runId, snapshot = null) {
   if (!row || row.run_id?.toLowerCase() !== runId.toLowerCase() || row.user_id?.toLowerCase() !== userId.toLowerCase()) {
     return { kind: "NOT_FOUND" };
   }
@@ -60,7 +60,7 @@ async function resolveSavedState(row, hash, userId, runId) {
   try { requestHash = await planRunRequestHash(row.input_json); }
   catch { return { kind: "CONFLICT", code: "PLAN_RUN_BINDING_INVALID" }; }
   if (requestHash !== row.request_hash.toLowerCase()) return { kind: "CONFLICT", code: "PLAN_RUN_BINDING_INVALID" };
-  const recoverableDirect = isRecoverableDirectRevisarRow(row);
+  const recoverableDirect = isRecoverableDirectRevisarRow(row, snapshot);
   if (!SNAPSHOT_ALLOWED_RUN_STATUSES.includes(row.status) && !recoverableDirect) return { kind: "CONFLICT", code: "PLAN_RUN_STATUS_NOT_FINALIZABLE" };
   const validator = row.validator_json == null ? {} : row.validator_json;
   if (typeof validator !== "object" || Array.isArray(validator)) return { kind: "CONFLICT", code: "VALIDATOR_STATE_INVALID" };
@@ -209,7 +209,7 @@ export function createPersistFinalSnapshotHandler({ createRuntime, now = () => n
       }
       if (!row) return fail(404, "PLAN_NOT_FOUND");
 
-      const state = await resolveSavedState(row, hash, userId, runId);
+      const state = await resolveSavedState(row, hash, userId, runId, snapshot);
       if (state.kind === "NOT_FOUND") return fail(404, "PLAN_NOT_FOUND");
       if (state.kind === "CONFLICT") return fail(409, state.code);
       if (state.kind === "EXISTING") {
@@ -268,7 +268,7 @@ export function createPersistFinalSnapshotHandler({ createRuntime, now = () => n
         // success only when the exact hash is durably present.
         try {
           const after = await runtime.store.readOwned({ runId, userId });
-          const reconciled = after && await resolveSavedState(after, hash, userId, runId);
+          const reconciled = after && await resolveSavedState(after, hash, userId, runId, snapshot);
           if (reconciled?.kind === "EXISTING") {
             return response(200, { ok: true, code: "SNAPSHOT_ALREADY_CONFIRMED", run_id: runId, snapshot_version: SNAPSHOT_VERSION, hash_sha256: reconciled.hash });
           }
