@@ -8,6 +8,17 @@ export function validateRecommendation(out, methodIds) {
   return out;
 }
 
+export function extractRecommendationUsage(raw, latencyMs) {
+  const counts = raw?.usageMetadata ?? {};
+  const metric = (k) => (Number.isSafeInteger(counts[k]) ? counts[k] : null);
+  return {
+    prompt_tokens: metric("promptTokenCount"),
+    output_tokens: metric("candidatesTokenCount"),
+    total_tokens: metric("totalTokenCount"),
+    latency_ms: Number.isFinite(latencyMs) ? Math.round(latencyMs) : null,
+  };
+}
+
 export function parseModelRecommendation(raw, methodIds) {
   const parts=raw?.candidates?.[0]?.content?.parts;
   if(!Array.isArray(parts))throw new Error("GEMINI_EMPTY");

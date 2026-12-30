@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { deterministic, METHODS } from "./methodology-core.mjs";
-import { parseModelRecommendation } from "./model-response.mjs";
+import { extractRecommendationUsage, parseModelRecommendation } from "./model-response.mjs";
 import {
   createCurricularLabAuthContext,
   curricularCorsHeaders,
@@ -49,6 +49,7 @@ async function modelCall(model: string, body: any, timeout: number) {
     recursos: String(body.recursos || ""),
     pdas: Array.isArray(body.pdas) ? body.pdas.slice(0, 20) : [],
   };
+  const startedAt = Date.now();
   const r = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
@@ -75,9 +76,10 @@ async function modelCall(model: string, body: any, timeout: number) {
   if (!r.ok) throw new Error(`GEMINI_${r.status}`);
   let raw: unknown;
   try { raw = await r.json(); } catch { throw new Error("GEMINI_BAD_JSON"); }
-  return parseModelRecommendation(raw, METHODS.map((m) => m.id));
+  const out = parseModelRecommendation(raw, METHODS.map((m) => m.id));
+  return { out, usage: extractRecommendationUsage(raw, Date.now() - startedAt) };
 }
-function clean(out: any, model: string, degraded = false) {
+function clean(out: any, model: string, degraded = false, usage: any = null) {
   const ids = new Set(METHODS.map((m) => m.id));
   const ranking = (Array.isArray(out.ranking) ? out.ranking : []).filter((
     x: any,
@@ -100,6 +102,7 @@ function clean(out: any, model: string, degraded = false) {
     teacher_choice_required: true,
     model,
     degraded,
+    usage: usage ?? { prompt_tokens: 0, output_tokens: 0, total_tokens: 0, latency_ms: 0 },
   };
 }
 Deno.serve(async (req) => {
@@ -122,7 +125,8 @@ Deno.serve(async (req) => {
       return json({ code: "PDA_SELECTION_REQUIRED" }, 400);
     }
     try {
-      return json(clean(await modelCall(PRIMARY, body, 30000), PRIMARY, false));
+      const result = await modelCall(PRIMARY, body, 30000);
+      return json(clean(result.out, PRIMARY, false, result.usage));
     } catch (e) {
       // Never log provider response bodies, prompt contents or credentials.
       const message = e instanceof Error ? e.message : "";

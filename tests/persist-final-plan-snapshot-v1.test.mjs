@@ -91,6 +91,9 @@ test("creates immutable snapshot with canonical SHA-256; identical retry is idem
   assert.deepEqual(state.row.validator_json.internal_checkpoint, { revision: 3 });
   assert.deepEqual(state.row.validator_json.final_output_snapshot, snapshot);
   assert.equal(state.row.validator_json.final_output_snapshot_meta.schema_version, SNAPSHOT_VERSION);
+  assert.equal(state.row.status, "APROBADO");
+  assert.equal(state.row.validator_json.final_output_snapshot_meta.pedagogical_approval, false);
+  assert.equal(state.row.validator_json.final_output_snapshot_meta.completion_kind, "PIPELINE_SNAPSHOT_PERSISTED");
 
   const repeated = await result(await handler(request()));
   assert.equal(repeated.status, 200);

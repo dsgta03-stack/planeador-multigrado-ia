@@ -206,16 +206,20 @@ test('offline: signed Shadow, lost ACK, restart, owner history, persisted snapsh
  const req=fx.calls[0],prompt=JSON.parse(req.contents[0].parts[0].text);
  assert.equal(prompt.libros.length,1);assert.equal(prompt.pda.length,6);
  assert.deepEqual(prompt.presupuesto_tiempo,{minutos_sesion:50,inicio_min:7,rotaciones_min:[12,12,11],grupos_sugeridos:[[1,2],[3,4],[5,6]],cierre_min:8,regla:'Diseña actividades viables para este presupuesto; la suma exacta de inicio + rotaciones + cierre debe ser 50 minutos.'});
- assert.match(directSystem,/productos inconexos/i);
+ assert.match(directSystem,/Jerarquía pedagógica/i);
+ assert.match(directSystem,/recursos opcionales de apoyo/i);
  assert.match(directSystem,/seguridad e higiene/i);
  assert.match(directSystem,/alcance_curricular/i);
  assert.match(directSystem,/materiales improvisados/i);
+ assert.doesNotMatch(directSystem,/filtro|bebedero|bioconstrucci/i);
+ assert.equal(prompt.libros[0].proposito,undefined);
+ assert.doesNotMatch(JSON.stringify(prompt.libros),/delimitado conforme a los encabezados/i);
  assert.doesNotMatch(JSON.stringify(prompt),/NO COPIAR|Incorrecto|999/);
  const payload={plan,canonical_plan_hash:detail.canonical_plan_hash};
  const word=await request('/api/export/docx',payload);
  assert.equal(word.status,200);
  const xml=await (await JSZip.loadAsync(await word.arrayBuffer(),{checkCRC32:true})).file('word/document.xml').async('string');
- for(const line of ['Guía escolar','12–13','Lectura compartida','Actividad para 6','Rúbrica formativa multigrado','Orientación de retroalimentación','Texto literal de prueba 1','Punto de partida','Alcance curricular del proyecto','Destinatarios / beneficiarios','En desarrollo','Destacado','Nivel alcanzado'])assert.ok(xml.includes(line),'Missing in XML: '+line);
+ for(const line of ['Guía escolar','12–13','Lectura compartida','Actividad para 6','Rúbrica formativa multigrado','Orientación de retroalimentación','Texto literal de prueba 1','Punto de partida','Alcance curricular del proyecto','Destinatarios / beneficiarios','En desarrollo','Destacado','Nivel alcanzado','1.º · Estudiante 1','6.º · Estudiante 5'])assert.ok(xml.includes(line),'Missing in XML: '+line);
  assert.ok(!xml.includes('PUNTO_DE_PARTIDA'));
  assert.ok(!xml.includes('</w:tbl><w:tbl>'),'Adjacent tables would be merged by Word and repeat wrong headers');
  const headerRows=[...xml.matchAll(/<w:tr[\s\S]*?<\/w:tr>/g)].map(m=>m[0]).filter(r=>r.includes('<w:tblHeader'));
@@ -224,9 +228,11 @@ test('offline: signed Shadow, lost ACK, restart, owner history, persisted snapsh
   const idx=xml.indexOf(rot);
   assert.ok(idx>=0,'Missing '+rot);
   assert.ok(xml.slice(idx,idx+1500).includes(gs),'Header mismatch for '+rot);
+  assert.ok(xml.slice(Math.max(0,idx-250),idx+400).includes('<w:keepNext'),'Missing keepNext on '+rot);
  }
  const same=await request('/api/gemini-plan',input,id);
  assert.equal(same.headers.get('x-multiplan-snapshot-status'),'PERSISTED');
+ assert.equal(same.headers.get('x-multiplan-usage-total-tokens'),'123');
  assert.equal(fx.calls.length,1);
  assert.equal((await request('/api/export/docx',{...payload,plan:{...plan,problem:'tampered'}})).status,409);
 });

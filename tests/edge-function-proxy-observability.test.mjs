@@ -44,3 +44,17 @@ test("proxy classifies missing Edge Function as gateway failure without echoing 
   assert.equal(body.function_name, "recommend-methodology-v1");
   assert.equal(result.body.includes("Requested function"), false);
 });
+
+test("proxy propagates sanitized usage headers on HTTP 200 responses", async () => {
+  const { result } = await invoke(new Response(JSON.stringify({
+    recommended_id: "aprendizaje_servicio",
+    model: "gemini-3.5-flash-lite",
+    degraded: false,
+    usage: { prompt_tokens: 310, output_tokens: 140, total_tokens: 450, latency_ms: 2150 },
+  }), { status: 200 }), "/api/methodology-recommendation");
+  assert.equal(result.status, 200);
+  assert.equal(result.headers["x-multiplan-usage-prompt-tokens"], "310");
+  assert.equal(result.headers["x-multiplan-usage-output-tokens"], "140");
+  assert.equal(result.headers["x-multiplan-usage-total-tokens"], "450");
+  assert.equal(result.headers["x-multiplan-usage-latency-ms"], "2150");
+});

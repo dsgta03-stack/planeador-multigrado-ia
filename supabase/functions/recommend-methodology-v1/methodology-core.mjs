@@ -14,7 +14,7 @@ export function deterministic(body) {
   const score = { abp: 48, steam: 42, aprendizaje_servicio: 38, proyectos_comunitarios: 40 };
   const add = (id, terms, pts = 8) => { for (const term of terms) if (text.includes(norm(term))) score[id] += pts; };
   add("steam", ["experimento", "indagar", "investigar", "medir", "medicion", "diseñar", "disenar", "construir", "prototipo", "fenomeno", "ciencia", "energia", "agua", "suelo", "ambiente"], 7);
-  add("aprendizaje_servicio", ["servicio", "ayudar", "apoyar", "beneficiar", "campaÃ±a", "campana", "acompaÃ±ar", "cuidar", "mejorar la escuela"], 8);
+  add("aprendizaje_servicio", ["servicio", "ayudar", "apoyar", "beneficiar", "campaña", "campana", "acompañar", "cuidar", "mejorar la escuela"], 8);
   add("proyectos_comunitarios", ["comunidad", "comunitario", "barrio", "localidad", "participacion", "intervencion", "acuerdos", "familias", "entorno comunitario"], 7);
   add("abp", ["problema", "causa", "solucion", "resolver", "por que", "conflicto", "dificultad", "desperdicio", "escasez"], 6);
   const ranking = Object.keys(score).map((id) => ({ id, score: Math.max(0, Math.min(100, score[id])) })).sort((a, b) => b.score - a.score);

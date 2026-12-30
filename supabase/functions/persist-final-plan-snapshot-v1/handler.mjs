@@ -1,6 +1,7 @@
 import {
   MAX_SNAPSHOT_BYTES,
   SNAPSHOT_ALLOWED_RUN_STATUSES,
+  SNAPSHOT_DIRECT_VERSION,
   SNAPSHOT_RUN_ENGINE,
   SNAPSHOT_RUN_RETRIEVAL_VERSION,
   SNAPSHOT_VERSION,
@@ -229,6 +230,9 @@ export function createPersistFinalSnapshotHandler({ createRuntime, now = () => n
           recovered_at: capturedAt,
         },
       } : {};
+      const completionKind = snapshot?.engine_version === SNAPSHOT_DIRECT_VERSION
+        ? "DIRECT_PERSISTED_PENDING_TEACHER_REVIEW"
+        : "PIPELINE_SNAPSHOT_PERSISTED";
       const nextValidator = {
         ...state.validator,
         ...recoveryMeta,
@@ -238,6 +242,8 @@ export function createPersistFinalSnapshotHandler({ createRuntime, now = () => n
           hash_sha256: hash,
           captured_at: capturedAt,
           source: "VISIBLE_HTTP_RESPONSE",
+          completion_kind: completionKind,
+          pedagogical_approval: false,
         },
       };
       let updated;
@@ -254,7 +260,7 @@ export function createPersistFinalSnapshotHandler({ createRuntime, now = () => n
             inputJson: row.input_json,
           },
           nextValidator,
-          ...(state.recoveredDirect ? { nextStatus: "APROBADO" } : {}),
+          ...(row.status !== "APROBADO" ? { nextStatus: "APROBADO" } : {}),
           updatedAt: capturedAt,
         });
       } catch {
