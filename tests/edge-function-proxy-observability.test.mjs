@@ -92,3 +92,29 @@ test("floating DOCX button sits cleanly above #mpUserBadge with no vertical over
   assert.ok(fabMobileBottom - badgeBottom >= 52, `Expected >=52px mobile clearance, got ${fabMobileBottom - badgeBottom}px`);
   assert.ok(Number(fabMatch[2]) < Number(badgeMatch[2]));
 });
+
+test("proxy preserves safe usage, thoughts_tokens, finish_reason and evaluation_coverage on 502 error responses without leaking raw text", async () => {
+  const { result } = await invoke(new Response(JSON.stringify({
+    code: "GEMINI_INCOMPLETE_EVALUATION",
+    reason: "TRUNCATED_OUTPUT",
+    finish_reason: "MAX_TOKENS",
+    message: "SECRET_RAW_PROVIDER_BODY",
+    usage: { prompt_tokens: 9100, output_tokens: 8192, thoughts_tokens: 250, total_tokens: 17542, latency_ms: 38100, usage_status: "REPORTED" },
+    evaluationCoverage: { mode: "SEQUENTIAL_SCORES_V4A", finish_reason: "STOP", total_candidates: 120, scored_count: 112, omitted_count: 8, by_grade: { "6": { total: 20, scored: 12, coverage_pct: 60 } } },
+  }), { status: 502 }), "/api/retrieve");
+  const body = JSON.parse(result.body);
+  assert.equal(result.status, 502);
+  assert.equal(body.code, "GEMINI_INCOMPLETE_EVALUATION");
+  assert.equal(body.reason, "TRUNCATED_OUTPUT");
+  assert.equal(body.finish_reason, "MAX_TOKENS");
+  assert.equal(body.usage.thoughts_tokens, 250);
+  assert.equal(body.usage.total_tokens, 17542);
+  assert.equal(body.usage.usage_status, "REPORTED");
+  assert.equal(body.evaluation_coverage.omitted_count, 8);
+  assert.equal(body.evaluation_coverage.by_grade["6"].coverage_pct, 60);
+  assert.equal(result.headers["x-multiplan-finish-reason"], "MAX_TOKENS");
+  assert.equal(result.headers["x-multiplan-usage-thoughts-tokens"], "250");
+  assert.equal(result.headers["x-multiplan-usage-status"], "REPORTED");
+  assert.equal(result.headers["x-multiplan-error-reason"], "TRUNCATED_OUTPUT");
+  assert.equal(result.body.includes("SECRET_RAW_PROVIDER_BODY"), false);
+});

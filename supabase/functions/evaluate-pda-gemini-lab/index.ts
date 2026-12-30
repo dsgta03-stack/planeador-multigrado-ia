@@ -141,14 +141,17 @@ Deno.serve(async (req: Request) => {
       return json({
         code: parsedResult.code,
         usage: extractEvaluatorUsage(raw, latencyMs),
+        ...(parsedResult.reason ? { reason: parsedResult.reason } : {}),
         ...(parsedResult.coverage ? { evaluationCoverage: parsedResult.coverage } : {}),
         ...(parsedResult.finish_reason ? { finish_reason: parsedResult.finish_reason } : {}),
       }, parsedResult.status);
     }
     const byId = parsedResult.byId;
+    const notPertinentScores = parsedResult.notPertinentScores;
     const notPertinentIds = parsedResult.notPertinentIds;
     const omittedIds = parsedResult.omittedIds;
     const evaluationCoverage = parsedResult.coverage;
+    const finishReason = parsedResult.finishReason ?? null;
     const ids = [...allowedIds];
     let projectRows: any[] = [];
     if (ids.length) {
@@ -187,9 +190,10 @@ Deno.serve(async (req: Request) => {
         };
       }
       if (notPertinentIds.has(c.pda_id)) {
+        const score = notPertinentScores.get(c.pda_id) ?? 0;
         const np = {
           pda_id: c.pda_id,
-          pertinence: 0,
+          pertinence: score,
           level: "No pertinente",
           recommended: false,
           relation_problem: "",
@@ -199,8 +203,8 @@ Deno.serve(async (req: Request) => {
         };
         return {
           ...c,
-          absolute_relevance: 0,
-          combined_rank: 0,
+          absolute_relevance: score,
+          combined_rank: score,
           relevance_label: "No pertinente",
           recommendation_status: "SIN_VINCULACION_DIRECTA_SUFICIENTE",
           evaluation_state: "EVALUATED_NOT_PERTINENT",
@@ -281,6 +285,7 @@ Deno.serve(async (req: Request) => {
       contextSecondary: true,
       candidatesByGrade: byGrade,
       warnings,
+      ...(finishReason ? { finish_reason: finishReason } : {}),
       evaluationCoverage,
       usage: extractEvaluatorUsage(raw, latencyMs),
     });

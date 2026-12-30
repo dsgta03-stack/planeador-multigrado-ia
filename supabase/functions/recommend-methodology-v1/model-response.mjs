@@ -43,11 +43,13 @@ export function extractRecommendationUsage(raw, latencyMs) {
   const metric = (k) => (Number.isSafeInteger(counts[k]) ? counts[k] : null);
   const prompt_tokens = metric("promptTokenCount");
   const output_tokens = metric("candidatesTokenCount");
+  const thoughts_tokens = metric("thoughtsTokenCount");
   const total_tokens = metric("totalTokenCount");
-  const reported = prompt_tokens !== null || output_tokens !== null || total_tokens !== null;
+  const reported = prompt_tokens !== null || output_tokens !== null || thoughts_tokens !== null || total_tokens !== null;
   return {
     prompt_tokens,
     output_tokens,
+    thoughts_tokens,
     total_tokens,
     latency_ms: Number.isFinite(latencyMs) ? Math.round(latencyMs) : null,
     usage_status: reported ? "REPORTED" : "UNKNOWN",

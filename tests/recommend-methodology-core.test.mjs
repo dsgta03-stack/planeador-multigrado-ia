@@ -7,14 +7,14 @@ import {
   parseModelRecommendation,
 } from "../supabase/functions/recommend-methodology-v1/model-response.mjs";
 
-test("extractRecommendationUsage extracts token counts, latency and honest REPORTED/UNKNOWN status", () => {
+test("extractRecommendationUsage extracts token counts, thoughts_tokens, latency and honest REPORTED/UNKNOWN status", () => {
   assert.deepEqual(
-    extractRecommendationUsage({ usageMetadata: { promptTokenCount: 250, candidatesTokenCount: 120, totalTokenCount: 370 } }, 1420.4),
-    { prompt_tokens: 250, output_tokens: 120, total_tokens: 370, latency_ms: 1420, usage_status: "REPORTED" },
+    extractRecommendationUsage({ usageMetadata: { promptTokenCount: 250, candidatesTokenCount: 120, thoughtsTokenCount: 15, totalTokenCount: 385 } }, 1420.4),
+    { prompt_tokens: 250, output_tokens: 120, thoughts_tokens: 15, total_tokens: 385, latency_ms: 1420, usage_status: "REPORTED" },
   );
   assert.deepEqual(
     extractRecommendationUsage({}, null),
-    { prompt_tokens: null, output_tokens: null, total_tokens: null, latency_ms: null, usage_status: "UNKNOWN" },
+    { prompt_tokens: null, output_tokens: null, thoughts_tokens: null, total_tokens: null, latency_ms: null, usage_status: "UNKNOWN" },
   );
 });
 

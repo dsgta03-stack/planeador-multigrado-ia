@@ -71,145 +71,145 @@ test('buildEvaluatorRequestBody uses compact indexed tuples and sparse schema ke
   assert.equal(body.generationConfig.responseFormat.text.schema.additionalProperties, false);
 });
 
-test('parseEvaluatorResponse enforces complete partition, never labels omitted as not pertinent, rejects MAX_TOKENS/incomplete and keeps legacy compatibility', () => {
+test('parseEvaluatorResponse validates Option A sequential scores, duplicates, invalid scores, truncation, uneven grade coverage and legacy compatibility', () => {
   const candidates = make120Candidates();
   const allowed = new Set(candidates.map((c) => c.pda_id));
   const { indexToPdaId } = compactCandidatesForPrompt(candidates);
 
-  // Full 120/120 partition: 12 pertinent (2 per grade) + 108 explicitly not pertinent.
-  const pertinentIndices = [];
-  const notPertinentIndices = [];
-  for (let i = 1; i <= 120; i++) {
-    if ((i - 1) % 20 < 2) pertinentIndices.push(i);
-    else notPertinentIndices.push(i);
-  }
-  const fullRaw = {
-    usageMetadata: { promptTokenCount: 9000, candidatesTokenCount: 1500, totalTokenCount: 10500 },
-    candidates: [{
-      finishReason: 'STOP',
-      content: {
-        parts: [
-          { thought: true, text: 'ignoring thought text' },
-          {
-            text: JSON.stringify({
-              evaluations: pertinentIndices.map((i) => ({
-                i, p: i === 1 ? 140 : 78, r: i % 20 === 1, j: 'Pertinente al patio', rp: 'Atiende residuos', rc: 'Viable rural',
-              })),
-              not_pertinent_indices: notPertinentIndices,
-              evaluated_count: 120,
-            }),
-          },
-        ],
-      },
-    }],
+  const makeScores = (skipSet = new Set(), override = {}) => {
+    const arr = [];
+    for (let i = 1; i <= 120; i++) {
+      if (skipSet.has(i)) continue;
+      const p = override[i] !== undefined ? override[i] : ((i - 1) % 20 < 2 ? 82 : 12);
+      arr.push({ i, p });
+    }
+    return arr;
   };
+  const makeDetails = () => {
+    const arr = [];
+    for (let i = 1; i <= 120; i++) {
+      if ((i - 1) % 20 < 2) {
+        arr.push({ i, r: i % 20 === 1, j: 'Aporte curricular.', rp: 'Atiende residuos del patio.', rc: 'Viable multigrado.' });
+      }
+    }
+    return arr;
+  };
+  const wrap = (body, finishReason = 'STOP', usageMetadata = undefined) => ({
+    ...(usageMetadata ? { usageMetadata } : {}),
+    candidates: [{ finishReason, content: { parts: [{ thought: true, text: 'skip' }, { text: JSON.stringify(body) }] } }],
+  });
+
+  // 1. Full 120/120 sequential scores + details only for pertinent items.
+  const fullRaw = wrap(
+    { scores: makeScores(), details: makeDetails() },
+    'STOP',
+    { promptTokenCount: 9000, candidatesTokenCount: 1600, thoughtsTokenCount: 0, totalTokenCount: 10600 },
+  );
   const parsedFull = parseEvaluatorResponse(fullRaw, allowed, indexToPdaId, candidates);
   assert.equal(parsedFull.ok, true);
   assert.equal(parsedFull.byId.size, 12);
   assert.equal(parsedFull.notPertinentIds.size, 108);
+  assert.equal(parsedFull.notPertinentScores.get(candidates[5].pda_id), 12);
   assert.equal(parsedFull.omittedIds.size, 0);
-  assert.equal(parsedFull.coverage.evaluated_pertinent, 12);
-  assert.equal(parsedFull.coverage.explicitly_not_pertinent, 108);
-  assert.equal(parsedFull.coverage.omitted_count, 0);
-  assert.equal(parsedFull.byId.get(candidates[0].pda_id).pertinence, 100);
-  assert.equal(parsedFull.byId.get(candidates[0].pda_id).level, 'Alta');
+  assert.equal(parsedFull.coverage.mode, 'SEQUENTIAL_SCORES_V4A');
+  assert.equal(parsedFull.coverage.scored_count, 120);
   for (let g = 1; g <= 6; g++) {
     assert.equal(parsedFull.coverage.by_grade[String(g)].coverage_pct, 100);
     assert.equal(parsedFull.coverage.by_grade[String(g)].pertinent, 2);
   }
-
-  // 2 accidental omissions stay explicitly in omittedIds (never in notPertinentIds).
-  const slightOmitRaw = {
-    candidates: [{
-      finishReason: 'STOP',
-      content: {
-        parts: [{
-          text: JSON.stringify({
-            evaluations: pertinentIndices.map((i) => ({ i, p: 72, r: true, j: 'Ok', rp: 'Residuos', rc: '' })),
-            not_pertinent_indices: notPertinentIndices.slice(2),
-            evaluated_count: 118,
-          }),
-        }],
-      },
-    }],
-  };
-  const parsedSlight = parseEvaluatorResponse(slightOmitRaw, allowed, indexToPdaId, candidates);
-  assert.equal(parsedSlight.ok, true);
-  assert.equal(parsedSlight.omittedIds.size, 2);
-  for (const id of parsedSlight.omittedIds) {
-    assert.equal(parsedSlight.notPertinentIds.has(id), false);
-    assert.equal(parsedSlight.byId.has(id), false);
-  }
-
-  // Reject MAX_TOKENS or missing entire grade / >5 omitted.
-  const truncatedRaw = { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '{}' }] } }] };
-  assert.deepEqual(parseEvaluatorResponse(truncatedRaw, allowed, indexToPdaId, candidates), {
-    ok: false, code: 'GEMINI_INCOMPLETE_EVALUATION', status: 502, finish_reason: 'MAX_TOKENS',
-  });
-  const bigOmitRaw = {
-    candidates: [{
-      finishReason: 'STOP',
-      content: {
-        parts: [{
-          text: JSON.stringify({
-            evaluations: pertinentIndices.map((i) => ({ i, p: 72, r: true, j: 'Ok', rp: 'Residuos', rc: '' })),
-            not_pertinent_indices: notPertinentIndices.slice(10),
-            evaluated_count: 110,
-          }),
-        }],
-      },
-    }],
-  };
-  const parsedBig = parseEvaluatorResponse(bigOmitRaw, allowed, indexToPdaId, candidates);
-  assert.equal(parsedBig.ok, false);
-  assert.equal(parsedBig.code, 'GEMINI_INCOMPLETE_EVALUATION');
-  assert.equal(parsedBig.coverage.omitted_count, 10);
-
-  assert.equal(levelFromPertinence(82), 'Alta');
-  assert.equal(levelFromPertinence(65), 'Media');
-  assert.equal(levelFromPertinence(45), 'Baja');
-  assert.equal(levelFromPertinence(44), 'No pertinente');
-
   assert.deepEqual(extractEvaluatorUsage(fullRaw, 1234.6), {
     prompt_tokens: 9000,
-    output_tokens: 1500,
-    total_tokens: 10500,
+    output_tokens: 1600,
+    thoughts_tokens: 0,
+    total_tokens: 10600,
     latency_ms: 1235,
     usage_status: 'REPORTED',
   });
   assert.deepEqual(extractEvaluatorUsage({}, 500), {
     prompt_tokens: null,
     output_tokens: null,
+    thoughts_tokens: null,
     total_tokens: null,
     latency_ms: 500,
     usage_status: 'UNKNOWN',
   });
 
+  // 2. Two accidental omissions stay in omittedIds (never in notPertinentIds).
+  const slightRaw = wrap({ scores: makeScores(new Set([5, 25])), details: makeDetails() });
+  const parsedSlight = parseEvaluatorResponse(slightRaw, allowed, indexToPdaId, candidates);
+  assert.equal(parsedSlight.ok, true);
+  assert.equal(parsedSlight.omittedIds.size, 2);
+  assert.equal(parsedSlight.notPertinentIds.has(candidates[4].pda_id), false);
+  assert.equal(parsedSlight.notPertinentIds.has(candidates[24].pda_id), false);
+
+  // 3. Incomplete (>5 omitted).
+  const bigOmitRaw = wrap({ scores: makeScores(new Set([5, 6, 25, 45, 65, 85, 105])), details: makeDetails() });
+  const parsedBig = parseEvaluatorResponse(bigOmitRaw, allowed, indexToPdaId, candidates);
+  assert.equal(parsedBig.ok, false);
+  assert.equal(parsedBig.code, 'GEMINI_INCOMPLETE_EVALUATION');
+  assert.equal(parsedBig.reason, 'PARTIAL_COVERAGE');
+  assert.equal(parsedBig.coverage.omitted_count, 7);
+
+  // 4. Uneven grade coverage (only 3 omitted total, ALL in grade 6 -> 17/20 = 85% < 90%).
+  const unevenRaw = wrap({ scores: makeScores(new Set([118, 119, 120])), details: makeDetails() });
+  const parsedUneven = parseEvaluatorResponse(unevenRaw, allowed, indexToPdaId, candidates);
+  assert.equal(parsedUneven.ok, false);
+  assert.equal(parsedUneven.code, 'GEMINI_INCOMPLETE_EVALUATION');
+  assert.equal(parsedUneven.reason, 'PARTIAL_COVERAGE');
+  assert.equal(parsedUneven.coverage.by_grade['6'].coverage_pct, 85);
+
+  // 5. Truncated output (MAX_TOKENS).
+  const truncatedRaw = { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '{}' }] } }] };
+  assert.deepEqual(parseEvaluatorResponse(truncatedRaw, allowed, indexToPdaId, candidates), {
+    ok: false, code: 'GEMINI_INCOMPLETE_EVALUATION', reason: 'TRUNCATED_OUTPUT', status: 502, finish_reason: 'MAX_TOKENS',
+  });
+
+  // 6. Duplicate index in scores and in details.
+  const dupScoreRaw = wrap({ scores: [...makeScores(), { i: 1, p: 80 }], details: makeDetails() });
+  const parsedDupScore = parseEvaluatorResponse(dupScoreRaw, allowed, indexToPdaId, candidates);
+  assert.equal(parsedDupScore.ok, false);
+  assert.equal(parsedDupScore.code, 'GEMINI_BAD_SHAPE');
+  assert.equal(parsedDupScore.reason, 'DUPLICATE_INDEX');
+
+  const dupDetailRaw = wrap({ scores: makeScores(), details: [...makeDetails(), { i: 1, r: true, j: 'dup', rp: 'dup', rc: '' }] });
+  const parsedDupDetail = parseEvaluatorResponse(dupDetailRaw, allowed, indexToPdaId, candidates);
+  assert.equal(parsedDupDetail.ok, false);
+  assert.equal(parsedDupDetail.code, 'GEMINI_BAD_SHAPE');
+  assert.equal(parsedDupDetail.reason, 'DUPLICATE_DETAIL_INDEX');
+
+  // 7. Invalid scores (-1, 101, 75.5).
+  for (const badVal of [-1, 101, 75.5]) {
+    const badScoreRaw = wrap({ scores: makeScores(new Set(), { 3: badVal }), details: makeDetails() });
+    const parsedBad = parseEvaluatorResponse(badScoreRaw, allowed, indexToPdaId, candidates);
+    assert.equal(parsedBad.ok, false);
+    assert.equal(parsedBad.code, 'GEMINI_BAD_SHAPE');
+    assert.equal(parsedBad.reason, 'INVALID_SCORE');
+  }
+
+  assert.equal(levelFromPertinence(82), 'Alta');
+  assert.equal(levelFromPertinence(65), 'Media');
+  assert.equal(levelFromPertinence(45), 'Baja');
+  assert.equal(levelFromPertinence(44), 'No pertinente');
+
   // Legacy V3 shape remains accepted.
   const legacyAllowed = new Set(['P-1', 'P-2']);
-  const legacyRaw = {
-    candidates: [{
-      content: {
-        parts: [{
-          text: JSON.stringify({
-            evaluations: [
-              { pda_id: 'P-2', pertinence: 72, level: 'Media', recommended: false, relation_problem: 'Rel', relation_context: 'Ctx', multigrade_viability: 'Alta', justification: 'Ok' },
-            ],
-          }),
-        }],
-      },
-    }],
-  };
+  const legacyRaw = wrap({
+    evaluations: [
+      { pda_id: 'P-2', pertinence: 72, level: 'Media', recommended: false, relation_problem: 'Rel', relation_context: 'Ctx', multigrade_viability: 'Alta', justification: 'Ok' },
+    ],
+  });
   const parsedLegacy = parseEvaluatorResponse(legacyRaw, legacyAllowed);
   assert.equal(parsedLegacy.ok, true);
   assert.equal(parsedLegacy.byId.get('P-2').pertinence, 72);
   assert.equal(parsedLegacy.byId.get('P-2').level, 'Media');
 
-  const badJson = parseEvaluatorResponse({ candidates: [{ content: { parts: [{ text: '{"evaluations":[{"i":1' }] } }] }, allowed, indexToPdaId, candidates);
-  assert.deepEqual(badJson, { ok: false, code: 'GEMINI_BAD_JSON', status: 502 });
+  const badJson = parseEvaluatorResponse({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"scores":[{"i":1' }] } }] }, allowed, indexToPdaId, candidates);
+  assert.equal(badJson.ok, false);
+  assert.equal(badJson.code, 'GEMINI_BAD_JSON');
 
-  const badShape = parseEvaluatorResponse({ candidates: [{ content: { parts: [{ text: '{"wrong":[]}' }] } }] }, allowed, indexToPdaId, candidates);
-  assert.deepEqual(badShape, { ok: false, code: 'GEMINI_BAD_SHAPE', status: 502 });
+  const badShape = parseEvaluatorResponse({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"wrong":[]}' }] } }] }, allowed, indexToPdaId, candidates);
+  assert.equal(badShape.ok, false);
+  assert.equal(badShape.code, 'GEMINI_BAD_SHAPE');
 });
 
 test('buildEvaluatorCacheKey is deterministic and invalidates on user, context, version or catalog changes', async () => {
