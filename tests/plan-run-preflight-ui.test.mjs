@@ -9,12 +9,12 @@ import {initializePlanRun} from '../supabase/functions/initialize-plan-run-v1/co
 import {createConsolidatedServer} from '../lib/consolidation-r1/server.mjs';
 const user='20000000-0000-4000-8000-000000000001',foreign='20000000-0000-4000-8000-000000000002';
 const jwt='Bearer SYNTHETIC_USER_TOKEN',key='sb_publishable_synthetic';
-function browser({enabled=true,persistent=false,storage=new Map(),transport=async()=>new Response('{}',{status:503}),storageFails=false,windowAuthorization=null}={}){
+function browser({enabled=true,persistent=false,direct=false,storage=new Map(),transport=async()=>new Response('{}',{status:503}),storageFails=false,windowAuthorization=null}={}){
  const controls=[],calls=[],probes=[],windowControls=[];
  const context=vm.createContext({TextEncoder,Uint8Array,Headers,crypto:webcrypto,
   sessionStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>{if(storageFails)throw Error('synthetic storage failure');storage.set(k,v);}},
   state:{grades:[1,2,3,4,5,6],selected:{p5:{pda_id:'p5',grade:5},p6:{pda_id:'p6',grade:6}},students:{}},
-  document:{currentScript:{getAttribute:name=>enabled&&(name==='data-plan-run-preflight'||persistent&&name==='data-r5-persistent-lab')?'1':null},querySelector:()=>null,getElementById:id=>id==='rebuild'?{parentElement:{appendChild:x=>controls.push(x)}}:id==='contextCard'?{prepend:panel=>windowControls.push(...panel.children)}:{value:'synthetic'},createElement:()=>({children:[],append(...nodes){this.children.push(...nodes);},setAttribute(){}})},
+  document:{currentScript:{getAttribute:name=>enabled&&(name==='data-plan-run-preflight'||direct&&name==='data-direct-lab'||persistent&&name==='data-r5-persistent-lab')?'1':null},querySelector:()=>null,getElementById:id=>id==='rebuild'?{parentElement:{appendChild:x=>controls.push(x)}}:id==='contextCard'?{prepend:panel=>windowControls.push(...panel.children)}:{value:'synthetic'},createElement:()=>({children:[],append(...nodes){this.children.push(...nodes);},setAttribute(){}})},
   window:{fetch:async(url,init)=>{
    if(url==='/api/r5/window-probe'){
     probes.push({url,init});
@@ -54,6 +54,20 @@ test('persistent mode needs fresh admission and keeps the same UUID after an amb
  assert.equal(second.run_id,id);
 });
 
+test('direct LAB uses its own UUID across ambiguous replies and still requires fresh admission',async()=>{
+ const storage=new Map();
+ const b=browser({persistent:true,direct:true,storage,windowAuthorization:{code:'R5_PERSISTENT_LAB_ACTIVE',active:true,persistent:true}});
+ await b.send();await b.send();
+ assert.equal(b.probes.length,2);
+ const ids=b.calls.map(c=>c.init.headers.get('x-multiplan-initialization-id'));
+ assert.ok(ids[0]);assert.equal(ids[0],ids[1]);
+ assert.equal(JSON.parse(b.calls[1].init.body).plan_run_mode,undefined);
+ assert.equal(storage.has('multiplan.planRunInitialization.v1'),false);
+ assert.equal(storage.has('multiplan.directLab.v1'),true);
+ const denied=browser({persistent:true,direct:true,storage});
+ await assert.rejects(denied.send(),/ADMISSION_UNCONFIRMED/);
+ assert.equal(denied.calls.length,0);
+});
 function service(){
  const s={rows:new Map(),authValid:true,writeFails:false,loseAfterCommit:false,pipeline:0,inserts:0,dispatches:0,headers:[]};
  const db={auth:{getUser:async token=>{assert.equal(token,jwt.slice(7));return s.authValid?{data:{user:{id:user}}}:{error:{status:401}};}},from:()=>{

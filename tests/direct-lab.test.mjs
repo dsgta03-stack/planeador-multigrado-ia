@@ -1,0 +1,223 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID,randomBytes} from 'node:crypto';
+import {once} from 'node:events';
+import JSZip from 'jszip';
+import vm from 'node:vm';
+import {TEACHER_PRESENTATION_UI} from '../lib/consolidation-r1/ui/teacher-presentation-ui.mjs';
+import {validateSnapshotRequest} from '../supabase/functions/persist-final-plan-snapshot-v1/contract.mjs';
+import {createConsolidatedServer,listenConsolidatedServer} from '../lib/consolidation-r1/server.mjs';
+import {createShadowHandler} from '../supabase/functions/plan-project-blueprint-v1-shadow/handler.mjs';
+import {planRunRequestHash,PLAN_RUN_ENGINE,PLAN_RUN_PREFLIGHT_VERSION} from '../supabase/functions/_shared/plan-run-binding.mjs';
+import {canonicalPlanHash} from '../lib/v0125/blueprint-canonical-adapter.mjs';
+import {SNAPSHOT_VERSION,TERMINAL_OUTCOME_VERSION} from '../lib/v0124/history-fidelity.mjs';
+import {renderTeacherSessions} from '../lib/consolidation-r1/ui/teacher-presentation-ui.mjs';
+import {directContext,assembleDirect,DIRECT_VERSION} from '../lib/consolidation-r1/direct-plan.mjs';
+import {buildPipelineSourcesFromProductionRequest} from '../shadow/router-integration-v1/source-adapter.mjs';
+import {createSupabaseCurriculumLookup} from '../shadow/router-integration-v1/supabase-curriculum.mjs';
+
+const lab='https://uttzuegoegquowakyfoh.supabase.co',endpoint=lab+'/functions/v1/plan-project-blueprint-v1-shadow';
+const key=()=>randomBytes(32).toString('base64url');
+const jwt='Bearer synthetic.'+'a'.repeat(45),other='Bearer synthetic.'+'b'.repeat(45);
+const pub='sb_publishable_synthetic_direct_only';
+const grades=[1,2,3,4,5,6];
+const pdas=grades.map(grade=>({grade,pda_id:'p'+grade,pda_official:'Texto literal de prueba '+grade,field:'Lenguajes',content_official:'Contenido '+grade,verification_status:'verificado',active:true}));
+const input={grados:grades,sesiones:5,minutos:50,metodologia:'aprendizaje_servicio',situacion_problema:'Residuos en el patio',contexto:'Primaria rural',
+ pdas:pdas.map(({pda_id,grade})=>({pda_id,grade,pda:'NO COPIAR EL TEXTO DEL CLIENTE'})),
+ ltg:[{project_id:'book1',pda_id:'p1',name:'Incorrecto',start_page:999}],
+ teacher_constraints:{students_by_grade:Object.fromEntries(grades.map(g=>[g,5])),available_resources:['Pizarrón','Cuadernos'],
+  supports:[],teacher_explicit_constraints:[],connectivity:'Sin internet',reading_profile:'Heterogénea',writing_profile:'Heterogénea',autonomy_profile:'Variable'}};
+const catalog={pda:pdas,projects_ltg:[{project_id:'book1',grade:1,book:'Proyectos de aula',scenario:'Aula',name:'Libro de prueba',start_page:10,end_page:19,verification_status:'verificado',purpose:'Reducir residuos',related_contents:'Entorno',central_product:'Guía'}],
+ project_pda:[{project_id:'book1',pda_id:'p1',verification_type:'verificado'}],
+ ltg_project_activities:[{id:'act1',project_id:'book1',title:'Recorrido',activity_summary:'Observar el patio',activity_order:1,activity_type:'Observación',verification_status:'verified',page_start:12,page_end:13}]};
+
+function response(){
+ return {titulo:'Patio limpio',proposito:'Reducir los residuos',producto:'Guía escolar',valoracion:'Comparar observaciones',instrumento:'Registro en blanco',
+  sesiones:Array.from({length:5},(_,i)=>({momento:'Momento '+(i+1),meta:'Investigar en equipo',inicio:{min:10,consigna:'Observa el patio'},
+   rotaciones:[1,3,5].map(g=>({min:10,directa:[g,g+1],docente:'Modela la tarea',autonomia:'Comparen hallazgos'})),
+   tareas:grades.map(grado=>({grado,pda:['P'+grado],accion:'Actividad para '+grado,evidencia:'Registro',criterio:'Identifica cambios',retro:'Explica el cambio'})),
+   colaboracion:'Comparan sus registros',apoyos:'Lectura compartida',libros:i?[]:[{ref:'L1A1',adaptacion:'Comparar las zonas del patio'}],
+   cierre:{min:10,consigna:'Acuerden la acción'},avance:'Registro '+i}))};
+}
+const ok=(data,status=200)=>Response.json(data,{status});
+const env={MULTIPLAN_AUTH_LAB_ENABLED:'1',MULTIPLAN_DIRECT_LAB_ENABLED:'1',MULTIPLAN_PLAN_RUN_PREFLIGHT_EXPERIMENTAL:'1',MULTIPLAN_R5_PERSISTENT_LAB_MODE:'1',MULTIPLAN_STAGE7_R5_INITIALIZATION_ENABLED:'1',MULTIPLAN_STAGE7_R5_PIPELINE_ENABLED:'1',
+ SUPABASE_URL:lab,SUPABASE_PUBLISHABLE_KEY:pub,MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT:endpoint,MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64:key()};
+function fixture(){
+ const a=randomUUID(),b=randomUUID(),runs=new Map(),objects=new Map(),calls=[],jobs=[];
+ const state={runs,objects,calls,jobs,answer:response()};
+ const edgeEnv={...env,SUPABASE_PUBLISHABLE_KEYS:JSON.stringify({default:pub}),SUPABASE_SECRET_KEYS:JSON.stringify({default:'sb_secret_synthetic_storage'}),
+  MULTIPLAN_STAGE7_R5_COORDINATOR_KEY_B64:key(),MULTIPLAN_STAGE7_R5_ASSERTION_KEY_B64:key(),Multiplan:'synthetic-provider'};
+ async function fetchImpl(input,init={}){
+  const url=new URL(input),p=url.pathname;
+  assert.equal(url.origin,lab);
+  const token=new Headers(init.headers).get('authorization'),user=token===jwt?a:token===other?b:null;
+  if(p.startsWith('/storage/v1/bucket/'))return ok({id:'multiplan-blueprint-shadow-evidence-v1',public:false});
+  if(p.startsWith('/storage/v1/object/')){
+   const path=p.replace(/^\/storage\/v1\/object\/(authenticated\/)?/,'');
+   if(init.method==='POST'){
+    if(objects.has(path))return ok({error:'Duplicate'},409);
+    objects.set(path,JSON.parse(init.body));return ok({Key:path});
+   }
+   return objects.has(path)?ok(objects.get(path)):ok({},404);
+  }
+  if(!user)return ok({},401);
+  if(p==='/auth/v1/user')return ok({id:user,aud:'authenticated'});
+  if(p==='/rest/v1/plan_runs')return ok([...runs.values()].filter(row=>row.user_id===user&&(!url.searchParams.has('run_id')||'eq.'+row.run_id===url.searchParams.get('run_id'))));
+  if(p.startsWith('/rest/v1/'))return ok(catalog[p.split('/').at(-1)]||[]);
+  const body=JSON.parse(init.body);
+  if(p.endsWith('/initialize-plan-run-v1')){
+   if(body.mode==='R5_AUTHORIZATION_PROBE')return ok({code:'PLAN_RUN_INITIALIZATION_INVALID',persistent_admitted:true},400);
+   const run_id=body.initialization_id,input_json=body.input_json,request_hash=await planRunRequestHash(input_json);
+   if(runs.has(run_id))return runs.get(run_id).request_hash===request_hash?ok({code:'PLAN_RUN_ALREADY_INITIALIZED',run_id}):ok({code:'PLAN_RUN_INITIALIZATION_CONFLICT'},409);
+   runs.set(run_id,{run_id,user_id:user,input_json,request_hash,status:'GENERATING',engine_version:PLAN_RUN_ENGINE,retrieval_version:PLAN_RUN_PREFLIGHT_VERSION,validator_json:{}});
+   return ok({code:'PLAN_RUN_INITIALIZED',initialization_status:'CREATED',run_id},201);
+  }
+  if(url.href===endpoint){
+   const reply=await shadow(new Request(url,init));
+   if(state.lost&&body.task==='GENERATE'){state.lost=false;await Promise.all(jobs);throw Error('ACK lost');}
+   return reply;
+  }
+  if(p.endsWith('/persist-final-plan-snapshot-v1')){
+   const {run_id,snapshot}=body,row=runs.get(run_id);
+   assert.equal(row.user_id,user);
+   if(body.action==='record_terminal_outcome'){
+    row.status='REVISAR';
+    row.validator_json.r5_terminal_outcome={schema_version:TERMINAL_OUTCOME_VERSION,status:body.terminal_status,reason:body.terminal_reason};
+    return ok({ok:true,status:body.terminal_status,reason:body.terminal_reason,code:'TERMINAL_OUTCOME_RECORDED',run_id});
+   }
+   assert.equal(validateSnapshotRequest(body),null);
+   if(state.writeFails)return ok({},503);
+   const hash_sha256=canonicalPlanHash(snapshot);
+   if(row.validator_json.final_output_snapshot)assert.equal(row.validator_json.final_output_snapshot_meta.hash_sha256,hash_sha256);
+   row.validator_json={final_output_snapshot:snapshot,final_output_snapshot_meta:{hash_sha256,schema_version:SNAPSHOT_VERSION}};
+   row.status='APROBADO';
+   if(state.lostFinal)throw Error('Final ACK lost');
+   return ok({ok:true,run_id,hash_sha256,snapshot_version:SNAPSHOT_VERSION});
+  }
+  throw Error('unexpected transport');
+ }
+ const shadow=createShadowHandler({env:{get:k=>edgeEnv[k]},fetchImpl,waitUntil:job=>jobs.push(job),providerFetch:async(_,init)=>{
+  calls.push(JSON.parse(init.body));
+  return ok({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(state.answer)}]}}],usageMetadata:{totalTokenCount:123}});
+ }});
+ return Object.assign(state,{fetchImpl});
+}
+async function start(t,fx){
+ const server=createConsolidatedServer({env,fetchImpl:fx.fetchImpl});
+ server.listen(0,'127.0.0.1');await once(server,'listening');
+ const close=()=>{server.closeAllConnections();server.close();};t.after(close);
+ const request=(path,body,id,authorization=jwt)=>fetch('http://127.0.0.1:'+server.address().port+path,{method:body?'POST':'GET',headers:{authorization,'content-type':'application/json',...(id?{'x-multiplan-initialization-id':id}:{})},body:body?JSON.stringify(body):undefined});
+ return {request,close};
+}
+test('offline: signed Shadow, lost ACK, restart, owner history, persisted snapshot, Word, no duplicate generation',async t=>{
+ const fx=fixture(),id=randomUUID();
+ const first=await start(t,fx);
+ const html=await (await first.request('/')).text();
+ assert.match(html,/data-direct-lab="1"/);
+ for(const [,script] of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))if(script.trim())new Function(script);
+ assert.equal((await first.request('/api/gemini-plan',input,id,'')).status,401);
+ fx.lost=true;
+ const interrupted=await first.request('/api/gemini-plan',input,id);
+ assert.equal((await interrupted.json()).code,'DIRECT_TRANSPORT_UNCERTAIN');
+ assert.equal(fx.calls.length,1);
+ assert.equal(fx.runs.size,1);
+ first.close();
+ const {request}=await start(t,fx);
+ const list=()=>request('/api/history').then(r=>r.json());
+ assert.equal((await list()).items[0].recovery_available,true);
+ const resume=token=>request('/api/v0125/unified-plan',{plan_run_mode:'RESUME',run_id:id},id,token);
+ assert.equal((await resume(other)).status,404);
+ fx.writeFails=true;
+ assert.equal((await (await resume()).json()).code,'DIRECT_PERSISTENCE_UNCONFIRMED');
+ fx.writeFails=false;fx.lostFinal=true;
+ const replies=await Promise.all([resume(),resume()]);
+ for(const r of replies)assert.equal((await r.json()).snapshot_persistence?.status,'PERSISTED');
+ assert.equal((await list()).items[0].has_output,true);
+ const detail=await (await request('/api/history/'+id)).json();
+ const plan=detail.model_output_json;
+ assert.equal(plan.engine_version,DIRECT_VERSION);
+ assert.equal(plan.usage.total_tokens,123);
+ assert.equal(plan.evaluation.length,30);
+ assert.match(plan.ltg_use[0].usage,/Recorrido/);
+ assert.equal(plan.sessions.length,5);
+ assert.equal(plan.selected_pdas.length,6);
+ assert.equal(plan.source_trace,undefined);
+ const elements=Object.fromEntries(['plan','sessionsPlan','mpPlanMethodHeader','mpTechnicalTrace','selectedPlan','evaluation','ltgPlan','warnings'].map(k=>[k,{innerHTML:'provisional',querySelector:()=>null}]));
+ const ui={document:{readyState:'loading',addEventListener(){},getElementById:id=>elements[id]},window:{},setTimeout(){}};
+ vm.runInNewContext(TEACHER_PRESENTATION_UI.match(/<script[^>]*>([\s\S]+?)<\/script>/)[1],ui);
+ ui.window.mpRenderTeacherPlan(plan);
+ for(const [section,line] of [['selectedPlan','Texto literal de prueba 6'],['evaluation','Registro en blanco'],['ltgPlan','12–13'],['sessionsPlan','Actividad para 6']])
+  assert.ok(elements[section].innerHTML.includes(line));
+ assert.doesNotMatch(elements.mpPlanMethodHeader.innerHTML,/aprobadas/);
+ const view=renderTeacherSessions(plan.teacher_presentation);
+ assert.match(view,/Libro de prueba/);assert.match(view,/12–13/);assert.doesNotMatch(view,/999|Incorrecto/);
+ const req=fx.calls[0],prompt=JSON.parse(req.contents[0].parts[0].text);
+ assert.equal(prompt.libros.length,1);assert.equal(prompt.pda.length,6);
+ assert.doesNotMatch(JSON.stringify(prompt),/NO COPIAR|Incorrecto|999/);
+ const payload={plan,canonical_plan_hash:detail.canonical_plan_hash};
+ const word=await request('/api/export/docx',payload);
+ assert.equal(word.status,200);
+ const xml=await (await JSZip.loadAsync(await word.arrayBuffer(),{checkCRC32:true})).file('word/document.xml').async('string');
+ for(const line of ['Guía escolar','12–13','Lectura compartida','Actividad para 6','Registro en blanco','Retroalimentación','Texto literal de prueba 1'])assert.ok(xml.includes(line));
+ const same=await request('/api/gemini-plan',input,id);
+ assert.equal(same.headers.get('x-multiplan-snapshot-status'),'PERSISTED');
+ assert.equal(fx.calls.length,1);
+ assert.equal((await request('/api/export/docx',{...payload,plan:{...plan,problem:'tampered'}})).status,409);
+});
+test('missing grades, false references and incorrect duration are rejected, comments never fabricate evidence',async()=>{
+ const fx=fixture(),curriculumLookup=createSupabaseCurriculumLookup({url:lab,publishableKey:pub,authorization:jwt,fetchImpl:fx.fetchImpl});
+ const {sources}=await buildPipelineSourcesFromProductionRequest(input,{curriculumLookup});
+ const context=directContext(sources,input.ltg);
+ for(const [mutate,code] of [
+  [s=>s.tareas.pop(),'DIRECT_GRADES'],[s=>s.inicio.min++,'DIRECT_TIMING'],[s=>s.tareas[0].pda=['P3'],'DIRECT_PDA_REFERENCE'],
+  [s=>s.libros[0].ref='fake','DIRECT_LTG_REFERENCE'],[s=>s.libros=[],'DIRECT_LTG_COVERAGE'],
+  [s=>s.tareas[0].evidencia='','DIRECT_INCOMPLETE'],
+  [s=>s.libros[0].adaptacion='Ve a la página 999','DIRECT_LTG_REFERENCE'],
+  [s=>s.tareas[1].accion='Resuelve F3-SPC-2-999','DIRECT_LTG_REFERENCE']
+ ]){
+  const data=response();mutate(data.sesiones[0]);assert.throws(()=>assembleDirect(context,randomUUID(),data),{code});
+ }
+ assert.throws(()=>directContext(sources,[{project_id:'book1',pda_id:'p2'}]),{code:'DIRECT_LTG_SELECTION'});
+ const data=response();data.sesiones[0].libros=[];
+ data.sesiones[0].tareas[0].accion=data.sesiones[0].tareas[1].accion;
+ assert.equal(assembleDirect(directContext(sources),randomUUID(),data).teacher_presentation.direct.observations.length,1);
+ const partial=directContext({...sources,constraints:{...sources.constraints,selected_pda_ids:['p1']}});
+ for(const s of data.sesiones)for(const task of s.tareas)if(task.grado!==1)task.pda=[];
+ const partialPlan=assembleDirect(partial,randomUUID(),data);
+ assert.equal(partialPlan.selected_pdas.length,1);
+ assert.equal(partialPlan.grades.length,6);
+ assert.match(partialPlan.teacher_presentation.direct.observations.join(' '),/6.º sin PDA/);
+ assert.throws(()=>assembleDirect(context,randomUUID(),{...data,sesiones:[]}),{code:'DIRECT_SESSION_COUNT'});
+});
+test('one billable submission even with concurrent clients, incomplete response recorded and not repeated',async t=>{
+ const fx=fixture(),{request}=await start(t,fx),id=randomUUID();
+ fx.answer.sesiones.pop();
+ const go=()=>request('/api/gemini-plan',input,id);
+ const parallel=await Promise.all([go(),go()]);
+ assert.ok(parallel.some(r=>r.status===422));
+ assert.equal(fx.runs.get(id).validator_json.r5_terminal_outcome.reason,'DIRECT_SESSION_COUNT');
+ assert.equal((await go()).status,409);
+ assert.equal(fx.calls.length,1);assert.equal(fx.runs.size,1);
+});
+test('resume from durable received only, never repeat authoring or accept changed sources',async t=>{
+ const fx=fixture(),id=randomUUID(),{request}=await start(t,fx);
+ fx.lost=true;
+ assert.equal((await request('/api/gemini-plan',input,id)).status,503);
+ const result=[...fx.objects.keys()].find(path=>path.endsWith('/result.json'));
+ assert.ok(result);
+ fx.objects.delete(result);
+ const resume=()=>request('/api/v0125/unified-plan',{plan_run_mode:'RESUME',run_id:id},id);
+ const receipt=fx.objects.get(result.replace('result.json','request.json'));
+ const original=receipt.input_hash;
+ receipt.input_hash='0'.repeat(64);
+ assert.equal((await (await resume()).json()).code,'DIRECT_SOURCE_CHANGED');
+ receipt.input_hash=original;
+ assert.equal((await (await resume()).json()).snapshot_persistence?.status,'PERSISTED');
+ assert.equal(fx.calls.length,1);
+});
+test('direct generation cannot start outside a pinned and persistent LAB',()=>{
+ for(const [host,port] of [['0.0.0.0','62047'],['127.0.0.1','3000']])
+  assert.throws(()=>listenConsolidatedServer({env:{...env,PORT:port,MULTIPLAN_BIND_HOST:host}}),/DIRECT_LAB_BIND_REQUIRED/);
+ for(const changed of [{MULTIPLAN_AUTH_LAB_ENABLED:'0'},{SUPABASE_URL:'https://example.invalid'},{MULTIPLAN_R5_PERSISTENT_LAB_MODE:'0'}])
+  assert.throws(()=>createConsolidatedServer({env:{...env,...changed}}));
+});
