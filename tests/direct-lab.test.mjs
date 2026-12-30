@@ -12,7 +12,7 @@ import {planRunRequestHash,PLAN_RUN_ENGINE,PLAN_RUN_PREFLIGHT_VERSION} from '../
 import {canonicalPlanHash} from '../lib/v0125/blueprint-canonical-adapter.mjs';
 import {SNAPSHOT_VERSION,TERMINAL_OUTCOME_VERSION} from '../lib/v0124/history-fidelity.mjs';
 import {renderTeacherSessions} from '../lib/consolidation-r1/ui/teacher-presentation-ui.mjs';
-import {directContext,assembleDirect,DIRECT_VERSION,DIRECT_VALIDATION_POLICY,directSystem,buildSessionTimeBudget,reconcileSessionTimings} from '../lib/consolidation-r1/direct-plan.mjs';
+import {directContext,assembleDirect,DIRECT_VERSION,DIRECT_CONTRACT_V1,DIRECT_CONTRACT_V2,DIRECT_VALIDATION_POLICY,directSystem,humanizeMethodologyPhase,buildSessionTimeBudget,reconcileSessionTimings} from '../lib/consolidation-r1/direct-plan.mjs';
 import {isRecoverableDirectRevisarRow} from '../supabase/functions/persist-final-plan-snapshot-v1/contract.mjs';
 import {buildPipelineSourcesFromProductionRequest} from '../shadow/router-integration-v1/source-adapter.mjs';
 import {createSupabaseCurriculumLookup} from '../shadow/router-integration-v1/supabase-curriculum.mjs';
@@ -32,13 +32,52 @@ const catalog={pda:pdas,projects_ltg:[{project_id:'book1',grade:1,book:'Proyecto
  project_pda:[{project_id:'book1',pda_id:'p1',verification_type:'verificado'}],
  ltg_project_activities:[{id:'act1',project_id:'book1',title:'Recorrido',activity_summary:'Observar el patio',activity_order:1,activity_type:'Observación',verification_status:'verified',page_start:12,page_end:13}]};
 
-function response(){
+function responseV1(){
  return {titulo:'Patio limpio',proposito:'Reducir los residuos',producto:'Guía escolar',valoracion:'Comparar observaciones',instrumento:'Registro en blanco',
   sesiones:Array.from({length:5},(_,i)=>({momento:'Momento '+(i+1),meta:'Investigar en equipo',inicio:{min:10,consigna:'Observa el patio'},
    rotaciones:[1,3,5].map(g=>({min:10,directa:[g,g+1],docente:'Modela la tarea',autonomia:'Comparen hallazgos'})),
    tareas:grades.map(grado=>({grado,pda:['P'+grado],accion:'Actividad para '+grado,evidencia:'Registro',criterio:'Identifica cambios',retro:'Explica el cambio'})),
    colaboracion:'Comparan sus registros',apoyos:'Lectura compartida',libros:i?[]:[{ref:'L1A1',adaptacion:'Comparar las zonas del patio'}],
    cierre:{min:10,consigna:'Acuerden la acción'},avance:'Registro '+i}))};
+}
+function response(){
+ const phaseCodes=['PUNTO_DE_PARTIDA','LO_QUE_SE_Y_QUIERO_SABER','ORGANICEMOS_ACTIVIDADES','CREATIVIDAD_EN_MARCHA','COMPARTIMOS_Y_EVALUAMOS'];
+ return {
+  titulo:'Patio limpio',
+  proposito:'Reducir los residuos',
+  producto:'Guía escolar',
+  destinatarios:'Estudiantes, docentes y familias de la escuela',
+  valoracion:'Comparar observaciones antes y después de la intervención prevista y revisar barreras.',
+  alcance_curricular:grades.map(g=>({pda:'P'+g,trabajado_en_proyecto:'Aplicación inicial en el entorno escolar para grado '+g,continuidad_posterior:'Consolidar en situaciones comunitarias futuras para grado '+g})),
+  sesiones:Array.from({length:5},(_,i)=>({
+   momento:phaseCodes[i],
+   meta:'Investigar en equipo',
+   recursos:['Pizarrón','Cuadernos'],
+   inicio:{min:10,consigna:'Observa el patio'},
+   rotaciones:[1,3,5].map(g=>({min:10,directa:[g,g+1],docente:'Modela la tarea',autonomia:'Qué hacer: comparen hallazgos. Cómo: en equipo. Recursos: cuaderno. Entregar: notas. Al terminar: revisar ortografía.'})),
+   tareas:grades.map(grado=>({grado,rotacion:Math.ceil(grado/2),pda:['P'+grado],accion:'Actividad para '+grado,evidencia:'Registro específico '+grado,criterio:'Identifica cambios '+grado,retro:'Si identifica cambios, orienta a fundamentar; si requiere apoyo, retoma un ejemplo.'})),
+   colaboracion:'Comparan sus registros',
+   apoyos:'Lectura compartida y supervisión visual en un mismo espacio',
+   libros:i?[]:[{ref:'L1A1',modo:'adaptado',adaptacion:'Comparar las zonas del patio'}],
+   cierre:{min:10,consigna:'Acuerden la acción prevista'},
+   avance:'Avance esperado '+i,
+   producto_parcial:'Producto parcial esperado '+i,
+   prepara_siguiente:i<4?'Prepara la sesión '+(i+2):'Enlaza con la valoración final prevista',
+  })),
+  instrumento:{
+   titulo:'Rúbrica formativa multigrado',
+   tipo:'Rúbrica analítica',
+   criterios:[{
+    criterio:'Comprensión y acción sobre la problemática',
+    grados:[1,2,3,4,5,6],
+    pda:['P1','P2','P3','P4','P5','P6'],
+    inicial:'Identifica con apoyo un elemento básico.',
+    en_desarrollo:'Describe relaciones sencillas con guía.',
+    logrado:'Explica causas y propone acciones viables.',
+    destacado:'Argumenta con evidencias y orienta acuerdos.',
+   }],
+  },
+ };
 }
 const ok=(data,status=200)=>Response.json(data,{status});
 const env={MULTIPLAN_AUTH_LAB_ENABLED:'1',MULTIPLAN_DIRECT_LAB_ENABLED:'1',MULTIPLAN_PLAN_RUN_PREFLIGHT_EXPERIMENTAL:'1',MULTIPLAN_R5_PERSISTENT_LAB_MODE:'1',MULTIPLAN_STAGE7_R5_INITIALIZATION_ENABLED:'1',MULTIPLAN_STAGE7_R5_PIPELINE_ENABLED:'1',
@@ -144,33 +183,40 @@ test('offline: signed Shadow, lost ACK, restart, owner history, persisted snapsh
  const detail=await (await request('/api/history/'+id)).json();
  const plan=detail.model_output_json;
  assert.equal(plan.engine_version,DIRECT_VERSION);
+ assert.equal(plan.traceability.contract_version,DIRECT_CONTRACT_V2);
  assert.equal(plan.usage.total_tokens,123);
  assert.equal(plan.evaluation.length,30);
  assert.match(plan.ltg_use[0].usage,/Recorrido/);
  assert.equal(plan.sessions.length,5);
  assert.equal(plan.selected_pdas.length,6);
  assert.equal(plan.source_trace,undefined);
+ assert.equal(plan.teacher_presentation.sessions[0].phase,'Punto de partida');
+ assert.equal(plan.teacher_presentation.sessions[0].activity_blocks[0].kind,'rotation');
+ assert.equal(plan.teacher_presentation.direct.beneficiaries,'Estudiantes, docentes y familias de la escuela');
+ assert.equal(plan.teacher_presentation.direct.curriculum_scope.length,6);
  const elements=Object.fromEntries(['plan','sessionsPlan','mpPlanMethodHeader','mpTechnicalTrace','selectedPlan','evaluation','ltgPlan','warnings'].map(k=>[k,{innerHTML:'provisional',querySelector:()=>null}]));
  const ui={document:{readyState:'loading',addEventListener(){},getElementById:id=>elements[id]},window:{},setTimeout(){}};
  vm.runInNewContext(TEACHER_PRESENTATION_UI.match(/<script[^>]*>([\s\S]+?)<\/script>/)[1],ui);
  ui.window.mpRenderTeacherPlan(plan);
- for(const [section,line] of [['selectedPlan','Texto literal de prueba 6'],['evaluation','Registro en blanco'],['ltgPlan','12–13'],['sessionsPlan','Actividad para 6']])
+ for(const [section,line] of [['selectedPlan','Texto literal de prueba 6'],['evaluation','Rúbrica formativa multigrado'],['ltgPlan','12–13'],['sessionsPlan','Actividad para 6']])
   assert.ok(elements[section].innerHTML.includes(line));
  assert.doesNotMatch(elements.mpPlanMethodHeader.innerHTML,/aprobadas/);
  const view=renderTeacherSessions(plan.teacher_presentation);
- assert.match(view,/Libro de prueba/);assert.match(view,/12–13/);assert.doesNotMatch(view,/999|Incorrecto/);
+ assert.match(view,/Libro de prueba/);assert.match(view,/12–13/);assert.match(view,/Uso adaptado/);assert.doesNotMatch(view,/999|Incorrecto|PUNTO_DE_PARTIDA/);
  const req=fx.calls[0],prompt=JSON.parse(req.contents[0].parts[0].text);
  assert.equal(prompt.libros.length,1);assert.equal(prompt.pda.length,6);
  assert.deepEqual(prompt.presupuesto_tiempo,{minutos_sesion:50,inicio_min:7,rotaciones_min:[12,12,11],grupos_sugeridos:[[1,2],[3,4],[5,6]],cierre_min:8,regla:'Diseña actividades viables para este presupuesto; la suma exacta de inicio + rotaciones + cierre debe ser 50 minutos.'});
  assert.match(directSystem,/productos inconexos/i);
  assert.match(directSystem,/seguridad e higiene/i);
- assert.match(directSystem,/trabajo autónomo/i);
+ assert.match(directSystem,/alcance_curricular/i);
+ assert.match(directSystem,/materiales improvisados/i);
  assert.doesNotMatch(JSON.stringify(prompt),/NO COPIAR|Incorrecto|999/);
  const payload={plan,canonical_plan_hash:detail.canonical_plan_hash};
  const word=await request('/api/export/docx',payload);
  assert.equal(word.status,200);
  const xml=await (await JSZip.loadAsync(await word.arrayBuffer(),{checkCRC32:true})).file('word/document.xml').async('string');
- for(const line of ['Guía escolar','12–13','Lectura compartida','Actividad para 6','Registro en blanco','Retroalimentación','Texto literal de prueba 1'])assert.ok(xml.includes(line));
+ for(const line of ['Guía escolar','12–13','Lectura compartida','Actividad para 6','Rúbrica formativa multigrado','Orientación de retroalimentación','Texto literal de prueba 1','Punto de partida','Alcance curricular del proyecto','Destinatarios / beneficiarios','En desarrollo','Destacado','Nivel alcanzado'])assert.ok(xml.includes(line),'Missing in XML: '+line);
+ assert.ok(!xml.includes('PUNTO_DE_PARTIDA'));
  const same=await request('/api/gemini-plan',input,id);
  assert.equal(same.headers.get('x-multiplan-snapshot-status'),'PERSISTED');
  assert.equal(fx.calls.length,1);
@@ -181,7 +227,7 @@ test('missing grades, false references and incorrect duration are rejected, comm
  const {sources}=await buildPipelineSourcesFromProductionRequest(input,{curriculumLookup});
  const context=directContext(sources,input.ltg);
  for(const [mutate,code] of [
-  [s=>s.tareas.pop(),'DIRECT_GRADES'],[s=>s.inicio.min=90,'DIRECT_TIMING'],[s=>s.inicio.min=0,'DIRECT_TIMING'],[s=>s.tareas[0].pda=['P3'],'DIRECT_PDA_REFERENCE'],
+  [s=>s.tareas.pop(),'DIRECT_GRADES'],[s=>s.tareas[0].rotacion=3,'DIRECT_GRADES'],[s=>s.inicio.min=90,'DIRECT_TIMING'],[s=>s.inicio.min=0,'DIRECT_TIMING'],[s=>s.tareas[0].pda=['P3'],'DIRECT_PDA_REFERENCE'],
   [s=>s.libros[0].ref='fake','DIRECT_LTG_REFERENCE'],
   [s=>s.tareas[0].evidencia='','DIRECT_INCOMPLETE'],
   [s=>s.libros[0].adaptacion='Ve a la página 999','DIRECT_LTG_REFERENCE'],
@@ -189,6 +235,38 @@ test('missing grades, false references and incorrect duration are rejected, comm
  ]){
   const data=response();mutate(data.sesiones[0]);assert.throws(()=>assembleDirect(context,randomUUID(),data),{code});
  }
+ // Backward compatibility with unmodified v1 payloads.
+ const v1Plan=assembleDirect(context,randomUUID(),responseV1());
+ assert.equal(v1Plan.traceability.contract_version,DIRECT_CONTRACT_V1);
+ // Phase humanization across all 4 NEM methodologies.
+ assert.equal(humanizeMethodologyPhase('PUNTO_DE_PARTIDA'),'Punto de partida');
+ assert.equal(humanizeMethodologyPhase('FORMULEMOS_EL_PROBLEMA'),'Formulemos el problema');
+ assert.equal(humanizeMethodologyPhase('REFLEXION_Y_METACOGNICION'),'Reflexión y metacognición');
+ assert.equal(humanizeMethodologyPhase('INTERVENCION'),'Intervención');
+ // Generalization: 2 grades, 4 sessions x 45 min, STEAM, no LTG.
+ const steamCtx=directContext({
+  constraints:{...sources.constraints,grades:[3,4],selected_pda_ids:['p3','p4'],requested_sessions:4,minutes_per_session:45},
+  curriculum:sources.curriculum,
+  methodology:{selected_id:'steam',required_operations:['INTRODUCCION_E_IDENTIFICACION','DISENO_DE_LA_INDAGACION','DESARROLLO_DE_LA_INDAGACION','PRESENTACION_Y_APLICACION']},
+ },[]);
+ const steamAnswer={
+  titulo:'Indagamos el movimiento',
+  proposito:'Comprender el movimiento mediante experimentos seguros',
+  producto:'Feria de experimentos de aula',
+  destinatarios:'Comunidad escolar',
+  valoracion:'Observación de explicaciones con datos registrados',
+  alcance_curricular:[{pda:'P1',trabajado_en_proyecto:'Observación guiada',continuidad_posterior:'Modelización cuantitativa'},{pda:'P2',trabajado_en_proyecto:'Registro de pruebas',continuidad_posterior:'Comparación entre variables'}],
+  sesiones:['INTRODUCCION_E_IDENTIFICACION','DISENO_DE_LA_INDAGACION','DESARROLLO_DE_LA_INDAGACION','PRESENTACION_Y_APLICACION'].map((momento,i)=>({
+   momento,meta:'Explorar fenómeno '+(i+1),recursos:['Cuadernos','Pizarrón'],inicio:{min:7,consigna:'Pregunta inicial'},
+   rotaciones:[{min:15,directa:[3],docente:'Guía a 3.º',autonomia:'4.º registra predicciones en cuaderno; al terminar compara con su equipo.'},{min:15,directa:[4],docente:'Guía a 4.º',autonomia:'3.º completa tabla de observación; al terminar revisa datos.'}],
+   tareas:[{grado:3,rotacion:1,pda:['P1'],accion:'Prueba guiada 3.º',evidencia:'Tabla de observación',criterio:'Registra resultados',retro:'Si falta unidad, sugerir indicarla.'},{grado:4,rotacion:2,pda:['P2'],accion:'Análisis comparativo 4.º',evidencia:'Gráfica sencilla',criterio:'Compara mediciones',retro:'Si hay variación, preguntar qué la explica.'}],
+   colaboracion:'Contraste breve entre 3.º y 4.º',apoyos:'Consignas orales',libros:[],cierre:{min:8,consigna:'Síntesis compartida'},avance:'Avance esperado '+(i+1),producto_parcial:'Registro '+(i+1),prepara_siguiente:i<3?'Prepara sesión '+(i+2):'Cierra la indagación'
+  })),
+  instrumento:{titulo:'Escala STEAM',tipo:'Rúbrica',criterios:[{criterio:'Registro con evidencia',grados:[3,4],pda:['P1','P2'],inicial:'Anota sin orden',en_desarrollo:'Registra con guía',logrado:'Registra con claridad',destacado:'Compara y explica variaciones'}]}
+ };
+ const steamPlan=assembleDirect(steamCtx,randomUUID(),steamAnswer);
+ assert.equal(steamPlan.sessions.length,4);
+ assert.equal(steamPlan.teacher_presentation.sessions[0].phase,'Introducción e identificación');
  // Optional LTG omission is non-blocking, transparently recorded and never fabricates justifications.
  const omittedData=response();omittedData.sesiones[0].libros=[];
  const omittedPlan=assembleDirect(context,randomUUID(),omittedData);
@@ -224,6 +302,8 @@ test('missing grades, false references and incorrect duration are rejected, comm
  data.sesiones[0].tareas[0].accion=data.sesiones[0].tareas[1].accion;
  assert.equal(assembleDirect(directContext(sources),randomUUID(),data).teacher_presentation.direct.observations.length,1);
  const partial=directContext({...sources,constraints:{...sources.constraints,selected_pda_ids:['p1']}});
+ data.alcance_curricular=data.alcance_curricular.filter(entry=>entry.pda==='P1');
+ data.instrumento.criterios[0].pda=['P1'];
  for(const s of data.sesiones)for(const task of s.tareas)if(task.grado!==1)task.pda=[];
  const partialPlan=assembleDirect(partial,randomUUID(),data);
  assert.equal(partialPlan.selected_pdas.length,1);
