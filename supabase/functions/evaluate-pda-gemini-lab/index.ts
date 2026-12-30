@@ -5,9 +5,12 @@ import {
 } from "../_shared/curricular-lab-auth.mjs";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import {
+  EVALUATOR_ENGINE_VERSION,
   EVALUATOR_MODEL,
   buildEvaluatorRequestBody,
+  compactCandidatesForPrompt,
   extractEvaluatorUsage,
+  levelFromPertinence,
   parseEvaluatorResponse,
 } from "./core.mjs";
 const GEMINI_KEY = Deno.env.get("Multiplan") || "",
@@ -78,6 +81,7 @@ Deno.serve(async (req: Request) => {
       evidence_basis: r.evidence_basis,
     }));
     const allowedIds = new Set(candidates.map((c: any) => c.pda_id));
+    const { indexToPdaId } = compactCandidatesForPrompt(candidates);
     const requestBody = buildEvaluatorRequestBody({
       problem,
       context,
@@ -132,7 +136,7 @@ Deno.serve(async (req: Request) => {
     if (!response.ok) {
       return json({ code: "GEMINI_API_ERROR", model: MODEL }, 502);
     }
-    const parsedResult = parseEvaluatorResponse(raw, allowedIds);
+    const parsedResult = parseEvaluatorResponse(raw, allowedIds, indexToPdaId);
     if (!parsedResult.ok) {
       return json({ code: parsedResult.code }, parsedResult.status);
     }
@@ -156,19 +160,20 @@ Deno.serve(async (req: Request) => {
         pertinence: 0,
         level: "No pertinente",
         recommended: false,
-        relation_problem: "Sin evaluación válida.",
+        relation_problem: "",
         relation_context: "",
         multigrade_viability: "",
-        justification: "Gemini no devolvió evaluación válida.",
+        justification: "Sin vinculación directa suficiente con la problemática planteada.",
       };
+      const pct = Number(ev.pertinence || 0);
       return {
         ...c,
-        absolute_relevance: Number(ev.pertinence || 0),
-        combined_rank: Number(ev.pertinence || 0),
-        relevance_label: String(ev.level || "No pertinente"),
+        absolute_relevance: pct,
+        combined_rank: pct,
+        relevance_label: String(ev.level || levelFromPertinence(pct)),
         recommendation_status: ev.recommended
           ? "RECOMENDADO"
-          : (Number(ev.pertinence || 0) >= 45
+          : (pct >= 45
             ? "REVISAR"
             : "SIN_VINCULACION_DIRECTA_SUFICIENTE"),
         evidence_basis: "IA:Gemini + corpus oficial",
@@ -210,7 +215,7 @@ Deno.serve(async (req: Request) => {
       }
     }
     return json({
-      engineVersion: "GEMINI-PDA-LAB-V3-AUTH",
+      engineVersion: EVALUATOR_ENGINE_VERSION,
       model: MODEL,
       source: "Supabase official PDA + Gemini semantic evaluation",
       problematicPrimary: true,

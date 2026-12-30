@@ -1,5 +1,8 @@
 export const EVALUATOR_MODEL = "gemini-3.5-flash-lite";
-export const EVALUATOR_MAX_OUTPUT_TOKENS = 16384;
+export const EVALUATOR_ENGINE_VERSION = "GEMINI-PDA-LAB-V4-COMPACT-OFFLINE";
+export const EVALUATOR_CACHE_SCHEMA = "PDA_EVAL_CACHE_V1";
+export const EVALUATOR_MIN_PERTINENCE_TO_REPORT = 45;
+export const EVALUATOR_MAX_OUTPUT_TOKENS = 6144;
 
 export const EVALUATION_SCHEMA = Object.freeze({
   type: "object",
@@ -11,38 +14,38 @@ export const EVALUATION_SCHEMA = Object.freeze({
       items: {
         type: "object",
         additionalProperties: false,
-        required: [
-          "pda_id",
-          "pertinence",
-          "level",
-          "recommended",
-          "relation_problem",
-          "relation_context",
-          "multigrade_viability",
-          "justification",
-        ],
+        required: ["i", "p", "r", "j", "rp", "rc"],
         properties: {
-          pda_id: { type: "string" },
-          pertinence: { type: "integer" },
-          level: {
-            type: "string",
-            enum: ["Alta", "Media", "Baja", "No pertinente"],
-          },
-          recommended: { type: "boolean" },
-          relation_problem: { type: "string" },
-          relation_context: { type: "string" },
-          multigrade_viability: { type: "string" },
-          justification: { type: "string" },
+          i: { type: "integer" },
+          p: { type: "integer" },
+          r: { type: "boolean" },
+          j: { type: "string" },
+          rp: { type: "string" },
+          rc: { type: "string" },
         },
       },
     },
   },
 });
 
+export function levelFromPertinence(pertinence) {
+  const pct = Math.max(0, Math.min(100, Math.round(Number(pertinence) || 0)));
+  if (pct >= 80) return "Alta";
+  if (pct >= 60) return "Media";
+  if (pct >= EVALUATOR_MIN_PERTINENCE_TO_REPORT) return "Baja";
+  return "No pertinente";
+}
+
 export function compactCandidatesForPrompt(candidates) {
   const contents = [];
   const contentIndex = new Map();
-  const items = (Array.isArray(candidates) ? candidates : []).map((c) => {
+  const indexToPdaId = new Map();
+  const pdaIdToIndex = new Map();
+  const items = [];
+  const list = Array.isArray(candidates) ? candidates : [];
+  for (let pos = 0; pos < list.length; pos++) {
+    const c = list[pos];
+    const i = pos + 1;
     const officialContent = String(c.content_official ?? "").trim();
     let idx = contentIndex.get(officialContent);
     if (idx === undefined) {
@@ -50,23 +53,14 @@ export function compactCandidatesForPrompt(candidates) {
       contentIndex.set(officialContent, idx);
       contents.push(officialContent);
     }
-    const item = {
-      pda_id: c.pda_id,
-      g: c.grade,
-      f: c.field,
-      c: idx,
-      pda: c.pda_official,
-    };
-    if (c.semantic_domains != null && String(c.semantic_domains).trim() !== "") {
-      item.dom = c.semantic_domains;
-    }
-    const lex = Number(c.lexical_absolute_relevance || 0);
-    if (Number.isFinite(lex) && lex > 0) {
-      item.lex = Math.round(lex * 100) / 100;
-    }
-    return item;
-  });
-  return { contents, items };
+    const pdaId = String(c.pda_id ?? "").trim();
+    indexToPdaId.set(i, pdaId);
+    pdaIdToIndex.set(pdaId, i);
+    // Compact positional tuple: [i, grade, content_index, pda_official]
+    // Omits repeated pda_id, JSON keys, field, semantic_domains and lexical score.
+    items.push([i, Number(c.grade), idx, String(c.pda_official ?? "").trim()]);
+  }
+  return { contents, items, indexToPdaId, pdaIdToIndex };
 }
 
 export function buildEvaluatorRequestBody({
@@ -79,17 +73,18 @@ export function buildEvaluatorRequestBody({
 }) {
   const compact = compactCandidatesForPrompt(candidates);
   const system =
-    "Eres un evaluador curricular de la Nueva Escuela Mexicana. No crees, reescribas ni corrijas PDA. " +
-    "Evalúa únicamente candidatos oficiales recibidos. La problemática es el criterio principal y el contexto solo valora aplicabilidad. " +
-    "Conserva literalmente cada pda_id. Responde exclusivamente en JSON conforme al esquema indicado. " +
-    "Sé conciso: una frase breve por campo explicativo y descripciones muy breves para candidatos 'No pertinente'.";
+    "Eres evaluador curricular de la Nueva Escuela Mexicana. No crees, reescribas ni corrijas PDA. " +
+    "La problemática es el criterio principal y el contexto solo valora aplicabilidad. " +
+    "Evalúa todos los candidatos oficiales recibidos como tuplas [i, grado, c, pda] (c referencia CONTENIDOS). " +
+    "En evaluations devuelve SOLO candidatos con pertinencia p >= 45 (o el mejor candidato de cada grado si ninguno alcanza 45). " +
+    "Usa el entero i exacto. Campos breves (máx. 1 frase): j=justificación, rp=relación con problemática, rc=uso del contexto (o vacío). " +
+    "No incluyas candidatos 'No pertinente': el sistema los reconstruye automáticamente. Responde solo en JSON conforme al esquema.";
   const prompt =
     `PROBLEMÁTICA:\n${problem}\nCONTEXTO:\n${context}\nINTERESES:\n${interests || "No especificados"}\n` +
     `TIEMPO:\n${sessions} sesiones de ${minutes} minutos.\n` +
-    `CONTENIDOS_OFICIALES (referenciados por índice c):\n${JSON.stringify(compact.contents)}\n` +
-    `CANDIDATOS_OFICIALES:\n${JSON.stringify(compact.items)}\n` +
-    "Devuelve exactamente una evaluación por cada candidato recibido.";
-  return JSON.stringify({
+    `CONTENIDOS:\n${JSON.stringify(compact.contents)}\n` +
+    `CANDIDATOS [i,grado,c,pda]:\n${JSON.stringify(compact.items)}`;
+  const body = JSON.stringify({
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: {
@@ -102,20 +97,26 @@ export function buildEvaluatorRequestBody({
       },
     },
   });
+  return body;
 }
 
 export function extractEvaluatorUsage(raw, latencyMs) {
   const counts = raw?.usageMetadata ?? {};
   const metric = (k) => (Number.isSafeInteger(counts[k]) ? counts[k] : null);
+  const prompt_tokens = metric("promptTokenCount");
+  const output_tokens = metric("candidatesTokenCount");
+  const total_tokens = metric("totalTokenCount");
+  const reported = prompt_tokens !== null || output_tokens !== null || total_tokens !== null;
   return {
-    prompt_tokens: metric("promptTokenCount"),
-    output_tokens: metric("candidatesTokenCount"),
-    total_tokens: metric("totalTokenCount"),
+    prompt_tokens,
+    output_tokens,
+    total_tokens,
     latency_ms: Number.isFinite(latencyMs) ? Math.round(latencyMs) : null,
+    usage_status: reported ? "REPORTED" : "UNKNOWN",
   };
 }
 
-export function parseEvaluatorResponse(raw, allowedIds) {
+export function parseEvaluatorResponse(raw, allowedIds, indexToPdaId = null) {
   const parts = raw?.candidates?.[0]?.content?.parts;
   const text = Array.isArray(parts)
     ? parts.filter((p) => !p?.thought).map((p) => p?.text || "").join("")
@@ -140,9 +141,96 @@ export function parseEvaluatorResponse(raw, allowedIds) {
   }
   const byId = new Map();
   for (const ev of parsed.evaluations) {
-    if (!ev || typeof ev !== "object" || !allowedIds.has(ev.pda_id)) continue;
-    const pct = Math.max(0, Math.min(100, Number(ev.pertinence) || 0));
-    byId.set(ev.pda_id, { ...ev, pertinence: pct });
+    if (!ev || typeof ev !== "object") continue;
+    // Support compact V4 shape {i,p,r,j,rp,rc} and legacy V3 shape {pda_id,pertinence,...}.
+    let pdaId = null;
+    if (Number.isSafeInteger(ev.i) && indexToPdaId instanceof Map) {
+      pdaId = indexToPdaId.get(ev.i) ?? null;
+    } else if (typeof ev.pda_id === "string") {
+      pdaId = ev.pda_id;
+    }
+    if (!pdaId || !allowedIds.has(pdaId)) continue;
+    const rawPct = ev.p !== undefined ? ev.p : ev.pertinence;
+    const pct = Math.max(0, Math.min(100, Math.round(Number(rawPct) || 0)));
+    const recommended = ev.r !== undefined ? Boolean(ev.r) : Boolean(ev.recommended);
+    const justification = String(ev.j !== undefined ? ev.j : (ev.justification ?? ""));
+    const relation_problem = String(ev.rp !== undefined ? ev.rp : (ev.relation_problem ?? ""));
+    const relation_context = String(ev.rc !== undefined ? ev.rc : (ev.relation_context ?? ""));
+    const level = ev.level ? String(ev.level) : levelFromPertinence(pct);
+    const multigrade_viability = String(ev.multigrade_viability ?? "");
+    byId.set(pdaId, {
+      pda_id: pdaId,
+      pertinence: pct,
+      level,
+      recommended,
+      relation_problem,
+      relation_context,
+      multigrade_viability,
+      justification,
+    });
   }
   return { ok: true, byId };
+}
+
+function normCacheText(value) {
+  return String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+async function sha256Hex(input) {
+  const bytes = new TextEncoder().encode(input);
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export async function buildCatalogFingerprint(candidates) {
+  const rows = (Array.isArray(candidates) ? candidates : [])
+    .map((c) => [
+      String(c.pda_id ?? "").trim(),
+      Number(c.grade) || 0,
+      String(c.field ?? "").trim(),
+      String(c.content_official ?? "").trim(),
+      String(c.pda_official ?? "").trim(),
+    ])
+    .sort((a, b) => a[0].localeCompare(b[0]));
+  return sha256Hex(JSON.stringify(rows));
+}
+
+export async function buildEvaluatorCacheKey({
+  userId,
+  grades,
+  problem,
+  context,
+  interests,
+  sessions,
+  minutes,
+  candidates,
+  linkedProjectsFingerprint = "",
+  evaluatorVersion = EVALUATOR_ENGINE_VERSION,
+  model = EVALUATOR_MODEL,
+}) {
+  const userScope = String(userId ?? "").trim();
+  if (!userScope) throw new Error("CACHE_USER_SCOPE_REQUIRED");
+  const normalizedGrades = [...new Set((Array.isArray(grades) ? grades : []).map(Number).filter((g) => g >= 1 && g <= 6))].sort((a, b) => a - b);
+  const catalogFingerprint = await buildCatalogFingerprint(candidates);
+  const payload = {
+    cache_schema: EVALUATOR_CACHE_SCHEMA,
+    evaluator_version: String(evaluatorVersion),
+    model: String(model),
+    rpc: "evaluate_pda_relevance_lab_v5",
+    user_scope: await sha256Hex(userScope),
+    grades: normalizedGrades,
+    problem: normCacheText(problem),
+    context: normCacheText(context),
+    interests: normCacheText(interests),
+    sessions: Number(sessions) || 0,
+    minutes: Number(minutes) || 0,
+    catalog_fingerprint: catalogFingerprint,
+    linked_projects_fingerprint: String(linkedProjectsFingerprint ?? ""),
+  };
+  return {
+    cache_key: await sha256Hex(JSON.stringify(payload)),
+    catalog_fingerprint: catalogFingerprint,
+    cache_schema: EVALUATOR_CACHE_SCHEMA,
+    evaluator_version: payload.evaluator_version,
+  };
 }

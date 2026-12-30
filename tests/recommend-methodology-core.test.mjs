@@ -1,17 +1,41 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { deterministic, METHODS } from "../supabase/functions/recommend-methodology-v1/methodology-core.mjs";
-import { extractRecommendationUsage } from "../supabase/functions/recommend-methodology-v1/model-response.mjs";
+import {
+  extractRecommendationUsage,
+  METHODOLOGY_RESPONSE_SCHEMA,
+  parseModelRecommendation,
+} from "../supabase/functions/recommend-methodology-v1/model-response.mjs";
 
-test("extractRecommendationUsage extracts token counts and latency safely", () => {
+test("extractRecommendationUsage extracts token counts, latency and honest REPORTED/UNKNOWN status", () => {
   assert.deepEqual(
     extractRecommendationUsage({ usageMetadata: { promptTokenCount: 250, candidatesTokenCount: 120, totalTokenCount: 370 } }, 1420.4),
-    { prompt_tokens: 250, output_tokens: 120, total_tokens: 370, latency_ms: 1420 },
+    { prompt_tokens: 250, output_tokens: 120, total_tokens: 370, latency_ms: 1420, usage_status: "REPORTED" },
   );
   assert.deepEqual(
     extractRecommendationUsage({}, null),
-    { prompt_tokens: null, output_tokens: null, total_tokens: null, latency_ms: null },
+    { prompt_tokens: null, output_tokens: null, total_tokens: null, latency_ms: null, usage_status: "UNKNOWN" },
   );
+});
+
+test("METHODOLOGY_RESPONSE_SCHEMA uses lowercase JSON Schema and parseModelRecommendation handles clean and fenced JSON", () => {
+  const ids = METHODS.map(({ id }) => id);
+  assert.equal(METHODOLOGY_RESPONSE_SCHEMA.type, "object");
+  assert.equal(METHODOLOGY_RESPONSE_SCHEMA.additionalProperties, false);
+  assert.deepEqual(METHODOLOGY_RESPONSE_SCHEMA.properties.recommended_id.enum, ids);
+
+  const payload = {
+    recommended_id: "aprendizaje_servicio",
+    reason: "Conecta el aprendizaje curricular con un servicio escolar.",
+    evidence: ["Residuos en el patio"],
+    ranking: ids.map((id, idx) => ({ id, score: 85 - idx * 10, reason: "Ajuste " + id })),
+  };
+  const fenced = {
+    candidates: [{ content: { parts: [{ text: "```json\n" + JSON.stringify(payload) + "\n```" }] } }],
+  };
+  assert.deepEqual(parseModelRecommendation(fenced, ids), payload);
+  assert.throws(() => parseModelRecommendation({ candidates: [{ content: { parts: [{ text: '{"recommended_id":"bad"}' }] } }] }, ids), /GEMINI_BAD_SHAPE/);
+  assert.throws(() => parseModelRecommendation({ candidates: [{ content: { parts: [{ text: 'not-json' }] } }] }, ids), /GEMINI_BAD_JSON/);
 });
 
 test("methodology candidate preserves the four existing options and ranking contract", () => {

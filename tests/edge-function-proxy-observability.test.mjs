@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createEdgeFunctionProxy } from "../lib/consolidation-r1/edge-function-proxy.mjs";
+import { DOCX_EXPORT_UI } from "../lib/v0124/docx-export-ui.mjs";
+import { authInjection } from "../lib/consolidation-r1/ui/auth-ui.mjs";
 
 const labEnv = { MULTIPLAN_AUTH_LAB_ENABLED: "1", SUPABASE_URL: "https://uttzuegoegquowakyfoh.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_synthetic" };
 
@@ -57,4 +59,36 @@ test("proxy propagates sanitized usage headers on HTTP 200 responses", async () 
   assert.equal(result.headers["x-multiplan-usage-output-tokens"], "140");
   assert.equal(result.headers["x-multiplan-usage-total-tokens"], "450");
   assert.equal(result.headers["x-multiplan-usage-latency-ms"], "2150");
+});
+
+test("proxy propagates degraded_reason and UNKNOWN usage_status without turning null tokens into zero", async () => {
+  const { result } = await invoke(new Response(JSON.stringify({
+    recommended_id: "abp",
+    model: "deterministic-methodology-recommender-v1",
+    degraded: true,
+    degraded_reason: "GEMINI_BAD_JSON",
+    usage: { prompt_tokens: null, output_tokens: null, total_tokens: null, latency_ms: 1840, usage_status: "UNKNOWN" },
+  }), { status: 200 }), "/api/methodology-recommendation");
+  assert.equal(result.status, 200);
+  assert.equal(result.headers["x-multiplan-degraded-reason"], "GEMINI_BAD_JSON");
+  assert.equal(result.headers["x-multiplan-usage-status"], "UNKNOWN");
+  assert.equal(result.headers["x-multiplan-usage-latency-ms"], "1840");
+  assert.equal(result.headers["x-multiplan-usage-prompt-tokens"], undefined);
+  assert.equal(result.headers["x-multiplan-usage-total-tokens"], undefined);
+});
+
+test("floating DOCX button sits cleanly above #mpUserBadge with no vertical overlap", () => {
+  const authHtml = authInjection();
+  const badgeMatch = authHtml.match(/#mpUserBadge\{[^}]*bottom:(\d+)px[^}]*z-index:(\d+)/);
+  const fabMatch = DOCX_EXPORT_UI.match(/#mpDocxFab\{[^}]*bottom:(\d+)px[^}]*z-index:(\d+)/);
+  const mediaStart = DOCX_EXPORT_UI.indexOf("@media(max-width:760px){");
+  const mediaSlice = mediaStart >= 0 ? DOCX_EXPORT_UI.slice(mediaStart) : "";
+  const fabMobileMatch = mediaSlice.match(/#mpDocxFab\{[^}]*bottom:(\d+)px/);
+  assert.ok(badgeMatch && fabMatch && fabMobileMatch);
+  const badgeBottom = Number(badgeMatch[1]);
+  const fabBottom = Number(fabMatch[1]);
+  const fabMobileBottom = Number(fabMobileMatch[1]);
+  assert.ok(fabBottom - badgeBottom >= 56, `Expected >=56px vertical clearance, got ${fabBottom - badgeBottom}px`);
+  assert.ok(fabMobileBottom - badgeBottom >= 52, `Expected >=52px mobile clearance, got ${fabMobileBottom - badgeBottom}px`);
+  assert.ok(Number(fabMatch[2]) < Number(badgeMatch[2]));
 });

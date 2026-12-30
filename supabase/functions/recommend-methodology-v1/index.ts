@@ -1,7 +1,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { deterministic, METHODS } from "./methodology-core.mjs";
-import { extractRecommendationUsage, parseModelRecommendation } from "./model-response.mjs";
+import {
+  extractRecommendationUsage,
+  METHODOLOGY_RESPONSE_SCHEMA,
+  parseModelRecommendation,
+} from "./model-response.mjs";
 import {
   createCurricularLabAuthContext,
   curricularCorsHeaders,
@@ -15,27 +19,6 @@ const json = (b: unknown, s = 200) =>
     status: s,
     headers: { ...CORS, "content-type": "application/json" },
   });
-const schema = {
-  type: "OBJECT",
-  properties: {
-    recommended_id: { type: "STRING", enum: METHODS.map((m) => m.id) },
-    reason: { type: "STRING" },
-    evidence: { type: "ARRAY", items: { type: "STRING" } },
-    ranking: {
-      type: "ARRAY",
-      items: {
-        type: "OBJECT",
-        properties: {
-          id: { type: "STRING", enum: METHODS.map((m) => m.id) },
-          score: { type: "INTEGER" },
-          reason: { type: "STRING" },
-        },
-        required: ["id", "score", "reason"],
-      },
-    },
-  },
-  required: ["recommended_id", "reason", "evidence", "ranking"],
-};
 async function modelCall(model: string, body: any, timeout: number) {
   const prompt = {
     instruction:
@@ -50,36 +33,93 @@ async function modelCall(model: string, body: any, timeout: number) {
     pdas: Array.isArray(body.pdas) ? body.pdas.slice(0, 20) : [],
   };
   const startedAt = Date.now();
-  const r = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": GEMINI },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{
-            text:
-              "Eres especialista en metodologías de la Nueva Escuela Mexicana y planeación multigrado. Distingue con precisión ABP, indagación STEAM, Aprendizaje Servicio y Proyectos Comunitarios.",
-          }],
-        },
-        contents: [{ role: "user", parts: [{ text: JSON.stringify(prompt) }] }],
-        generationConfig: {
-          temperature: 0.15,
-          maxOutputTokens: 1200,
-          responseMimeType: "application/json",
-          responseSchema: schema,
-        },
-      }),
-      signal: AbortSignal.timeout(timeout),
-    },
-  );
-  if (!r.ok) throw new Error(`GEMINI_${r.status}`);
+  let r: Response;
+  try {
+    r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": GEMINI },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{
+              text:
+                "Eres especialista en metodologías de la Nueva Escuela Mexicana y planeación multigrado. Distingue con precisión ABP, indagación STEAM, Aprendizaje Servicio y Proyectos Comunitarios.",
+            }],
+          },
+          contents: [{ role: "user", parts: [{ text: JSON.stringify(prompt) }] }],
+          generationConfig: {
+            temperature: 0.15,
+            maxOutputTokens: 2048,
+            responseFormat: {
+              text: {
+                mimeType: "APPLICATION_JSON",
+                schema: METHODOLOGY_RESPONSE_SCHEMA,
+              },
+            },
+          },
+        }),
+        signal: AbortSignal.timeout(timeout),
+      },
+    );
+  } catch (e) {
+    const elapsedMs = Date.now() - startedAt;
+    const err = e instanceof Error ? e : new Error("PROVIDER_OR_RESPONSE_FAILURE");
+    (err as any).latencyMs = elapsedMs;
+    (err as any).usage = {
+      prompt_tokens: null,
+      output_tokens: null,
+      total_tokens: null,
+      latency_ms: elapsedMs,
+      usage_status: "UNKNOWN",
+    };
+    throw err;
+  }
+  const elapsedMs = Date.now() - startedAt;
+  if (!r.ok) {
+    const err = new Error(`GEMINI_${r.status}`);
+    (err as any).latencyMs = elapsedMs;
+    (err as any).usage = {
+      prompt_tokens: null,
+      output_tokens: null,
+      total_tokens: null,
+      latency_ms: elapsedMs,
+      usage_status: "UNKNOWN",
+    };
+    throw err;
+  }
   let raw: unknown;
-  try { raw = await r.json(); } catch { throw new Error("GEMINI_BAD_JSON"); }
-  const out = parseModelRecommendation(raw, METHODS.map((m) => m.id));
-  return { out, usage: extractRecommendationUsage(raw, Date.now() - startedAt) };
+  try { raw = await r.json(); } catch {
+    const err = new Error("GEMINI_BAD_JSON");
+    (err as any).latencyMs = elapsedMs;
+    (err as any).usage = {
+      prompt_tokens: null,
+      output_tokens: null,
+      total_tokens: null,
+      latency_ms: elapsedMs,
+      usage_status: "UNKNOWN",
+    };
+    throw err;
+  }
+  const usage = extractRecommendationUsage(raw, elapsedMs);
+  let out: unknown;
+  try {
+    out = parseModelRecommendation(raw, METHODS.map((m) => m.id));
+  } catch (e) {
+    const err = e instanceof Error ? e : new Error("GEMINI_BAD_SHAPE");
+    (err as any).latencyMs = elapsedMs;
+    (err as any).usage = usage;
+    throw err;
+  }
+  return { out, usage };
 }
-function clean(out: any, model: string, degraded = false, usage: any = null) {
+function clean(
+  out: any,
+  model: string,
+  degraded = false,
+  usage: any = null,
+  degradedReason: string | null = null,
+) {
   const ids = new Set(METHODS.map((m) => m.id));
   const ranking = (Array.isArray(out.ranking) ? out.ranking : []).filter((
     x: any,
@@ -92,6 +132,13 @@ function clean(out: any, model: string, degraded = false, usage: any = null) {
   const recommended = ids.has(out.recommended_id)
     ? out.recommended_id
     : (ranking[0]?.id || "abp");
+  const normalizedUsage = usage ?? {
+    prompt_tokens: null,
+    output_tokens: null,
+    total_tokens: null,
+    latency_ms: null,
+    usage_status: "UNKNOWN",
+  };
   return {
     recommended_id: recommended,
     recommended_label: METHODS.find((m) => m.id === recommended)?.label,
@@ -102,7 +149,8 @@ function clean(out: any, model: string, degraded = false, usage: any = null) {
     teacher_choice_required: true,
     model,
     degraded,
-    usage: usage ?? { prompt_tokens: 0, output_tokens: 0, total_tokens: 0, latency_ms: 0 },
+    ...(degradedReason ? { degraded_reason: degradedReason } : {}),
+    usage: normalizedUsage,
   };
 }
 Deno.serve(async (req) => {
@@ -124,21 +172,37 @@ Deno.serve(async (req) => {
     if (!Array.isArray(body.pdas) || !body.pdas.length) {
       return json({ code: "PDA_SELECTION_REQUIRED" }, 400);
     }
+    let degradedReason = "PROVIDER_OR_RESPONSE_FAILURE";
+    let degradedUsage: any = {
+      prompt_tokens: null,
+      output_tokens: null,
+      total_tokens: null,
+      latency_ms: null,
+      usage_status: "UNKNOWN",
+    };
     try {
       const result = await modelCall(PRIMARY, body, 30000);
       return json(clean(result.out, PRIMARY, false, result.usage));
     } catch (e) {
       // Never log provider response bodies, prompt contents or credentials.
       const message = e instanceof Error ? e.message : "";
-      const category = /^GEMINI_(?:[1-5][0-9]{2}|BAD_JSON|BAD_SHAPE|EMPTY)$/.test(message)
+      degradedReason = /^GEMINI_(?:[1-5][0-9]{2}|BAD_JSON|BAD_SHAPE|EMPTY)$/.test(message)
         ? message
         : e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")
         ? "PROVIDER_TIMEOUT"
         : "PROVIDER_OR_RESPONSE_FAILURE";
-      console.warn(JSON.stringify({ event: "methodology_degraded", model: PRIMARY, category }));
+      if ((e as any)?.usage && typeof (e as any).usage === "object") {
+        degradedUsage = (e as any).usage;
+      }
+      console.warn(JSON.stringify({
+        event: "methodology_degraded",
+        model: PRIMARY,
+        category: degradedReason,
+        usage_status: degradedUsage.usage_status,
+      }));
     }
     const d = deterministic(body);
-    return json(clean(d, d.model, true));
+    return json(clean(d, d.model, true, degradedUsage, degradedReason));
   } catch (e) {
     const error = e as Error;
     const message = String(error?.message || "");

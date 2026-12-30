@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import {
   EVALUATION_SCHEMA,
   EVALUATOR_MAX_OUTPUT_TOKENS,
+  buildCatalogFingerprint,
+  buildEvaluatorCacheKey,
   buildEvaluatorRequestBody,
   compactCandidatesForPrompt,
   extractEvaluatorUsage,
+  levelFromPertinence,
   parseEvaluatorResponse,
 } from '../supabase/functions/evaluate-pda-gemini-lab/core.mjs';
 
@@ -35,7 +38,7 @@ function make120Candidates() {
   return out;
 }
 
-test('buildEvaluatorRequestBody uses structured JSON schema and reduces redundant context across 120 candidates', () => {
+test('buildEvaluatorRequestBody uses compact indexed tuples and sparse schema keeping all 120 candidates', () => {
   const candidates = make120Candidates();
   const legacySize = JSON.stringify(candidates).length;
   const compact = compactCandidatesForPrompt(candidates);
@@ -43,12 +46,15 @@ test('buildEvaluatorRequestBody uses structured JSON schema and reduces redundan
   assert.equal(compact.items.length, 120);
   const compactSize = JSON.stringify(compact.contents).length + JSON.stringify(compact.items).length;
   const reductionPct = ((legacySize - compactSize) / legacySize) * 100;
-  assert.ok(reductionPct > 30, `Expected >30% payload reduction, got ${reductionPct.toFixed(1)}%`);
+  assert.ok(reductionPct > 50, `Expected >50% payload reduction, got ${reductionPct.toFixed(1)}%`);
 
   for (let i = 0; i < candidates.length; i++) {
-    assert.equal(compact.items[i].pda_id, candidates[i].pda_id);
-    assert.equal(compact.contents[compact.items[i].c], candidates[i].content_official);
-    assert.equal(compact.items[i].pda, candidates[i].pda_official);
+    const [idx, grade, cIdx, pda] = compact.items[i];
+    assert.equal(idx, i + 1);
+    assert.equal(compact.indexToPdaId.get(idx), candidates[i].pda_id);
+    assert.equal(grade, candidates[i].grade);
+    assert.equal(compact.contents[cIdx], candidates[i].content_official);
+    assert.equal(pda, candidates[i].pda_official);
   }
 
   const body = JSON.parse(buildEvaluatorRequestBody({
@@ -65,9 +71,15 @@ test('buildEvaluatorRequestBody uses structured JSON schema and reduces redundan
   assert.equal(body.generationConfig.responseFormat.text.schema.additionalProperties, false);
 });
 
-test('parseEvaluatorResponse validates JSON, ignores unknown IDs, extracts usage and hides raw text on failure', () => {
+test('parseEvaluatorResponse resolves compact indices, reconstructs level, keeps legacy compatibility and validates usage status', () => {
+  const candidates = [
+    { pda_id: 'P-1', grade: 1, field: 'SPC', content_official: 'C1', pda_official: 'PDA 1' },
+    { pda_id: 'P-2', grade: 2, field: 'SPC', content_official: 'C2', pda_official: 'PDA 2' },
+  ];
   const allowed = new Set(['P-1', 'P-2']);
-  const validRaw = {
+  const { indexToPdaId } = compactCandidatesForPrompt(candidates);
+
+  const compactRaw = {
     usageMetadata: { promptTokenCount: 900, candidatesTokenCount: 300, totalTokenCount: 1200 },
     candidates: [{
       content: {
@@ -76,8 +88,8 @@ test('parseEvaluatorResponse validates JSON, ignores unknown IDs, extracts usage
           {
             text: JSON.stringify({
               evaluations: [
-                { pda_id: 'P-1', pertinence: 140, level: 'Alta', recommended: true, relation_problem: 'Alta', relation_context: 'Viable', multigrade_viability: 'Alta', justification: 'Pertinente' },
-                { pda_id: 'FAKE-ID', pertinence: 90, level: 'Alta', recommended: true, relation_problem: 'x', relation_context: 'x', multigrade_viability: 'x', justification: 'x' },
+                { i: 1, p: 140, r: true, j: 'Pertinente al patio', rp: 'Atiende residuos', rc: 'Viable rural' },
+                { i: 999, p: 90, r: true, j: 'Fake', rp: 'x', rc: 'x' },
               ],
             }),
           },
@@ -85,21 +97,97 @@ test('parseEvaluatorResponse validates JSON, ignores unknown IDs, extracts usage
       },
     }],
   };
-  const parsed = parseEvaluatorResponse(validRaw, allowed);
+  const parsed = parseEvaluatorResponse(compactRaw, allowed, indexToPdaId);
   assert.equal(parsed.ok, true);
   assert.equal(parsed.byId.size, 1);
-  assert.equal(parsed.byId.get('P-1').pertinence, 100);
-  assert.equal(parsed.byId.has('FAKE-ID'), false);
-  assert.deepEqual(extractEvaluatorUsage(validRaw, 1234.6), {
+  assert.deepEqual(parsed.byId.get('P-1'), {
+    pda_id: 'P-1',
+    pertinence: 100,
+    level: 'Alta',
+    recommended: true,
+    relation_problem: 'Atiende residuos',
+    relation_context: 'Viable rural',
+    multigrade_viability: '',
+    justification: 'Pertinente al patio',
+  });
+  assert.equal(parsed.byId.has('P-2'), false);
+  assert.equal(levelFromPertinence(82), 'Alta');
+  assert.equal(levelFromPertinence(65), 'Media');
+  assert.equal(levelFromPertinence(45), 'Baja');
+  assert.equal(levelFromPertinence(44), 'No pertinente');
+
+  assert.deepEqual(extractEvaluatorUsage(compactRaw, 1234.6), {
     prompt_tokens: 900,
     output_tokens: 300,
     total_tokens: 1200,
     latency_ms: 1235,
+    usage_status: 'REPORTED',
+  });
+  assert.deepEqual(extractEvaluatorUsage({}, 500), {
+    prompt_tokens: null,
+    output_tokens: null,
+    total_tokens: null,
+    latency_ms: 500,
+    usage_status: 'UNKNOWN',
   });
 
-  const badJson = parseEvaluatorResponse({ candidates: [{ content: { parts: [{ text: '{"evaluations":[{"pda_id":"P-1"' }] } }] }, allowed);
+  // Legacy V3 shape remains accepted.
+  const legacyRaw = {
+    candidates: [{
+      content: {
+        parts: [{
+          text: JSON.stringify({
+            evaluations: [
+              { pda_id: 'P-2', pertinence: 72, level: 'Media', recommended: false, relation_problem: 'Rel', relation_context: 'Ctx', multigrade_viability: 'Alta', justification: 'Ok' },
+            ],
+          }),
+        }],
+      },
+    }],
+  };
+  const parsedLegacy = parseEvaluatorResponse(legacyRaw, allowed, indexToPdaId);
+  assert.equal(parsedLegacy.ok, true);
+  assert.equal(parsedLegacy.byId.get('P-2').pertinence, 72);
+  assert.equal(parsedLegacy.byId.get('P-2').level, 'Media');
+
+  const badJson = parseEvaluatorResponse({ candidates: [{ content: { parts: [{ text: '{"evaluations":[{"i":1' }] } }] }, allowed, indexToPdaId);
   assert.deepEqual(badJson, { ok: false, code: 'GEMINI_BAD_JSON', status: 502 });
 
-  const badShape = parseEvaluatorResponse({ candidates: [{ content: { parts: [{ text: '{"wrong":[]}' }] } }] }, allowed);
+  const badShape = parseEvaluatorResponse({ candidates: [{ content: { parts: [{ text: '{"wrong":[]}' }] } }] }, allowed, indexToPdaId);
   assert.deepEqual(badShape, { ok: false, code: 'GEMINI_BAD_SHAPE', status: 502 });
+});
+
+test('buildEvaluatorCacheKey is deterministic and invalidates on user, context, version or catalog changes', async () => {
+  const candidates = make120Candidates();
+  const base = {
+    userId: 'teacher-a',
+    grades: [6, 1, 2, 3, 4, 5],
+    problem: 'Residuos  en el Patio',
+    context: 'Escuela rural',
+    interests: '',
+    sessions: 5,
+    minutes: 50,
+    candidates,
+  };
+  const k1 = await buildEvaluatorCacheKey(base);
+  const k2 = await buildEvaluatorCacheKey({
+    ...base,
+    grades: [1, 2, 3, 4, 5, 6],
+    problem: 'residuos en el patio',
+  });
+  assert.equal(k1.cache_key, k2.cache_key);
+  assert.equal(k1.catalog_fingerprint, await buildCatalogFingerprint(candidates));
+
+  const kOtherUser = await buildEvaluatorCacheKey({ ...base, userId: 'teacher-b' });
+  assert.notEqual(k1.cache_key, kOtherUser.cache_key);
+
+  const kOtherVersion = await buildEvaluatorCacheKey({ ...base, evaluatorVersion: 'V5-NEXT' });
+  assert.notEqual(k1.cache_key, kOtherVersion.cache_key);
+
+  const modifiedCatalog = candidates.map((c, idx) => idx === 0 ? { ...c, pda_official: c.pda_official + ' actualizado' } : c);
+  const kOtherCatalog = await buildEvaluatorCacheKey({ ...base, candidates: modifiedCatalog });
+  assert.notEqual(k1.cache_key, kOtherCatalog.cache_key);
+  assert.notEqual(k1.catalog_fingerprint, kOtherCatalog.catalog_fingerprint);
+
+  await assert.rejects(() => buildEvaluatorCacheKey({ ...base, userId: '' }), /CACHE_USER_SCOPE_REQUIRED/);
 });
