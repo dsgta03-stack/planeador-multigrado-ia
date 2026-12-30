@@ -12,7 +12,7 @@ import {planRunRequestHash,PLAN_RUN_ENGINE,PLAN_RUN_PREFLIGHT_VERSION} from '../
 import {canonicalPlanHash} from '../lib/v0125/blueprint-canonical-adapter.mjs';
 import {SNAPSHOT_VERSION,TERMINAL_OUTCOME_VERSION} from '../lib/v0124/history-fidelity.mjs';
 import {renderTeacherSessions} from '../lib/consolidation-r1/ui/teacher-presentation-ui.mjs';
-import {directContext,assembleDirect,DIRECT_VERSION} from '../lib/consolidation-r1/direct-plan.mjs';
+import {directContext,assembleDirect,DIRECT_VERSION,directSystem,buildSessionTimeBudget,reconcileSessionTimings} from '../lib/consolidation-r1/direct-plan.mjs';
 import {buildPipelineSourcesFromProductionRequest} from '../shadow/router-integration-v1/source-adapter.mjs';
 import {createSupabaseCurriculumLookup} from '../shadow/router-integration-v1/supabase-curriculum.mjs';
 
@@ -153,6 +153,10 @@ test('offline: signed Shadow, lost ACK, restart, owner history, persisted snapsh
  assert.match(view,/Libro de prueba/);assert.match(view,/12–13/);assert.doesNotMatch(view,/999|Incorrecto/);
  const req=fx.calls[0],prompt=JSON.parse(req.contents[0].parts[0].text);
  assert.equal(prompt.libros.length,1);assert.equal(prompt.pda.length,6);
+ assert.deepEqual(prompt.presupuesto_tiempo,{minutos_sesion:50,inicio_min:7,rotaciones_min:[12,12,11],grupos_sugeridos:[[1,2],[3,4],[5,6]],cierre_min:8,regla:'Diseña actividades viables para este presupuesto; la suma exacta de inicio + rotaciones + cierre debe ser 50 minutos.'});
+ assert.match(directSystem,/productos inconexos/i);
+ assert.match(directSystem,/seguridad e higiene/i);
+ assert.match(directSystem,/trabajo autónomo/i);
  assert.doesNotMatch(JSON.stringify(prompt),/NO COPIAR|Incorrecto|999/);
  const payload={plan,canonical_plan_hash:detail.canonical_plan_hash};
  const word=await request('/api/export/docx',payload);
@@ -169,7 +173,7 @@ test('missing grades, false references and incorrect duration are rejected, comm
  const {sources}=await buildPipelineSourcesFromProductionRequest(input,{curriculumLookup});
  const context=directContext(sources,input.ltg);
  for(const [mutate,code] of [
-  [s=>s.tareas.pop(),'DIRECT_GRADES'],[s=>s.inicio.min++,'DIRECT_TIMING'],[s=>s.tareas[0].pda=['P3'],'DIRECT_PDA_REFERENCE'],
+  [s=>s.tareas.pop(),'DIRECT_GRADES'],[s=>s.inicio.min=90,'DIRECT_TIMING'],[s=>s.inicio.min=0,'DIRECT_TIMING'],[s=>s.tareas[0].pda=['P3'],'DIRECT_PDA_REFERENCE'],
   [s=>s.libros[0].ref='fake','DIRECT_LTG_REFERENCE'],[s=>s.libros=[],'DIRECT_LTG_COVERAGE'],
   [s=>s.tareas[0].evidencia='','DIRECT_INCOMPLETE'],
   [s=>s.libros[0].adaptacion='Ve a la página 999','DIRECT_LTG_REFERENCE'],
@@ -177,6 +181,26 @@ test('missing grades, false references and incorrect duration are rejected, comm
  ]){
   const data=response();mutate(data.sesiones[0]);assert.throws(()=>assembleDirect(context,randomUUID(),data),{code});
  }
+ // Moderate deviation (like run 2492a2b0: 10+15+15+10+15=65 for 50 min) reconciles proportionally without mutating original response.
+ const drifted=response();
+ for(const s of drifted.sesiones){s.inicio.min=10;s.rotaciones[0].min=15;s.rotaciones[1].min=15;s.rotaciones[2].min=10;s.cierre.min=15;}
+ const beforeHash=JSON.stringify(drifted);
+ const reconciled=assembleDirect(context,randomUUID(),drifted);
+ assert.equal(JSON.stringify(drifted),beforeHash);
+ assert.equal(reconciled.traceability.timing_adjustments.length,5);
+ assert.deepEqual(reconciled.traceability.timing_adjustments[0].adjusted,{inicio:8,rotaciones:[12,11,8],cierre:11,total:50});
+ assert.match(reconciled.teacher_presentation.sessions[0].teacher_narrative,/^Inicio · 8 min\./);
+ assert.match(reconciled.teacher_presentation.sessions[0].closure_narrative,/^Cierre · 11 min\./);
+ assert.match(reconciled.teacher_presentation.direct.observations[0],/65 min.*50 min/);
+ for(const mins of [30,45,50,60,90]){
+  for(const count of [1,2,3,4,5,6]){
+   const b=buildSessionTimeBudget(mins,Array.from({length:count},(_,i)=>i+1));
+   assert.equal(b.inicio+b.rotaciones.reduce((a,x)=>a+x,0)+b.cierre,mins);
+   assert.ok(b.inicio>=3&&b.cierre>=3&&b.rotaciones.every(r=>r>=3));
+   assert.equal(b.grupos.flat().length,count);
+  }
+ }
+ assert.throws(()=>reconcileSessionTimings({inicio:{min:40},rotaciones:[{min:40},{min:40}],cierre:{min:20}},50,1),{code:'DIRECT_TIMING'});
  assert.throws(()=>directContext(sources,[{project_id:'book1',pda_id:'p2'}]),{code:'DIRECT_LTG_SELECTION'});
  const data=response();data.sesiones[0].libros=[];
  data.sesiones[0].tareas[0].accion=data.sesiones[0].tareas[1].accion;
@@ -196,6 +220,8 @@ test('one billable submission even with concurrent clients, incomplete response 
  const parallel=await Promise.all([go(),go()]);
  assert.ok(parallel.some(r=>r.status===422));
  assert.equal(fx.runs.get(id).validator_json.r5_terminal_outcome.reason,'DIRECT_SESSION_COUNT');
+ assert.ok([...fx.objects.keys()].some(p=>p.endsWith('/received.json')));
+ assert.ok([...fx.objects.keys()].some(p=>p.endsWith('/result.json')));
  assert.equal((await go()).status,409);
  assert.equal(fx.calls.length,1);assert.equal(fx.runs.size,1);
 });

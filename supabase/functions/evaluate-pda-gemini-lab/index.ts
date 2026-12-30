@@ -4,8 +4,14 @@ import {
   curricularCorsHeaders,
 } from "../_shared/curricular-lab-auth.mjs";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+import {
+  EVALUATOR_MODEL,
+  buildEvaluatorRequestBody,
+  extractEvaluatorUsage,
+  parseEvaluatorResponse,
+} from "./core.mjs";
 const GEMINI_KEY = Deno.env.get("Multiplan") || "",
-  MODEL = "gemini-3.5-flash-lite";
+  MODEL = EVALUATOR_MODEL;
 
 const cors = curricularCorsHeaders(Deno.env);
 function json(body: unknown, status = 200) {
@@ -14,41 +20,6 @@ function json(body: unknown, status = 200) {
     headers: { ...cors, "content-type": "application/json" },
   });
 }
-const schema = {
-  type: "OBJECT",
-  properties: {
-    evaluations: {
-      type: "ARRAY",
-      items: {
-        type: "OBJECT",
-        properties: {
-          pda_id: { type: "STRING" },
-          pertinence: { type: "INTEGER", minimum: 0, maximum: 100 },
-          level: {
-            type: "STRING",
-            enum: ["Alta", "Media", "Baja", "No pertinente"],
-          },
-          recommended: { type: "BOOLEAN" },
-          relation_problem: { type: "STRING" },
-          relation_context: { type: "STRING" },
-          multigrade_viability: { type: "STRING" },
-          justification: { type: "STRING" },
-        },
-        required: [
-          "pda_id",
-          "pertinence",
-          "level",
-          "recommended",
-          "relation_problem",
-          "relation_context",
-          "multigrade_viability",
-          "justification",
-        ],
-      },
-    },
-  },
-  required: ["evaluations"],
-};
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ code: "METHOD_NOT_ALLOWED" }, 405);
@@ -107,18 +78,15 @@ Deno.serve(async (req: Request) => {
       evidence_basis: r.evidence_basis,
     }));
     const allowedIds = new Set(candidates.map((c: any) => c.pda_id));
-    const system =
-      `Eres un evaluador curricular de la Nueva Escuela Mexicana. No crees, reescribas ni corrijas PDA. Evalúa únicamente candidatos oficiales recibidos. La problemática es el criterio principal y el contexto sólo valora aplicabilidad. Conserva exactamente cada pda_id. Devuelve EXCLUSIVAMENTE un objeto JSON válido, sin markdown, sin cercas de código y sin texto adicional.`;
-    const prompt =
-      `FORMATO OBLIGATORIO: {"evaluations":[{"pda_id":"ID_EXACTO","pertinence":0,"level":"Alta|Media|Baja|No pertinente","recommended":true,"relation_problem":"...","relation_context":"...","multigrade_viability":"...","justification":"..."}]}. Debes devolver exactamente una evaluación por cada candidato recibido y conservar literalmente su pda_id. PROBLEMÁTICA:\n${problem}\nCONTEXTO:\n${context}\nINTERESES:\n${
-        interests || "No especificados"
-      }\nTIEMPO:\n${sessions} sesiones de ${minutes} minutos.\nCANDIDATOS OFICIALES:\n${
-        JSON.stringify(candidates)
-      }\nEvalúa TODOS los candidatos.`;
-    const requestBody = JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
+    const requestBody = buildEvaluatorRequestBody({
+      problem,
+      context,
+      interests,
+      sessions,
+      minutes,
+      candidates,
     });
+    const startedAt = Date.now();
     async function callModel() {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
@@ -160,37 +128,15 @@ Deno.serve(async (req: Request) => {
       }
     }
     const response = attempt.response, raw = attempt.raw;
+    const latencyMs = Date.now() - startedAt;
     if (!response.ok) {
       return json({ code: "GEMINI_API_ERROR", model: MODEL }, 502);
     }
-    const text = raw?.candidates?.[0]?.content?.parts?.map((p: any) =>
-      p.text || ""
-    ).join("") || "";
-    let parsed: any;
-    try {
-      let cleaned = text.trim();
-      if (cleaned.startsWith("```")) {
-        cleaned = cleaned.replace(/^```json\s*/i, "").replace(/^```\s*/, "")
-          .replace(/```\s*$/, "").trim();
-      }
-      const first = cleaned.indexOf("{"), last = cleaned.lastIndexOf("}");
-      parsed = JSON.parse(
-        first >= 0 && last > first ? cleaned.slice(first, last + 1) : cleaned,
-      );
-    } catch {
-      return json({ code: "GEMINI_BAD_JSON" }, 502);
+    const parsedResult = parseEvaluatorResponse(raw, allowedIds);
+    if (!parsedResult.ok) {
+      return json({ code: parsedResult.code }, parsedResult.status);
     }
-    if (!parsed || !Array.isArray(parsed.evaluations)) {
-      return json({ code: "GEMINI_BAD_SHAPE" }, 502);
-    }
-    const byId = new Map<string, any>();
-    for (const ev of parsed?.evaluations ?? []) {
-      if (!allowedIds.has(ev.pda_id)) {
-        continue;
-      }
-      const pct = Math.max(0, Math.min(100, Number(ev.pertinence) || 0));
-      byId.set(ev.pda_id, { ...ev, pertinence: pct });
-    }
+    const byId = parsedResult.byId;
     const ids = [...allowedIds];
     let projectRows: any[] = [];
     if (ids.length) {
@@ -271,6 +217,7 @@ Deno.serve(async (req: Request) => {
       contextSecondary: true,
       candidatesByGrade: byGrade,
       warnings,
+      usage: extractEvaluatorUsage(raw, latencyMs),
     });
   } catch (e) {
     if ((e as Error)?.name === "AbortError") return json({ code: "GEMINI_PROVIDER_TIMEOUT" }, 504);
