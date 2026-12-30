@@ -400,3 +400,90 @@ test('REVISAR run from DIRECT_LTG_COVERAGE recovers from durable evidence with z
  assert.equal((await second.request('/api/v0125/unified-plan',{plan_run_mode:'RESUME',run_id:blockedId},blockedId)).status,409);
  assert.equal(fx.calls.length,callsAfterCreate);
 });
+test('directContext enriches LTG prompt projection with clean meaning-preserving catalog fields and no boilerplate, credits or page leaks',()=>{
+ const noisyCatalog={
+  constraints:{
+   grades:[1,2,3],selected_pda_ids:['p1','p2','p3'],requested_sessions:5,minutes_per_session:50,
+   original_problem:'Residuos en el patio',original_context:'Primaria rural',
+   students_by_grade:{1:5,2:5,3:5},available_resources:['Pizarrón','Cuadernos'],
+   supports:[],teacher_explicit_constraints:[],connectivity:'Sin internet',
+   reading_profile:'Heterogénea',writing_profile:'Heterogénea',autonomy_profile:'Variable',
+  },
+  curriculum:{
+   pdas:pdas.slice(0,3),
+   ltg:[
+    {
+     project_id:'b1',grade:1,book:'Proyectos Escolares',scenario:'Escolar',name:'Proyecto A',pages:{start:10,end:20},
+     related_contents:'Entorno natural. | Entorno natural. | Cuidado de la salud.',
+     purpose:'En este proyecto por indagación, con integrantes de tu comunidad, explorarás el entorno escolar. También, describirás hábitos de cuidado. Nombre Apellido Ejemplo, estado de méxico',
+     central_product:'Además, junto con tu comunidad de aula, realizarás una Guía escolar de cuidado.',
+     verified_pda_links:['p1'],
+     verified_activities:[
+      {
+       activity_id:'a1',activity_order:1,title:'Punto de partida',verification_status:'verified',page_start:10,page_end:12,
+       summary:'Momento «Punto de partida» del proyecto «Proyecto A», delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.',
+       organization:'Plenaria; Individual; Plenaria',
+       materials:'o Hojas de colores o Una cartulina; Un recipiente de 5 litros; aproximadamente (puede ser una; botella reciclada)',
+       guiding_questions:'¿Qué observas en el patio? ¿Cómo se cuida el lugar? | ¿Se puede de “¿Cómo se contamina Entrevista ¿Cómo? | ¿Qué actividad has',
+       evidence_or_record:'a) Elabora una tabla con los hallazgos y',
+       product_contribution:'Propósito/producto del LTG: Guía escolar',
+      },
+      {
+       activity_id:'a2',activity_order:2,title:'Indagamos',verification_status:'verified',page_start:13,page_end:15,
+       summary:'Momento «Indagamos» del proyecto «Proyecto A», verificado en las páginas 13–15 del LTG. En este proyecto por indagación, con integrantes de tu comunidad, explorarás el entorno escolar.',
+       organization:'Pequeñas comunidades',
+       materials:'Nombre Apellido Ejemplo, ciudad de méxico',
+       guiding_questions:'¿Por qué es importante cuidar el espacio?',
+       evidence_or_record:'a) Escriban una ficha descriptiva que incluya:',
+       product_contribution:'Propósito/producto del LTG: Guía escolar',
+      },
+     ],
+    },
+    {
+     project_id:'b2',grade:2,book:'Proyectos de Aula',scenario:'Aula',name:'Proyecto B',pages:{start:21,end:30},
+     related_contents:'Convivencia escolar.',
+     purpose:'Organizarás una campaña para reducir residuos.',
+     central_product:'Campaña escolar.',
+     verified_pda_links:['p2'],
+     verified_activities:[
+      {
+       activity_id:'b2a1',activity_order:1,title:'Presentamos',verification_status:'verified',page_start:21,page_end:25,
+       summary:'En el proyecto “Proyecto B”, analizan la situación inicial y la relacionan con el contexto.',
+       organization:'Comunidad, Asamblea',
+       materials:'',
+       guiding_questions:'',
+       evidence_or_record:'Registro en el cuaderno; Cartel o mural',
+       product_contribution:'Sitúa la situación inicial.',
+      },
+     ],
+    },
+   ],
+  },
+  methodology:{selected_id:'aprendizaje_servicio',required_operations:['PUNTO_DE_PARTIDA']},
+ };
+ const ctx=directContext(noisyCatalog,[{project_id:'b1',pda_id:'p1'},{project_id:'b2',pda_id:'p2'}]);
+ const [l1,l2]=ctx.prompt.libros;
+ const serialized=JSON.stringify(ctx.prompt.libros);
+ // Boilerplate, page numbers and leaked author credits are completely removed.
+ assert.doesNotMatch(serialized,/delimitado conforme|verificado en las p[aá]ginas|p[aá]ginas?\s+\d+|Nombre Apellido|estado de m[eé]xico|ciudad de m[eé]xico|Prop[oó]sito\/producto del LTG/i);
+ assert.ok(directSystem.includes('*_ltg_original'));
+ // Project-level clean descriptive fields are preserved without article typos or dropped sentences.
+ assert.deepEqual(l1.contenidos_relacionados,['Entorno natural.','Cuidado de la salud.']);
+ assert.equal(l1.enfoque_ltg_original,'Explorarás el entorno escolar. También, describirás hábitos de cuidado.');
+ assert.equal(l1.producto_ltg_original,'Guía escolar de cuidado.');
+ // Activity fields preserve complete units of meaning and fix OCR artifacts.
+ assert.equal(l1.actividades[0].ref,'L1A1');
+ assert.equal(l1.actividades[0].resumen,undefined);
+ assert.deepEqual(l1.actividades[0].organizacion,['Plenaria','Individual']);
+ assert.deepEqual(l1.actividades[0].materiales,['Hojas de colores','Una cartulina','Un recipiente de 5 litros aproximadamente (puede ser una botella reciclada)']);
+ assert.deepEqual(l1.actividades[0].preguntas,['¿Qué observas en el patio?','¿Cómo se cuida el lugar?']);
+ assert.equal(l1.actividades[0].actividad_o_evidencia,'Elabora una tabla con los hallazgos.');
+ assert.equal(l1.actividades[1].materiales,undefined);
+ assert.equal(l1.actividades[1].actividad_o_evidencia,'Escriban una ficha descriptiva.');
+ assert.equal(l2.actividades[0].resumen,'Analizan la situación inicial y la relacionan con el contexto.');
+ assert.equal(l2.actividades[0].actividad_o_evidencia,'Registro en el cuaderno; Cartel o mural');
+ assert.equal(l2.actividades[0].aporte_ltg_original,'Sitúa la situación inicial.');
+ // Official pages stay programmatically bound in refs without leaking into prompt.libros.
+ assert.deepEqual(ctx.refs.get('L1A1').project.pages,{start:10,end:20});
+ assert.equal(ctx.refs.get('L1A1').activity.page_start,10);
+});
