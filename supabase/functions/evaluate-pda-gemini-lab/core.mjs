@@ -1,13 +1,15 @@
 export const EVALUATOR_MODEL = "gemini-3.5-flash-lite";
-export const EVALUATOR_ENGINE_VERSION = "GEMINI-PDA-LAB-V4-COMPACT-OFFLINE";
+export const EVALUATOR_ENGINE_VERSION = "GEMINI-PDA-LAB-V4-COMPACT";
 export const EVALUATOR_CACHE_SCHEMA = "PDA_EVAL_CACHE_V1";
 export const EVALUATOR_MIN_PERTINENCE_TO_REPORT = 45;
-export const EVALUATOR_MAX_OUTPUT_TOKENS = 6144;
+export const EVALUATOR_MAX_OMITTED_TOLERANCE = 5;
+export const EVALUATOR_MIN_GRADE_COVERAGE_PCT = 90;
+export const EVALUATOR_MAX_OUTPUT_TOKENS = 8192;
 
 export const EVALUATION_SCHEMA = Object.freeze({
   type: "object",
   additionalProperties: false,
-  required: ["evaluations"],
+  required: ["evaluations", "not_pertinent_indices", "evaluated_count"],
   properties: {
     evaluations: {
       type: "array",
@@ -25,6 +27,11 @@ export const EVALUATION_SCHEMA = Object.freeze({
         },
       },
     },
+    not_pertinent_indices: {
+      type: "array",
+      items: { type: "integer" },
+    },
+    evaluated_count: { type: "integer" },
   },
 });
 
@@ -76,12 +83,15 @@ export function buildEvaluatorRequestBody({
     "Eres evaluador curricular de la Nueva Escuela Mexicana. No crees, reescribas ni corrijas PDA. " +
     "La problemática es el criterio principal y el contexto solo valora aplicabilidad. " +
     "Evalúa todos los candidatos oficiales recibidos como tuplas [i, grado, c, pda] (c referencia CONTENIDOS). " +
-    "En evaluations devuelve SOLO candidatos con pertinencia p >= 45 (o el mejor candidato de cada grado si ninguno alcanza 45). " +
+    "Todo índice 1..N debe aparecer exactamente una vez: en evaluations si p >= 45 (o si es el mejor del grado), " +
+    "o en not_pertinent_indices si fue evaluado como No pertinente (p < 45). " +
+    "Reporta evaluated_count igual al total de candidatos recibidos. " +
     "Usa el entero i exacto. Campos breves (máx. 1 frase): j=justificación, rp=relación con problemática, rc=uso del contexto (o vacío). " +
-    "No incluyas candidatos 'No pertinente': el sistema los reconstruye automáticamente. Responde solo en JSON conforme al esquema.";
+    "Responde solo en JSON conforme al esquema.";
   const prompt =
     `PROBLEMÁTICA:\n${problem}\nCONTEXTO:\n${context}\nINTERESES:\n${interests || "No especificados"}\n` +
     `TIEMPO:\n${sessions} sesiones de ${minutes} minutos.\n` +
+    `TOTAL_CANDIDATOS: ${compact.items.length}\n` +
     `CONTENIDOS:\n${JSON.stringify(compact.contents)}\n` +
     `CANDIDATOS [i,grado,c,pda]:\n${JSON.stringify(compact.items)}`;
   const body = JSON.stringify({
@@ -116,7 +126,21 @@ export function extractEvaluatorUsage(raw, latencyMs) {
   };
 }
 
-export function parseEvaluatorResponse(raw, allowedIds, indexToPdaId = null) {
+export function parseEvaluatorResponse(
+  raw,
+  allowedIds,
+  indexToPdaId = null,
+  candidates = null,
+) {
+  const finishReason = raw?.candidates?.[0]?.finishReason ?? null;
+  if (finishReason && finishReason !== "STOP") {
+    return {
+      ok: false,
+      code: "GEMINI_INCOMPLETE_EVALUATION",
+      status: 502,
+      finish_reason: String(finishReason),
+    };
+  }
   const parts = raw?.candidates?.[0]?.content?.parts;
   const text = Array.isArray(parts)
     ? parts.filter((p) => !p?.thought).map((p) => p?.text || "").join("")
@@ -140,11 +164,13 @@ export function parseEvaluatorResponse(raw, allowedIds, indexToPdaId = null) {
     return { ok: false, code: "GEMINI_BAD_SHAPE", status: 502 };
   }
   const byId = new Map();
+  let usedCompactIndex = false;
   for (const ev of parsed.evaluations) {
     if (!ev || typeof ev !== "object") continue;
     // Support compact V4 shape {i,p,r,j,rp,rc} and legacy V3 shape {pda_id,pertinence,...}.
     let pdaId = null;
     if (Number.isSafeInteger(ev.i) && indexToPdaId instanceof Map) {
+      usedCompactIndex = true;
       pdaId = indexToPdaId.get(ev.i) ?? null;
     } else if (typeof ev.pda_id === "string") {
       pdaId = ev.pda_id;
@@ -169,7 +195,86 @@ export function parseEvaluatorResponse(raw, allowedIds, indexToPdaId = null) {
       justification,
     });
   }
-  return { ok: true, byId };
+
+  const hasNotPertinentArray = Array.isArray(parsed.not_pertinent_indices);
+  const compactMode = hasNotPertinentArray || usedCompactIndex;
+  const notPertinentIds = new Set();
+  let overlapCount = 0;
+  if (hasNotPertinentArray && indexToPdaId instanceof Map) {
+    for (const idx of parsed.not_pertinent_indices) {
+      if (!Number.isSafeInteger(idx)) continue;
+      const pdaId = indexToPdaId.get(idx);
+      if (!pdaId || !allowedIds.has(pdaId)) continue;
+      if (byId.has(pdaId)) {
+        overlapCount++;
+        continue;
+      }
+      notPertinentIds.add(pdaId);
+    }
+  }
+
+  const omittedIds = new Set();
+  for (const id of allowedIds) {
+    if (!byId.has(id) && !notPertinentIds.has(id)) omittedIds.add(id);
+  }
+
+  const byGrade = {};
+  if (Array.isArray(candidates) && candidates.length) {
+    for (const c of candidates) {
+      const g = String(c.grade);
+      byGrade[g] ??= {
+        total: 0,
+        pertinent: 0,
+        recommended: 0,
+        explicitly_not_pertinent: 0,
+        omitted: 0,
+        coverage_pct: 0,
+      };
+      const slot = byGrade[g];
+      slot.total++;
+      const ev = byId.get(c.pda_id);
+      if (ev) {
+        slot.pertinent++;
+        if (ev.recommended) slot.recommended++;
+      } else if (notPertinentIds.has(c.pda_id)) {
+        slot.explicitly_not_pertinent++;
+      } else {
+        slot.omitted++;
+      }
+    }
+    for (const slot of Object.values(byGrade)) {
+      const accounted = slot.pertinent + slot.explicitly_not_pertinent;
+      slot.coverage_pct = slot.total ? Math.round((accounted / slot.total) * 1000) / 10 : 100;
+    }
+  }
+
+  const coverage = {
+    mode: compactMode ? "COMPACT_PARTITION_V4" : "LEGACY_V3",
+    finish_reason: finishReason,
+    total_candidates: allowedIds.size,
+    reported_evaluated_count: Number.isSafeInteger(parsed.evaluated_count) ? parsed.evaluated_count : null,
+    evaluated_pertinent: byId.size,
+    explicitly_not_pertinent: notPertinentIds.size,
+    omitted_count: omittedIds.size,
+    overlap_count: overlapCount,
+    ...(Object.keys(byGrade).length ? { by_grade: byGrade } : {}),
+  };
+
+  if (compactMode) {
+    const gradeFailed = Object.values(byGrade).some(
+      (slot) => slot.total > 0 && (slot.coverage_pct < EVALUATOR_MIN_GRADE_COVERAGE_PCT || slot.pertinent + slot.explicitly_not_pertinent === 0),
+    );
+    if (omittedIds.size > EVALUATOR_MAX_OMITTED_TOLERANCE || gradeFailed) {
+      return {
+        ok: false,
+        code: "GEMINI_INCOMPLETE_EVALUATION",
+        status: 502,
+        coverage,
+      };
+    }
+  }
+
+  return { ok: true, byId, notPertinentIds, omittedIds, coverage, compactMode };
 }
 
 function normCacheText(value) {

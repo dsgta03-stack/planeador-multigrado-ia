@@ -71,55 +71,109 @@ test('buildEvaluatorRequestBody uses compact indexed tuples and sparse schema ke
   assert.equal(body.generationConfig.responseFormat.text.schema.additionalProperties, false);
 });
 
-test('parseEvaluatorResponse resolves compact indices, reconstructs level, keeps legacy compatibility and validates usage status', () => {
-  const candidates = [
-    { pda_id: 'P-1', grade: 1, field: 'SPC', content_official: 'C1', pda_official: 'PDA 1' },
-    { pda_id: 'P-2', grade: 2, field: 'SPC', content_official: 'C2', pda_official: 'PDA 2' },
-  ];
-  const allowed = new Set(['P-1', 'P-2']);
+test('parseEvaluatorResponse enforces complete partition, never labels omitted as not pertinent, rejects MAX_TOKENS/incomplete and keeps legacy compatibility', () => {
+  const candidates = make120Candidates();
+  const allowed = new Set(candidates.map((c) => c.pda_id));
   const { indexToPdaId } = compactCandidatesForPrompt(candidates);
 
-  const compactRaw = {
-    usageMetadata: { promptTokenCount: 900, candidatesTokenCount: 300, totalTokenCount: 1200 },
+  // Full 120/120 partition: 12 pertinent (2 per grade) + 108 explicitly not pertinent.
+  const pertinentIndices = [];
+  const notPertinentIndices = [];
+  for (let i = 1; i <= 120; i++) {
+    if ((i - 1) % 20 < 2) pertinentIndices.push(i);
+    else notPertinentIndices.push(i);
+  }
+  const fullRaw = {
+    usageMetadata: { promptTokenCount: 9000, candidatesTokenCount: 1500, totalTokenCount: 10500 },
     candidates: [{
+      finishReason: 'STOP',
       content: {
         parts: [
           { thought: true, text: 'ignoring thought text' },
           {
             text: JSON.stringify({
-              evaluations: [
-                { i: 1, p: 140, r: true, j: 'Pertinente al patio', rp: 'Atiende residuos', rc: 'Viable rural' },
-                { i: 999, p: 90, r: true, j: 'Fake', rp: 'x', rc: 'x' },
-              ],
+              evaluations: pertinentIndices.map((i) => ({
+                i, p: i === 1 ? 140 : 78, r: i % 20 === 1, j: 'Pertinente al patio', rp: 'Atiende residuos', rc: 'Viable rural',
+              })),
+              not_pertinent_indices: notPertinentIndices,
+              evaluated_count: 120,
             }),
           },
         ],
       },
     }],
   };
-  const parsed = parseEvaluatorResponse(compactRaw, allowed, indexToPdaId);
-  assert.equal(parsed.ok, true);
-  assert.equal(parsed.byId.size, 1);
-  assert.deepEqual(parsed.byId.get('P-1'), {
-    pda_id: 'P-1',
-    pertinence: 100,
-    level: 'Alta',
-    recommended: true,
-    relation_problem: 'Atiende residuos',
-    relation_context: 'Viable rural',
-    multigrade_viability: '',
-    justification: 'Pertinente al patio',
+  const parsedFull = parseEvaluatorResponse(fullRaw, allowed, indexToPdaId, candidates);
+  assert.equal(parsedFull.ok, true);
+  assert.equal(parsedFull.byId.size, 12);
+  assert.equal(parsedFull.notPertinentIds.size, 108);
+  assert.equal(parsedFull.omittedIds.size, 0);
+  assert.equal(parsedFull.coverage.evaluated_pertinent, 12);
+  assert.equal(parsedFull.coverage.explicitly_not_pertinent, 108);
+  assert.equal(parsedFull.coverage.omitted_count, 0);
+  assert.equal(parsedFull.byId.get(candidates[0].pda_id).pertinence, 100);
+  assert.equal(parsedFull.byId.get(candidates[0].pda_id).level, 'Alta');
+  for (let g = 1; g <= 6; g++) {
+    assert.equal(parsedFull.coverage.by_grade[String(g)].coverage_pct, 100);
+    assert.equal(parsedFull.coverage.by_grade[String(g)].pertinent, 2);
+  }
+
+  // 2 accidental omissions stay explicitly in omittedIds (never in notPertinentIds).
+  const slightOmitRaw = {
+    candidates: [{
+      finishReason: 'STOP',
+      content: {
+        parts: [{
+          text: JSON.stringify({
+            evaluations: pertinentIndices.map((i) => ({ i, p: 72, r: true, j: 'Ok', rp: 'Residuos', rc: '' })),
+            not_pertinent_indices: notPertinentIndices.slice(2),
+            evaluated_count: 118,
+          }),
+        }],
+      },
+    }],
+  };
+  const parsedSlight = parseEvaluatorResponse(slightOmitRaw, allowed, indexToPdaId, candidates);
+  assert.equal(parsedSlight.ok, true);
+  assert.equal(parsedSlight.omittedIds.size, 2);
+  for (const id of parsedSlight.omittedIds) {
+    assert.equal(parsedSlight.notPertinentIds.has(id), false);
+    assert.equal(parsedSlight.byId.has(id), false);
+  }
+
+  // Reject MAX_TOKENS or missing entire grade / >5 omitted.
+  const truncatedRaw = { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '{}' }] } }] };
+  assert.deepEqual(parseEvaluatorResponse(truncatedRaw, allowed, indexToPdaId, candidates), {
+    ok: false, code: 'GEMINI_INCOMPLETE_EVALUATION', status: 502, finish_reason: 'MAX_TOKENS',
   });
-  assert.equal(parsed.byId.has('P-2'), false);
+  const bigOmitRaw = {
+    candidates: [{
+      finishReason: 'STOP',
+      content: {
+        parts: [{
+          text: JSON.stringify({
+            evaluations: pertinentIndices.map((i) => ({ i, p: 72, r: true, j: 'Ok', rp: 'Residuos', rc: '' })),
+            not_pertinent_indices: notPertinentIndices.slice(10),
+            evaluated_count: 110,
+          }),
+        }],
+      },
+    }],
+  };
+  const parsedBig = parseEvaluatorResponse(bigOmitRaw, allowed, indexToPdaId, candidates);
+  assert.equal(parsedBig.ok, false);
+  assert.equal(parsedBig.code, 'GEMINI_INCOMPLETE_EVALUATION');
+  assert.equal(parsedBig.coverage.omitted_count, 10);
+
   assert.equal(levelFromPertinence(82), 'Alta');
   assert.equal(levelFromPertinence(65), 'Media');
   assert.equal(levelFromPertinence(45), 'Baja');
   assert.equal(levelFromPertinence(44), 'No pertinente');
 
-  assert.deepEqual(extractEvaluatorUsage(compactRaw, 1234.6), {
-    prompt_tokens: 900,
-    output_tokens: 300,
-    total_tokens: 1200,
+  assert.deepEqual(extractEvaluatorUsage(fullRaw, 1234.6), {
+    prompt_tokens: 9000,
+    output_tokens: 1500,
+    total_tokens: 10500,
     latency_ms: 1235,
     usage_status: 'REPORTED',
   });
@@ -132,6 +186,7 @@ test('parseEvaluatorResponse resolves compact indices, reconstructs level, keeps
   });
 
   // Legacy V3 shape remains accepted.
+  const legacyAllowed = new Set(['P-1', 'P-2']);
   const legacyRaw = {
     candidates: [{
       content: {
@@ -145,15 +200,15 @@ test('parseEvaluatorResponse resolves compact indices, reconstructs level, keeps
       },
     }],
   };
-  const parsedLegacy = parseEvaluatorResponse(legacyRaw, allowed, indexToPdaId);
+  const parsedLegacy = parseEvaluatorResponse(legacyRaw, legacyAllowed);
   assert.equal(parsedLegacy.ok, true);
   assert.equal(parsedLegacy.byId.get('P-2').pertinence, 72);
   assert.equal(parsedLegacy.byId.get('P-2').level, 'Media');
 
-  const badJson = parseEvaluatorResponse({ candidates: [{ content: { parts: [{ text: '{"evaluations":[{"i":1' }] } }] }, allowed, indexToPdaId);
+  const badJson = parseEvaluatorResponse({ candidates: [{ content: { parts: [{ text: '{"evaluations":[{"i":1' }] } }] }, allowed, indexToPdaId, candidates);
   assert.deepEqual(badJson, { ok: false, code: 'GEMINI_BAD_JSON', status: 502 });
 
-  const badShape = parseEvaluatorResponse({ candidates: [{ content: { parts: [{ text: '{"wrong":[]}' }] } }] }, allowed, indexToPdaId);
+  const badShape = parseEvaluatorResponse({ candidates: [{ content: { parts: [{ text: '{"wrong":[]}' }] } }] }, allowed, indexToPdaId, candidates);
   assert.deepEqual(badShape, { ok: false, code: 'GEMINI_BAD_SHAPE', status: 502 });
 });
 

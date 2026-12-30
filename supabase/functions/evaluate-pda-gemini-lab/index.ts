@@ -136,11 +136,19 @@ Deno.serve(async (req: Request) => {
     if (!response.ok) {
       return json({ code: "GEMINI_API_ERROR", model: MODEL }, 502);
     }
-    const parsedResult = parseEvaluatorResponse(raw, allowedIds, indexToPdaId);
+    const parsedResult = parseEvaluatorResponse(raw, allowedIds, indexToPdaId, candidates);
     if (!parsedResult.ok) {
-      return json({ code: parsedResult.code }, parsedResult.status);
+      return json({
+        code: parsedResult.code,
+        usage: extractEvaluatorUsage(raw, latencyMs),
+        ...(parsedResult.coverage ? { evaluationCoverage: parsedResult.coverage } : {}),
+        ...(parsedResult.finish_reason ? { finish_reason: parsedResult.finish_reason } : {}),
+      }, parsedResult.status);
     }
     const byId = parsedResult.byId;
+    const notPertinentIds = parsedResult.notPertinentIds;
+    const omittedIds = parsedResult.omittedIds;
+    const evaluationCoverage = parsedResult.coverage;
     const ids = [...allowedIds];
     let projectRows: any[] = [];
     if (ids.length) {
@@ -155,34 +163,80 @@ Deno.serve(async (req: Request) => {
       (projectsByPda[p.pda_id] ??= []).push(p);
     }
     const merged = candidates.map((c: any) => {
-      const ev = byId.get(c.pda_id) ?? {
+      const evaluated = byId.get(c.pda_id);
+      if (evaluated) {
+        const pct = Number(evaluated.pertinence || 0);
+        return {
+          ...c,
+          absolute_relevance: pct,
+          combined_rank: pct,
+          relevance_label: String(evaluated.level || levelFromPertinence(pct)),
+          recommendation_status: evaluated.recommended
+            ? "RECOMENDADO"
+            : (pct >= 45
+              ? "REVISAR"
+              : "SIN_VINCULACION_DIRECTA_SUFICIENTE"),
+          evaluation_state: "EVALUATED_PERTINENT",
+          evidence_basis: "IA:Gemini + corpus oficial",
+          gemini_justification: String(evaluated.justification || ""),
+          relation_problem: String(evaluated.relation_problem || ""),
+          relation_context: String(evaluated.relation_context || ""),
+          multigrade_viability: String(evaluated.multigrade_viability || ""),
+          linked_projects: projectsByPda[c.pda_id] ?? [],
+          gemini: evaluated,
+        };
+      }
+      if (notPertinentIds.has(c.pda_id)) {
+        const np = {
+          pda_id: c.pda_id,
+          pertinence: 0,
+          level: "No pertinente",
+          recommended: false,
+          relation_problem: "",
+          relation_context: "",
+          multigrade_viability: "",
+          justification: "Evaluado como sin vinculación directa suficiente con la problemática planteada.",
+        };
+        return {
+          ...c,
+          absolute_relevance: 0,
+          combined_rank: 0,
+          relevance_label: "No pertinente",
+          recommendation_status: "SIN_VINCULACION_DIRECTA_SUFICIENTE",
+          evaluation_state: "EVALUATED_NOT_PERTINENT",
+          evidence_basis: "IA:Gemini + corpus oficial",
+          gemini_justification: np.justification,
+          relation_problem: "",
+          relation_context: "",
+          multigrade_viability: "",
+          linked_projects: projectsByPda[c.pda_id] ?? [],
+          gemini: np,
+        };
+      }
+      const omitted = {
         pda_id: c.pda_id,
         pertinence: 0,
-        level: "No pertinente",
+        level: "Sin evaluar",
         recommended: false,
         relation_problem: "",
         relation_context: "",
         multigrade_viability: "",
-        justification: "Sin vinculación directa suficiente con la problemática planteada.",
+        justification: "Candidato omitido en la respuesta del modelo; requiere revisión docente.",
       };
-      const pct = Number(ev.pertinence || 0);
       return {
         ...c,
-        absolute_relevance: pct,
-        combined_rank: pct,
-        relevance_label: String(ev.level || levelFromPertinence(pct)),
-        recommendation_status: ev.recommended
-          ? "RECOMENDADO"
-          : (pct >= 45
-            ? "REVISAR"
-            : "SIN_VINCULACION_DIRECTA_SUFICIENTE"),
-        evidence_basis: "IA:Gemini + corpus oficial",
-        gemini_justification: String(ev.justification || ""),
-        relation_problem: String(ev.relation_problem || ""),
-        relation_context: String(ev.relation_context || ""),
-        multigrade_viability: String(ev.multigrade_viability || ""),
+        absolute_relevance: 0,
+        combined_rank: 0,
+        relevance_label: "Sin evaluar",
+        recommendation_status: "REVISAR",
+        evaluation_state: "OMITTED_BY_MODEL",
+        evidence_basis: "Pendiente de evaluación IA; revisar",
+        gemini_justification: omitted.justification,
+        relation_problem: "",
+        relation_context: "",
+        multigrade_viability: "",
         linked_projects: projectsByPda[c.pda_id] ?? [],
-        gemini: ev,
+        gemini: omitted,
       };
     });
     const byGrade: Record<string, any[]> = {}, warnings: string[] = [];
@@ -214,6 +268,11 @@ Deno.serve(async (req: Request) => {
         warnings.push(`Sin candidatos oficiales para ${g}.º; no inventar PDA.`);
       }
     }
+    if (omittedIds.size > 0) {
+      warnings.push(
+        `${omittedIds.size} candidato(s) fueron omitidos por el modelo y se marcaron como "Sin evaluar" para revisión docente (no como no pertinentes).`,
+      );
+    }
     return json({
       engineVersion: EVALUATOR_ENGINE_VERSION,
       model: MODEL,
@@ -222,6 +281,7 @@ Deno.serve(async (req: Request) => {
       contextSecondary: true,
       candidatesByGrade: byGrade,
       warnings,
+      evaluationCoverage,
       usage: extractEvaluatorUsage(raw, latencyMs),
     });
   } catch (e) {
