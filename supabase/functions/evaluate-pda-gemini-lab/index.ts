@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import {directPilotBudget, DirectPilotError} from "../_shared/direct-pilot-budget.mjs";
 import {
   createCurricularLabAuthContext,
   curricularCorsHeaders,
@@ -80,7 +81,7 @@ Deno.serve(async (req: Request) => {
       lexical_status: r.recommendation_status,
       evidence_basis: r.evidence_basis,
     }));
-    const allowedIds = new Set(candidates.map((c: any) => c.pda_id));
+    const allowedIds = new Set<string>(candidates.map((c: any) => c.pda_id));
     const { indexToPdaId } = compactCandidatesForPrompt(candidates);
     const requestBody = buildEvaluatorRequestBody({
       problem,
@@ -91,8 +92,12 @@ Deno.serve(async (req: Request) => {
       candidates,
     });
     const startedAt = Date.now();
+    const budget = directPilotBudget({ env: Deno.env });
+    const providerFetch: typeof fetch = budget.enabled
+      ? (url, init = {}) => budget.fetch({ owner: authContext.userId, stage: "curriculum" }, fetch, url, init)
+      : fetch;
     async function callModel() {
-      const response = await fetch(
+      const response = await providerFetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
         {
           method: "POST",
@@ -290,6 +295,7 @@ Deno.serve(async (req: Request) => {
       usage: extractEvaluatorUsage(raw, latencyMs),
     });
   } catch (e) {
+    if (e instanceof DirectPilotError) return json({ code: e.code }, e.status);
     if ((e as Error)?.name === "AbortError") return json({ code: "GEMINI_PROVIDER_TIMEOUT" }, 504);
     if (e instanceof TypeError) return json({ code: "GEMINI_PROVIDER_UNAVAILABLE" }, 502);
     return json({ code: "GEMINI_LAB_ERROR" }, 500);

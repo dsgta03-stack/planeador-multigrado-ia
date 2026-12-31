@@ -31,7 +31,7 @@ const createRuntime = () => {
     },
   };
   const store = createPostgrestSnapshotStore({ supabaseUrl: projectUrl, serviceRoleKey });
-  return { projectUrl, expectedProjectUrl: LAB_PROJECT_URL, authClient, store };
+  return { projectUrl, expectedProjectUrl: LAB_PROJECT_URL, authClient, store, directProofKey:Deno.env.get("MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64") };
 };
 
 const handler = createPersistFinalSnapshotHandler({

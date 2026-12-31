@@ -55,7 +55,8 @@ function allowedShadowRequest(pathname,rawBody){
     const body=JSON.parse(rawBody);
     if(!body||Array.isArray(body)||body.delivery!=='coordinator'||!SHADOW_TASKS.has(body.task)||!UUID.test(body.owner_id??'')||!UUID.test(body.run_id??''))return false;
     if(['PROJECT_COMPOSITION','GENERATE','REPAIR','REVIEW','EVIDENCE_READ'].includes(body.task)&&!SHADOW_REQUEST_ID.test(body.request_id??''))return false;
-    if(body.task==='EVIDENCE_READ'&&!['request','received','parsed','result'].includes(body.part))return false;
+    if(body.task==='EVIDENCE_READ'&&!['request','received','parsed','result'].includes(body.part)&&
+       !(body.part==='progress'&&body.request_id===body.run_id))return false;
     if(body.task==='BLUEPRINT_TRACE_WRITE'&&body.trace?.run_id!==body.run_id)return false;
     return true;
   }catch{return false;}

@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import {directPilotBudget, DirectPilotError} from "../_shared/direct-pilot-budget.mjs";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { deterministic, METHODS } from "./methodology-core.mjs";
 import {
@@ -19,7 +20,7 @@ const json = (b: unknown, s = 200) =>
     status: s,
     headers: { ...CORS, "content-type": "application/json" },
   });
-async function modelCall(model: string, body: any, timeout: number) {
+async function modelCall(model: string, body: any, timeout: number, providerFetch: typeof fetch) {
   const prompt = {
     instruction:
       "Recomienda UNA metodología para una planeación de primaria. Evalúa las cuatro opciones; no elijas por costumbre. La recomendación no sustituye la decisión docente. Usa únicamente los datos proporcionados. Da puntajes 0-100 comparables y una razón pedagógica breve.",
@@ -35,7 +36,7 @@ async function modelCall(model: string, body: any, timeout: number) {
   const startedAt = Date.now();
   let r: Response;
   try {
-    r = await fetch(
+    r = await providerFetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: "POST",
@@ -181,9 +182,14 @@ Deno.serve(async (req) => {
       usage_status: "UNKNOWN",
     };
     try {
-      const result = await modelCall(PRIMARY, body, 30000);
+      const budget = directPilotBudget({ env: Deno.env });
+      const providerFetch: typeof fetch = budget.enabled
+        ? (url, init = {}) => budget.fetch({ owner: authContext.userId, stage: "methodology" }, fetch, url, init)
+        : fetch;
+      const result = await modelCall(PRIMARY, body, 30000, providerFetch);
       return json(clean(result.out, PRIMARY, false, result.usage));
     } catch (e) {
+      if (e instanceof DirectPilotError) return json({ code: e.code }, e.status);
       // Never log provider response bodies, prompt contents or credentials.
       const message = e instanceof Error ? e.message : "";
       degradedReason = /^GEMINI_(?:[1-5][0-9]{2}|BAD_JSON|BAD_SHAPE|EMPTY)$/.test(message)

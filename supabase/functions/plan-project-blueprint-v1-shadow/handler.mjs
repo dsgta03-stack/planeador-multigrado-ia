@@ -1,3 +1,4 @@
+import {directPilotBudget} from '../_shared/direct-pilot-budget.mjs';
 import {blueprintTraceStore} from './blueprint-trace-store.mjs';
 import {persistProviderResponse} from './durable-response.mjs';
 import {evidenceStore} from './evidence-store.mjs';
@@ -93,6 +94,10 @@ export function createShadowHandler({env={get:()=>undefined},fetchImpl=fetch,pro
   const scope={owner_id:actor,run_id:proof.run_id};
   try{
    if(body.task==='EVIDENCE_READ'){
+    if(body.part==='progress' && body.request_id===scope.run_id){
+     const budget=directPilotBudget({env,fetchImpl});
+     return json(await budget.progress(actor,scope.run_id));
+    }
     const saved=await store.get({...scope,id:body.request_id,part:body.part||'result'});
     return saved?json(saved):json({status:'PENDING'},202);
    }
@@ -110,20 +115,32 @@ export function createShadowHandler({env={get:()=>undefined},fetchImpl=fetch,pro
    if(typeof body.system!=='string'||!body.prompt||typeof body.prompt!=='object')return json({code:'INVALID_PROMPT'},400);
    const maxOutputTokens=outputBudget(body.task,body.model,body.output_diagnostic===true);
    const bodyHash=await sha256(raw,cryptoImpl);
-   const requestRecord={timestamp:new Date().toISOString(),task:body.task,model:body.model,max_output_tokens:maxOutputTokens,input_hash:body.input_hash||null,signed_request_sha256:bodyHash,status:'STARTED'};
+   const direct=body.direct_contract==='DIRECT_SCHEMA_V3_2' && body.task==='GENERATE' && body.request_id===scope.run_id;
+   if(body.direct_contract && (!direct || !body.direct_context))return json({code:'DIRECT_CONTRACT_INVALID'},400);
+   const requestRecord={...(direct?{direct_contract:body.direct_contract,direct_context:body.direct_context,direct_submission:{system:body.system,response_schema:body.response_schema,input:body.input,prompt_version:body.prompt_version}}:{}),timestamp:new Date().toISOString(),task:body.task,model:body.model,max_output_tokens:maxOutputTokens,input_hash:body.input_hash||null,signed_request_sha256:bodyHash,status:'STARTED'};
    const previous=await store.get({...scope,id:body.request_id,part:'request'});
    if(previous){
     if(previous.signed_request_sha256!==bodyHash)return json({code:'SHADOW_REQUEST_ID_CONFLICT'},409);
     // A retry with the same durable request is acknowledgement recovery only.
-    return json({status:'ACCEPTED',request_id:body.request_id},202);
+    if(!direct)return json({status:'ACCEPTED',request_id:body.request_id},202);
    }
-   const receipt=await store.put({...scope,id:body.request_id,part:'request',data:requestRecord});
+   const receipt=previous?{created:true}:await store.put({...scope,id:body.request_id,part:'request',data:requestRecord});
    if(!receipt.created){
     const previous=await store.get({...scope,id:body.request_id,part:'request'});
     if(previous?.signed_request_sha256!==bodyHash)return json({code:'SHADOW_REQUEST_ID_CONFLICT'},409);
     // An earlier request may have reached the provider before its ACK was lost.
     // Return the same durable request id; never invoke the provider a second time.
-    return json({status:'ACCEPTED',request_id:body.request_id},202);
+    if(!direct)return json({status:'ACCEPTED',request_id:body.request_id},202);
+   }
+   const budget=direct?directPilotBudget({env,fetchImpl}):null;
+   const providerScope={owner:actor,stage:'authoring',run:scope.run_id};
+   let dispatch;
+   if(budget){
+    try{dispatch=await budget.reserve(providerScope);}
+    catch(error){
+     if(error.code==='DIRECT_DISPATCH_EXISTS')return json({status:'ACCEPTED',request_id:body.request_id},202);
+     return json({code:error.code||'DIRECT_BUDGET_UNAVAILABLE'},error.status||503);
+    }
    }
    const execute=async()=>{
     const start=Date.now();
@@ -133,7 +150,13 @@ export function createShadowHandler({env={get:()=>undefined},fetchImpl=fetch,pro
     let response,providerRaw='';
     for(let attempt=0;attempt<=OVERLOAD_BACKOFF_MS.length;attempt++){
      const remainingMs=Math.max(10000,Math.min(170000,deadline-Date.now()));
-     response=await providerFetch(providerEndpoint,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':providerKey},body:providerBody,signal:AbortSignal.timeout(remainingMs)});
+     const init={method:'POST',headers:{'content-type':'application/json','x-goog-api-key':providerKey},body:providerBody,signal:AbortSignal.timeout(remainingMs)};
+     if(!budget)response=await providerFetch(providerEndpoint,init);
+     else if(attempt===0)response=await budget.send(dispatch,providerFetch,providerEndpoint,init,true);
+     else{
+      try{response=await budget.fetch({...providerScope,sequence:attempt},providerFetch,providerEndpoint,init);}
+      catch(error){if(error.code==='DIRECT_LIMIT_REACHED')break;throw error;}
+     }
      providerRaw=await response.text();
      if(!isRetryablePreInferenceOverload(response.status,providerRaw))break;
      if(attempt>=OVERLOAD_BACKOFF_MS.length)break;
@@ -146,6 +169,7 @@ export function createShadowHandler({env={get:()=>undefined},fetchImpl=fetch,pro
    const job=(async()=>{
     try{const result=await execute();await store.put({...scope,id:body.request_id,part:'result',data:result});}
     catch{try{await store.put({...scope,id:body.request_id,part:'result',data:{http_status:502,body:{code:'SHADOW_EXECUTION_FAILED'}}});}catch{/* Persist failure remains pending; no sensitive error logging. */}}
+    finally{if(dispatch)await budget.close(dispatch);}
    })();
    waitUntil(job);
    return json({status:'ACCEPTED',request_id:body.request_id},202);

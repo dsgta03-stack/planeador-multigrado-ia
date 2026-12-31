@@ -167,6 +167,14 @@ function buildCoverageByGrade(candidates, byId, notPertinentIds) {
   return byGrade;
 }
 
+/**
+ * @param {any} raw
+ * @param {Set<string>} allowedIds
+ * @param {Map<number,string> | null} indexToPdaId
+ * @param {Array<{pda_id:string,grade:number}> | null} candidates
+ * @returns {{ok:false,code:string,status:number,reason?:string,coverage?:object,finish_reason?:string|null}
+ *  | {ok:true,byId:Map<string,any>,notPertinentScores:Map<string,number>,notPertinentIds:Set<string>,omittedIds:Set<string>,coverage:object,finishReason:string|null,compactMode:boolean}}
+ */
 export function parseEvaluatorResponse(
   raw,
   allowedIds,

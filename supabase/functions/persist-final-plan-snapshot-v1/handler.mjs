@@ -1,3 +1,4 @@
+import {verifyDirectSnapshot} from '../_shared/direct-snapshot-proof.mjs';
 import {
   MAX_SNAPSHOT_BYTES,
   SNAPSHOT_ALLOWED_RUN_STATUSES,
@@ -217,6 +218,14 @@ export function createPersistFinalSnapshotHandler({ createRuntime, now = () => n
       }
 
       const capturedAt = now();
+      const isDirect = row.input_json?.direct_version === SNAPSHOT_DIRECT_VERSION;
+      if(isDirect || snapshot.engine_version === SNAPSHOT_DIRECT_VERSION){
+        const proven = isDirect && snapshot.engine_version === SNAPSHOT_DIRECT_VERSION &&
+          await verifyDirectSnapshot(runtime.directProofKey, body.direct_proof, {
+            owner: userId, run: runId, input: row.request_hash.toLowerCase(), snapshot: hash,
+          });
+        if(!proven)return fail(403, "DIRECT_SNAPSHOT_PROVENANCE_REQUIRED");
+      }
       const priorOutcome = state.validator.r5_terminal_outcome;
       const priorHistory = Array.isArray(state.validator.r5_terminal_outcome_history)
         ? state.validator.r5_terminal_outcome_history
@@ -244,6 +253,7 @@ export function createPersistFinalSnapshotHandler({ createRuntime, now = () => n
           source: "VISIBLE_HTTP_RESPONSE",
           completion_kind: completionKind,
           pedagogical_approval: false,
+          ...(isDirect?{direct_provenance:{context:body.direct_proof.context,contract:body.direct_proof.contract,receipt:body.direct_proof.receipt}}:{}),
         },
       };
       let updated;

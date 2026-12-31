@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {verifyDirectSnapshot} from '../supabase/functions/_shared/direct-snapshot-proof.mjs';
 import {randomUUID,randomBytes} from 'node:crypto';
 import {once} from 'node:events';
 import JSZip from 'jszip';
@@ -128,26 +129,49 @@ const env={MULTIPLAN_AUTH_LAB_ENABLED:'1',MULTIPLAN_DIRECT_LAB_ENABLED:'1',MULTI
  SUPABASE_URL:lab,SUPABASE_PUBLISHABLE_KEY:pub,MULTIPLAN_STAGE7_R5_LAB_CERTIFIED_R2_ENDPOINT:endpoint,MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64:key()};
 function fixture(){
  const a=randomUUID(),b=randomUUID(),runs=new Map(),objects=new Map(),calls=[],jobs=[];
- const state={runs,objects,calls,jobs,answer:response()};
- const edgeEnv={...env,SUPABASE_PUBLISHABLE_KEYS:JSON.stringify({default:pub}),SUPABASE_SECRET_KEYS:JSON.stringify({default:'sb_secret_synthetic_storage'}),
+ const ledger=new Map();
+ const state={runs,objects,calls,jobs,ledger,answer:response()};
+ const limits={MULTIPLAN_DIRECT_PILOT_ENABLED:'1',SUPABASE_SERVICE_ROLE_KEY:'synthetic-not-a-secret',
+  MULTIPLAN_DIRECT_MAX_TEACHER:'2',MULTIPLAN_DIRECT_MAX_GLOBAL:'4',MULTIPLAN_DIRECT_PERIOD_CALLS:'10',
+  MULTIPLAN_DIRECT_PERIOD_TEACHER_CALLS:'8',MULTIPLAN_DIRECT_PERIOD_SECONDS:'60'};
+ const edgeEnv={...env,...limits,SUPABASE_PUBLISHABLE_KEYS:JSON.stringify({default:pub}),SUPABASE_SECRET_KEYS:JSON.stringify({default:'sb_secret_synthetic_storage'}),
   MULTIPLAN_STAGE7_R5_COORDINATOR_KEY_B64:key(),MULTIPLAN_STAGE7_R5_ASSERTION_KEY_B64:key(),Multiplan:'synthetic-provider'};
  async function fetchImpl(input,init={}){
   const url=new URL(input),p=url.pathname;
   assert.equal(url.origin,lab);
   const token=new Headers(init.headers).get('authorization'),user=token===jwt?a:token===other?b:null;
+  if(p.startsWith('/rest/v1/rpc/multiplan_direct_')){
+   const body=JSON.parse(init.body);
+   if(p.endsWith('progress_v1')){
+    const row=[...ledger.values()].find(x=>x.p_owner===body.p_owner && x.p_run===body.p_run);
+    return ok(row?{state:row.closed?'DISPATCH_RECORDED':'DISPATCHING',started_at:row.started}:{state:'NOT_DISPATCHED'});
+   }
+   if(p.endsWith('finish_v1')){
+    const row=ledger.get(body.p_id);
+    if(row&&body.p_close)row.closed=true;
+    return ok(Boolean(row));
+   }
+   if(ledger.size>=Number(state.hardLimit??Infinity))return ok({code:'GLOBAL_LIMIT'});
+   if([...ledger.values()].some(x=>x.p_run===body.p_run&&x.p_sequence===body.p_sequence))return ok({code:'DUPLICATE'});
+   ledger.set(body.p_id,{...body,started:new Date().toISOString()});
+   if(state.loseDispatch){state.loseDispatch=false;throw Error('simulated reservation commit ACK loss');}
+   return ok({code:'ADMITTED'});
+  }
   if(p.startsWith('/storage/v1/bucket/'))return ok({id:'multiplan-blueprint-shadow-evidence-v1',public:false});
   if(p.startsWith('/storage/v1/object/')){
    const path=p.replace(/^\/storage\/v1\/object\/(authenticated\/)?/,'');
    if(init.method==='POST'){
     if(objects.has(path))return ok({error:'Duplicate'},409);
-    objects.set(path,JSON.parse(init.body));return ok({Key:path});
+    objects.set(path,JSON.parse(init.body));
+    if(state.loseReceipt&&path.endsWith('/request.json')){state.loseReceipt=false;throw Error('receipt commit ACK lost');}
+    return ok({Key:path});
    }
    return objects.has(path)?ok(objects.get(path)):ok({},404);
   }
   if(!user)return ok({},401);
   if(p==='/auth/v1/user')return ok({id:user,aud:'authenticated'});
-  if(p==='/rest/v1/plan_runs')return ok([...runs.values()].filter(row=>row.user_id===user&&(!url.searchParams.has('run_id')||'eq.'+row.run_id===url.searchParams.get('run_id'))));
-  if(p.startsWith('/rest/v1/'))return ok(catalog[p.split('/').at(-1)]||[]);
+  if(p==='/rest/v1/plan_runs')return ok([...runs.values()].filter(row=>row.user_id===user&&['run_id','status','request_hash','user_id'].every(key=>!url.searchParams.has(key)||'eq.'+row[key]===url.searchParams.get(key))));
+  if(p.startsWith('/rest/v1/'))return ok(state.catalogUnavailable?[]:catalog[p.split('/').at(-1)]||[]);
   const body=JSON.parse(init.body);
   if(p.endsWith('/initialize-plan-run-v1')){
    if(body.mode==='R5_AUTHORIZATION_PROBE')return ok({code:'PLAN_RUN_INITIALIZATION_INVALID',persistent_admitted:true},400);
@@ -174,6 +198,8 @@ function fixture(){
    const recoverableDirect=isRecoverableDirectRevisarRow(row,snapshot);
    if(!['GENERATING','VALIDATING','APROBADO'].includes(row.status)&&!recoverableDirect)return ok({code:'PLAN_RUN_STATUS_NOT_FINALIZABLE'},409);
    const hash_sha256=canonicalPlanHash(snapshot);
+   assert.equal(await verifyDirectSnapshot(env.MULTIPLAN_STAGE7_R5_SHADOW_COORDINATOR_KEY_B64,body.direct_proof,{
+    owner:user,run:run_id,input:row.request_hash,snapshot:hash_sha256}),true);
    if(row.validator_json.final_output_snapshot)assert.equal(row.validator_json.final_output_snapshot_meta.hash_sha256,hash_sha256);
    const priorOutcome=row.validator_json.r5_terminal_outcome;
    const recoveryMeta=recoverableDirect?{
@@ -187,8 +213,9 @@ function fixture(){
   }
   throw Error('unexpected transport');
  }
- const shadow=createShadowHandler({env:{get:k=>edgeEnv[k]},fetchImpl,waitUntil:job=>jobs.push(job),providerFetch:async(_,init)=>{
+ const shadow=createShadowHandler({env:{get:k=>edgeEnv[k]},fetchImpl,waitUntil:job=>jobs.push(job),sleep:async()=>{},providerFetch:async(_,init)=>{
   calls.push(JSON.parse(init.body));
+  if(state.overload){state.overload--;return ok({error:{code:503,status:'UNAVAILABLE'}},503);}
   return ok({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(state.answer)}]}}],usageMetadata:{totalTokenCount:123}});
  }});
  return Object.assign(state,{fetchImpl});
@@ -220,7 +247,7 @@ test('offline: signed Shadow, lost ACK, restart, owner history, persisted snapsh
  assert.equal((await resume(other)).status,404);
  fx.writeFails=true;
  assert.equal((await (await resume()).json()).code,'DIRECT_PERSISTENCE_UNCONFIRMED');
- fx.writeFails=false;fx.lostFinal=true;
+ fx.writeFails=false;fx.lostFinal=true;fx.catalogUnavailable=true;
  const replies=await Promise.all([resume(),resume()]);
  for(const r of replies)assert.equal((await r.json()).snapshot_persistence?.status,'PERSISTED');
  assert.equal((await list()).items[0].has_output,true);
@@ -261,6 +288,8 @@ test('offline: signed Shadow, lost ACK, restart, owner history, persisted snapsh
  assert.doesNotMatch(JSON.stringify(prompt.libros),/delimitado conforme a los encabezados/i);
  assert.doesNotMatch(JSON.stringify(prompt),/NO COPIAR|Incorrecto|999/);
  const payload={plan,canonical_plan_hash:detail.canonical_plan_hash};
+ assert.equal((await request('/api/export/docx',payload,undefined,other)).status,404);
+ assert.equal((await request('/api/export/docx',payload,undefined,'')).status,401);
  const word=await request('/api/export/docx',payload);
  assert.equal(word.status,200);
  const xml=await (await JSZip.loadAsync(await word.arrayBuffer(),{checkCRC32:true})).file('word/document.xml').async('string');
@@ -401,6 +430,48 @@ test('resume from durable received only, never repeat authoring or accept change
  receipt.input_hash=original;
  assert.equal((await (await resume()).json()).snapshot_persistence?.status,'PERSISTED');
  assert.equal(fx.calls.length,1);
+});
+test('receipt ACK loss is safely resumed, but a committed dispatch without delivery is never repeated',async t=>{
+ const fx=fixture(),id=randomUUID(),{request}=await start(t,fx);
+ const begin=()=>request('/api/gemini-plan',input,id);
+ const resume=()=>request('/api/v0125/unified-plan',{plan_run_mode:'RESUME',run_id:id},id);
+ fx.loseReceipt=true;
+ assert.equal((await begin()).status,502);
+ assert.equal(fx.calls.length,0);
+ fx.hardLimit=0;
+ const blocked=await resume();
+ assert.equal(blocked.status,429);
+ assert.equal((await blocked.json()).code,'DIRECT_LIMIT_REACHED');
+ assert.equal(fx.ledger.size,0);
+ fx.hardLimit=10;
+ fx.loseDispatch=true;
+ assert.equal((await resume()).status,503);
+ assert.equal(fx.calls.length,0);
+ const reservation=[...fx.ledger.values()][0];
+ reservation.started=new Date(Date.now()-6*60000).toISOString();
+ const stale=await resume();
+ assert.equal((await stale.json()).code,'DIRECT_RESULT_UNCERTAIN');
+ assert.equal(fx.runs.get(id).status,'REVISAR');
+ assert.equal(fx.ledger.size,1);
+ assert.equal(fx.calls.length,0);
+});
+test('DIRECT accounts for a transient retry as a separate reserved provider call', async t=>{
+ const fx=fixture(),id=randomUUID(),{request}=await start(t,fx);
+ fx.overload=1;
+ assert.equal((await request('/api/gemini-plan',input,id)).status,200);
+ assert.equal(fx.calls.length,2);
+ assert.deepEqual([...fx.ledger.values()].map(entry=>entry.p_sequence),[0,1]);
+ assert.ok([...fx.ledger.values()].every(entry=>entry.closed));
+});
+test('equivalent request in another tab points to the owned pending run', async t=>{
+ const fx=fixture(),id=randomUUID(),{request}=await start(t,fx);
+ fx.loseReceipt=true;
+ await request('/api/gemini-plan',input,id);
+ const otherTab=await request('/api/gemini-plan',input,randomUUID());
+ assert.equal(otherTab.status,409);
+ assert.equal((await otherTab.json()).run_id,id);
+ assert.equal(fx.runs.size,1);
+ assert.equal(fx.calls.length,0);
 });
 test('direct generation cannot start outside a pinned and persistent LAB',()=>{
  for(const [host,port] of [['0.0.0.0','62047'],['127.0.0.1','3000']])

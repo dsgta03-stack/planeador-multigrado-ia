@@ -9,7 +9,7 @@ export const SNAPSHOT_RUN_ENGINE = PLAN_RUN_ENGINE;
 export const SNAPSHOT_RUN_RETRIEVAL_VERSION = PLAN_RUN_PREFLIGHT_VERSION;
 export const SNAPSHOT_ALLOWED_RUN_STATUSES = Object.freeze(["GENERATING", "VALIDATING", "APROBADO"]);
 export const SNAPSHOT_DIRECT_VERSION = "MULTIPLAN_DIRECT_LAB_V1";
-export const SNAPSHOT_RECOVERABLE_DIRECT_REASONS = Object.freeze(["DIRECT_LTG_COVERAGE", "DIRECT_TIMING"]);
+export const SNAPSHOT_RECOVERABLE_DIRECT_REASONS = Object.freeze(["DIRECT_LTG_COVERAGE", "DIRECT_TIMING", "DIRECT_RESULT_UNCERTAIN"]);
 export const SNAPSHOT_CONDITIONAL_RECOVERABLE_DIRECT_REASONS = Object.freeze(["DIRECT_GRADES", "DIRECT_AUTONOMOUS_COVERAGE"]);
 
 export function hasVerifiedRotationReconciliation(snapshot) {
@@ -88,7 +88,7 @@ export async function snapshotSha256(value) {
 
 export function validateSnapshotRequest(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return "INVALID_BODY";
-  if (Object.keys(body).some(key => !["run_id", "snapshot"].includes(key))) return "INVALID_BODY_FIELDS";
+  if (Object.keys(body).some(key => !["run_id", "snapshot", "direct_proof"].includes(key))) return "INVALID_BODY_FIELDS";
   if (typeof body.run_id !== "string" || !UUID.test(body.run_id)) return "INVALID_RUN_ID";
   const snapshot = body.snapshot;
   if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) return "SNAPSHOT_REQUIRED";

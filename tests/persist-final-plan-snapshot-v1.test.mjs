@@ -1,3 +1,5 @@
+import {randomBytes} from 'node:crypto';
+import {signDirectSnapshot} from '../supabase/functions/_shared/direct-snapshot-proof.mjs';
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -14,6 +16,7 @@ import {
   snapshotSha256,
 } from "../supabase/functions/persist-final-plan-snapshot-v1/contract.mjs";
 
+const directProofKey=randomBytes(32).toString('base64url');
 const runId = "4a9f316e-868c-4c0e-8dd3-582e4c44eb01";
 const ownerA = "aec03c58-fc1f-41cc-8d25-e90d9815e480";
 const ownerB = "b1a56065-b7f1-4c5c-8efc-92e3ddf992b0";
@@ -65,7 +68,7 @@ function setup({
   };
   const logs = [];
   const handler = createPersistFinalSnapshotHandler({
-    createRuntime: async () => ({ projectUrl: LAB_PROJECT_URL, expectedProjectUrl: LAB_PROJECT_URL, authClient, store }),
+    createRuntime: async () => ({ projectUrl: LAB_PROJECT_URL, expectedProjectUrl: LAB_PROJECT_URL, authClient, store, directProofKey }),
     now: () => "2026-12-02T12:00:00.000Z",
     logger: event => logs.push(event),
   });
@@ -462,7 +465,16 @@ test("direct recoverable REVISAR transitions atomically to APROBADO preserving o
       },
     },
   });
-  const okRes = await result(await directRecoverable.handler(request()));
+  const directSnapshot={...snapshot,engine_version:directInput.direct_version};
+  const proof=async plan=>signDirectSnapshot(directProofKey,{owner:ownerA,run:runId,input:directHash,
+    context:'1'.repeat(64),receipt:'2'.repeat(64),contract:'DIRECT_SCHEMA_V3_2',snapshot:canonicalPlanHash(plan)});
+  const missing=await result(await directRecoverable.handler(request({ body:{run_id:runId,snapshot:directSnapshot} })));
+  assert.equal(missing.body.code,'DIRECT_SNAPSHOT_PROVENANCE_REQUIRED');
+  const signed=await proof(directSnapshot);
+  const changed=await result(await directRecoverable.handler(request({ body:{run_id:runId,snapshot:directSnapshot,direct_proof:{...signed,receipt:'3'.repeat(64)}} })));
+  assert.equal(changed.status,403);
+  assert.equal(directRecoverable.state.writes,0);
+  const okRes = await result(await directRecoverable.handler(request({body:{run_id:runId,snapshot:directSnapshot,direct_proof:signed}})));
   assert.equal(okRes.status, 201);
   assert.equal(directRecoverable.state.row.status, "APROBADO");
   assert.equal(directRecoverable.state.row.validator_json.r5_terminal_outcome.reason, "DIRECT_LTG_COVERAGE");
@@ -508,7 +520,7 @@ test("direct recoverable REVISAR transitions atomically to APROBADO preserving o
   assert.equal(autoBlocked.state.writes, 0);
 
   const autoSnapshot = {
-    ...snapshot,
+    ...directSnapshot,
     traceability: {
       autonomous_adjustments: [{
         session: 1,
@@ -527,7 +539,7 @@ test("direct recoverable REVISAR transitions atomically to APROBADO preserving o
     requestHash: directHash,
     validator: { r5_terminal_outcome: autoOutcome },
   });
-  const okAuto = await result(await autoAllowed.handler(request({ body: { run_id: runId, snapshot: autoSnapshot } })));
+  const okAuto = await result(await autoAllowed.handler(request({ body: { run_id: runId, snapshot: autoSnapshot, direct_proof:await proof(autoSnapshot) } })));
   assert.equal(okAuto.status, 201);
   assert.equal(autoAllowed.state.row.status, "APROBADO");
   assert.equal(autoAllowed.state.row.validator_json.direct_recovery.recovered_from_reason, "DIRECT_AUTONOMOUS_COVERAGE");

@@ -60,6 +60,7 @@ for(const letter of ['d','b','c'])test('Historical provider response '+letter+' 
   methodology:{selected_id:'aprendizaje_servicio'},pdas};
  const plan=presentDirect(context,randomUUID(),{title:'Prueba histórica '+letter.toUpperCase(),
   mission,product,instrument,impact,sessions,trace:{historical_response:sha(text)}});
+ assert.equal(Object.hasOwn(plan,'students_by_grade'),false);
  const canonical_plan_hash=canonicalPlanHash(plan);
  let db;
  const ack=await persistCanonicalSnapshot({authorization:'Bearer synthetic',plan,canonical_plan_hash,persistImpl:async(_,value)=>{
