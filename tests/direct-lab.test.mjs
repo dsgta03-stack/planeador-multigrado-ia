@@ -276,7 +276,7 @@ test('offline: signed Shadow, lost ACK, restart, owner history, persisted snapsh
  assert.match(view,/Libro de prueba/);assert.match(view,/12–13/);assert.match(view,/Uso adaptado/);assert.doesNotMatch(view,/999|Incorrecto|PUNTO_DE_PARTIDA/);
  const req=fx.calls[0],prompt=JSON.parse(req.contents[0].parts[0].text);
  assert.equal(prompt.libros.length,1);assert.equal(prompt.pda.length,6);
- assert.deepEqual(prompt.presupuesto_tiempo,{minutos_sesion:50,docentes:1,inicio_min:7,rotaciones_min:[12,12,11],bloques_sugeridos:[[1,2],[3,4],[5,6]],cierre_min:8,regla:'Los minutos exactos los calcula MULTIPLAN según las rotaciones que elijas; diseña bloques viables y agrupamientos flexibles según docentes, grados y niveles de aprendizaje.'});
+ assert.deepEqual(prompt.presupuesto_tiempo,{minutos_sesion:50,docentes:1,inicio_min:7,rotaciones_min:[12,12,11],bloques_sugeridos:[[1,2],[3,4],[5,6]],cierre_min:8,regla:'Los minutos exactos los calcula MULTIPLAN según las rotaciones que elijas; diseña bloques viables y agrupamientos flexibles para un solo docente según los grados a cargo y niveles de aprendizaje.'});
  assert.match(directSystem,/Jerarquía pedagógica/i);
  assert.match(directSystem,/recursos opcionales de apoyo/i);
  assert.match(directSystem,/seguridad e higiene/i);

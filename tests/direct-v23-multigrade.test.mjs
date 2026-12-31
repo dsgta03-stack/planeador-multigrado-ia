@@ -131,12 +131,13 @@ function makeV3Plan({
   };
 }
 
-test('inferTeacherCount detects unitaria, bidocente, tridocente and complete school accurately', () => {
+test('inferTeacherCount always enforces 1 teacher regardless of school organization or explicit count', () => {
   assert.equal(inferTeacherCount({ grades: [1, 2, 3, 4, 5, 6], original_context: 'Escuela primaria unitaria rural.' }), 1);
-  assert.equal(inferTeacherCount({ grades: [1, 2, 3, 4, 5, 6], original_context: 'Escuela bidocente con dos docentes.' }), 2);
-  assert.equal(inferTeacherCount({ grades: [1, 2, 3, 4, 5, 6], original_context: 'Escuela tridocente rural.' }), 3);
-  assert.equal(inferTeacherCount({ grades: [1, 2, 3, 4, 5, 6], original_context: 'Escuela de organización completa.' }), 6);
-  assert.equal(inferTeacherCount({ grades: [1, 3, 6], original_context: 'Primaria', teacher_count: 2 }), 2);
+  assert.equal(inferTeacherCount({ grades: [1, 2, 3, 4, 5, 6], original_context: 'Escuela bidocente con dos docentes.' }), 1);
+  assert.equal(inferTeacherCount({ grades: [1, 2, 3, 4, 5, 6], original_context: 'Escuela tridocente rural.' }), 1);
+  assert.equal(inferTeacherCount({ grades: [1, 2, 3, 4, 5, 6], original_context: 'Escuela de organización completa.' }), 1);
+  assert.equal(inferTeacherCount({ grades: [1, 3, 6], original_context: 'Primaria', teacher_count: 2 }), 1);
+  assert.equal(inferTeacherCount({ grades: [4, 5], original_context: 'Escuela tetradocente', docentes: 4 }), 1);
 });
 
 test('V2.3 multigrade scenarios: unitaria 6g, bidocente, tridocente, monogrado, non-consecutive grades, heterogeneous levels', async () => {
@@ -205,8 +206,8 @@ test('V2.3 multigrade scenarios: unitaria 6g, bidocente, tridocente, monogrado, 
     operations: ['PUNTO_DE_PARTIDA', 'COMPARTIMOS_Y_EVALUAMOS'],
   });
   const biCtx = directContext(biSources, []);
-  assert.equal(biCtx.prompt.docentes, 2);
-  assert.deepEqual(biCtx.prompt.presupuesto_tiempo.bloques_sugeridos, [[1, 2, 3], [4, 5, 6]]);
+  assert.equal(biCtx.prompt.docentes, 1);
+  assert.deepEqual(biCtx.prompt.presupuesto_tiempo.bloques_sugeridos, [[1, 2], [3, 4], [5, 6]]);
   const biPlan = assembleDirect(biCtx, randomUUID(), makeV3Plan({
     grades: [1, 2, 3, 4, 5, 6],
     sessions: 2,
@@ -226,10 +227,10 @@ test('V2.3 multigrade scenarios: unitaria 6g, bidocente, tridocente, monogrado, 
       },
     ],
   }));
-  assert.equal(biPlan.teacher_count, 2);
+  assert.equal(biPlan.teacher_count, 1);
   assert.equal(biPlan.teacher_presentation.sessions[0].schedule_matrix.length, 4);
 
-  // 3. Tridocente (3 teachers, 6 grades, 1 simultaneous block, no autonomous waiting needed)
+  // 3. School labeled tridocente still generates for 1 teacher in MULTIPLAN
   const triSources = makeSources({
     grades: [1, 2, 3, 4, 5, 6],
     sessions: 2,
@@ -238,14 +239,14 @@ test('V2.3 multigrade scenarios: unitaria 6g, bidocente, tridocente, monogrado, 
     operations: ['PUNTO_DE_PARTIDA', 'COMPARTIMOS_Y_EVALUAMOS'],
   });
   const triCtx = directContext(triSources, []);
-  assert.equal(triCtx.prompt.docentes, 3);
+  assert.equal(triCtx.prompt.docentes, 1);
   const triPlan = assembleDirect(triCtx, randomUUID(), makeV3Plan({
     grades: [1, 2, 3, 4, 5, 6],
     sessions: 2,
     rotationGroups: [[1, 2, 3, 4, 5, 6]],
     missions: [],
   }));
-  assert.equal(triPlan.teacher_count, 3);
+  assert.equal(triPlan.teacher_count, 1);
   assert.equal(triPlan.teacher_presentation.sessions[0].schedule_matrix[1].autonomous_summary, 'Atención directa simultánea a todos los grados');
 
   // 4. Single grade (monogrado): 1 block, trabajo_autonomo: []
