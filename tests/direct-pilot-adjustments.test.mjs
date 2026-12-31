@@ -167,7 +167,9 @@ test('verifyDirectCrossTeacher checks all 6 cross-teacher boundaries without lea
       return new Response(JSON.stringify({ code: 'PLAN_RUN_NOT_FOUND' }), { status: 404 });
     }
     if (url === `${DIRECT_LAB_SUPABASE_URL}/functions/v1/persist-final-plan-snapshot-v1`) {
-      return new Response(JSON.stringify({ code: 'PLAN_RUN_NOT_FOUND' }), { status: 404 });
+      const parsed = JSON.parse(init.body);
+      assert.ok(Array.isArray(parsed?.snapshot?.sessions) && parsed.snapshot.sessions.length > 0);
+      return new Response(JSON.stringify({ code: 'PLAN_NOT_FOUND' }), { status: 404 });
     }
     if (url === `${DIRECT_LAB_SERVER_URL}/api/export/docx` || url === `${DIRECT_LAB_SERVER_URL}/api/v0125/export/docx`) {
       return new Response(JSON.stringify({ code: 'DIRECT_NOT_FOUND' }), { status: 404 });
