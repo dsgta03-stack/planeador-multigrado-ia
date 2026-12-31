@@ -10,7 +10,7 @@ export const SNAPSHOT_RUN_RETRIEVAL_VERSION = PLAN_RUN_PREFLIGHT_VERSION;
 export const SNAPSHOT_ALLOWED_RUN_STATUSES = Object.freeze(["GENERATING", "VALIDATING", "APROBADO"]);
 export const SNAPSHOT_DIRECT_VERSION = "MULTIPLAN_DIRECT_LAB_V1";
 export const SNAPSHOT_RECOVERABLE_DIRECT_REASONS = Object.freeze(["DIRECT_LTG_COVERAGE", "DIRECT_TIMING"]);
-export const SNAPSHOT_CONDITIONAL_RECOVERABLE_DIRECT_REASONS = Object.freeze(["DIRECT_GRADES"]);
+export const SNAPSHOT_CONDITIONAL_RECOVERABLE_DIRECT_REASONS = Object.freeze(["DIRECT_GRADES", "DIRECT_AUTONOMOUS_COVERAGE"]);
 
 export function hasVerifiedRotationReconciliation(snapshot) {
   const adjustments = snapshot?.traceability?.rotation_adjustments;
@@ -23,6 +23,22 @@ export function hasVerifiedRotationReconciliation(snapshot) {
     Number.isSafeInteger(a.resolved_rotation) && a.resolved_rotation >= 1 &&
     a.resolved_rotation !== a.original_rotation &&
     a.reason === "UNIQUE_DIRECT_ROTATION_RECONCILIATION"
+  );
+}
+
+export function hasVerifiedAutonomousReconciliation(snapshot) {
+  const adjustments = snapshot?.traceability?.autonomous_adjustments;
+  if (!Array.isArray(adjustments) || adjustments.length === 0) return false;
+  return adjustments.every((a) =>
+    a &&
+    typeof a === "object" &&
+    Number.isSafeInteger(a.session) && a.session >= 1 &&
+    typeof a.mission_id === "string" && /^M\d+$/.test(a.mission_id) &&
+    Array.isArray(a.grades) && a.grades.length > 0 && a.grades.every((g) => Number.isSafeInteger(g) && g >= 1 && g <= 6) &&
+    ["antes_de_directa", "despues_de_directa"].includes(a.original_when) &&
+    a.resolved_when === "mientras_esperan" &&
+    Array.isArray(a.uncovered_rotations) && a.uncovered_rotations.length > 0 &&
+    a.reason === "UNIQUE_AUTONOMOUS_MISSION_CONTINUOUS_RECONCILIATION"
   );
 }
 
@@ -42,9 +58,8 @@ export function isRecoverableDirectRevisarRow(row, snapshot = null) {
     return false;
   }
   if (SNAPSHOT_RECOVERABLE_DIRECT_REASONS.includes(outcome.reason)) return true;
-  if (SNAPSHOT_CONDITIONAL_RECOVERABLE_DIRECT_REASONS.includes(outcome.reason)) {
-    return hasVerifiedRotationReconciliation(snapshot);
-  }
+  if (outcome.reason === "DIRECT_GRADES") return hasVerifiedRotationReconciliation(snapshot);
+  if (outcome.reason === "DIRECT_AUTONOMOUS_COVERAGE") return hasVerifiedAutonomousReconciliation(snapshot);
   return false;
 }
 

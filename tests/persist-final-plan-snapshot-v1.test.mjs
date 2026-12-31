@@ -487,4 +487,48 @@ test("direct recoverable REVISAR transitions atomically to APROBADO preserving o
   assert.equal(denied.status, 409);
   assert.equal(denied.body.code, "PLAN_RUN_STATUS_NOT_FINALIZABLE");
   assert.equal(r5Revisar.state.writes, 0);
+
+  const autoOutcome = {
+    schema_version: "R5-TERMINAL-OUTCOME-V1",
+    status: "NEEDS_ADJUSTMENT",
+    reason: "DIRECT_AUTONOMOUS_COVERAGE",
+    stage: "DIRECT_AUTHORING",
+    revision: null,
+    recorded_at: "2026-12-30T08:53:56.750Z",
+  };
+  const autoBlocked = setup({
+    status: "REVISAR",
+    inputJson: directInput,
+    requestHash: directHash,
+    validator: { r5_terminal_outcome: autoOutcome },
+  });
+  const blockedAuto = await result(await autoBlocked.handler(request()));
+  assert.equal(blockedAuto.status, 409);
+  assert.equal(blockedAuto.body.code, "PLAN_RUN_STATUS_NOT_FINALIZABLE");
+  assert.equal(autoBlocked.state.writes, 0);
+
+  const autoSnapshot = {
+    ...snapshot,
+    traceability: {
+      autonomous_adjustments: [{
+        session: 1,
+        mission_id: "M2",
+        grades: [3, 4],
+        original_when: "despues_de_directa",
+        resolved_when: "mientras_esperan",
+        uncovered_rotations: [1],
+        reason: "UNIQUE_AUTONOMOUS_MISSION_CONTINUOUS_RECONCILIATION",
+      }],
+    },
+  };
+  const autoAllowed = setup({
+    status: "REVISAR",
+    inputJson: directInput,
+    requestHash: directHash,
+    validator: { r5_terminal_outcome: autoOutcome },
+  });
+  const okAuto = await result(await autoAllowed.handler(request({ body: { run_id: runId, snapshot: autoSnapshot } })));
+  assert.equal(okAuto.status, 201);
+  assert.equal(autoAllowed.state.row.status, "APROBADO");
+  assert.equal(autoAllowed.state.row.validator_json.direct_recovery.recovered_from_reason, "DIRECT_AUTONOMOUS_COVERAGE");
 });

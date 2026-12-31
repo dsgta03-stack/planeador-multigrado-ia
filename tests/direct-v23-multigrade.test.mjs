@@ -362,30 +362,49 @@ test('no auto-assigned methodology phase, no auto-attributed PDA on preparatory 
   // Preparatory task preserved empty pda_ids (NO auto-attribution)
   assert.deepEqual(assembled.teacher_presentation.sessions[0].activity_blocks[0].direct_tasks[0].pda_ids, []);
 
-  // Dependency violation: grade 3 has ONLY despues_de_directa before rotation 3 -> must fail DIRECT_AUTONOMOUS_COVERAGE
-  assert.ok(DIRECT_VALIDATION_POLICY.blocking.includes('DIRECT_AUTONOMOUS_COVERAGE'));
-  const brokenAfter = makeV3Plan({
+  // Dependency violation WITH explicit pedagogical prior-direct dependency: MUST remain blocked (NOT reconciled!)
+  const realDepAfter = makeV3Plan({
+    grades: [1, 2, 3],
+    sessions: 1,
+    rotationGroups: [[1], [2], [3]],
+    missions: [
+      { titulo: 'A', grados: [1, 2], agrupamiento: 'Par', cuando: 'mientras_esperan', consigna: 'Explorar tarjetas.', materiales: ['Cuadernos'], inicio_y_continuidad: 'Continúa.', evidencia: 'x', extension: 'x', apoyo_rezago: 'x' },
+      { titulo: 'B', grados: [3], agrupamiento: 'Ind', cuando: 'despues_de_directa', consigna: 'Aplica el modelo recién explicado por el docente en la atención directa.', materiales: ['Cuadernos'], inicio_y_continuidad: 'Al terminar con el docente.', evidencia: 'x', extension: 'x', apoyo_rezago: 'x' },
+    ],
+  });
+  assert.throws(() => resolveSessionAutonomousSchedule(realDepAfter.sesiones[0], [1, 2, 3], 1), { code: 'DIRECT_AUTONOMOUS_COVERAGE' });
+
+  // Unambiguous label mismatch WITHOUT real prior-direct dependency -> deterministic, auditable reconciliation!
+  const labelMismatch = makeV3Plan({
+    grades: [1, 2, 3],
+    sessions: 1,
+    rotationGroups: [[1], [2], [3]],
+    missions: [
+      { titulo: 'A', grados: [2, 3], agrupamiento: 'Par', cuando: 'mientras_esperan', consigna: 'Observar ilustraciones.', materiales: ['Cuadernos'], inicio_y_continuidad: 'Inicia al comenzar la sesión.', evidencia: 'x', extension: 'x', apoyo_rezago: 'x' },
+      { titulo: 'B', grados: [1], agrupamiento: 'Ind', cuando: 'antes_de_directa', consigna: 'Clasificar tarjetas conocidas.', materiales: ['Cuadernos'], inicio_y_continuidad: 'Inicia al arrancar la sesión y se mantiene constante.', evidencia: 'x', extension: 'x', apoyo_rezago: 'x' },
+    ],
+  });
+  const beforeMismatch = JSON.stringify(labelMismatch);
+  const reconciledSched = resolveSessionAutonomousSchedule(labelMismatch.sesiones[0], [1, 2, 3], 1);
+  assert.equal(JSON.stringify(labelMismatch), beforeMismatch);
+  assert.equal(reconciledSched.autonomous_adjustments.length, 1);
+  assert.equal(reconciledSched.autonomous_adjustments[0].mission_id, 'M2');
+  assert.equal(reconciledSched.autonomous_adjustments[0].original_when, 'antes_de_directa');
+  assert.equal(reconciledSched.autonomous_adjustments[0].resolved_when, 'mientras_esperan');
+  assert.equal(reconciledSched.autonomous_adjustments[0].reason, 'UNIQUE_AUTONOMOUS_MISSION_CONTINUOUS_RECONCILIATION');
+
+  // Ambiguous grade (appears in 2 missions) -> MUST remain blocked!
+  const ambiguousAuto = makeV3Plan({
     grades: [1, 2, 3],
     sessions: 1,
     rotationGroups: [[1], [2], [3]],
     missions: [
       { titulo: 'A', grados: [1, 2], agrupamiento: 'Par', cuando: 'mientras_esperan', consigna: 'x', materiales: ['Cuadernos'], inicio_y_continuidad: 'x', evidencia: 'x', extension: 'x', apoyo_rezago: 'x' },
       { titulo: 'B', grados: [3], agrupamiento: 'Ind', cuando: 'despues_de_directa', consigna: 'x', materiales: ['Cuadernos'], inicio_y_continuidad: 'x', evidencia: 'x', extension: 'x', apoyo_rezago: 'x' },
+      { titulo: 'C', grados: [3], agrupamiento: 'Ind', cuando: 'despues_de_directa', consigna: 'y', materiales: ['Cuadernos'], inicio_y_continuidad: 'y', evidencia: 'y', extension: 'y', apoyo_rezago: 'y' },
     ],
   });
-  assert.throws(() => resolveSessionAutonomousSchedule(brokenAfter.sesiones[0], [1, 2, 3]), { code: 'DIRECT_AUTONOMOUS_COVERAGE' });
-
-  // Dependency violation: grade 1 has ONLY antes_de_directa after rotation 1 -> must fail DIRECT_AUTONOMOUS_COVERAGE
-  const brokenBefore = makeV3Plan({
-    grades: [1, 2, 3],
-    sessions: 1,
-    rotationGroups: [[1], [2], [3]],
-    missions: [
-      { titulo: 'A', grados: [2, 3], agrupamiento: 'Par', cuando: 'mientras_esperan', consigna: 'x', materiales: ['Cuadernos'], inicio_y_continuidad: 'x', evidencia: 'x', extension: 'x', apoyo_rezago: 'x' },
-      { titulo: 'B', grados: [1], agrupamiento: 'Ind', cuando: 'antes_de_directa', consigna: 'x', materiales: ['Cuadernos'], inicio_y_continuidad: 'x', evidencia: 'x', extension: 'x', apoyo_rezago: 'x' },
-    ],
-  });
-  assert.throws(() => resolveSessionAutonomousSchedule(brokenBefore.sesiones[0], [1, 2, 3]), { code: 'DIRECT_AUTONOMOUS_COVERAGE' });
+  assert.throws(() => resolveSessionAutonomousSchedule(ambiguousAuto.sesiones[0], [1, 2, 3], 1), { code: 'DIRECT_AUTONOMOUS_COVERAGE' });
 
   // Missing grade completely from trabajo_autonomo -> DIRECT_AUTONOMOUS_COVERAGE
   const missingGradeAuto = makeV3Plan({
@@ -396,7 +415,7 @@ test('no auto-assigned methodology phase, no auto-attributed PDA on preparatory 
       { titulo: 'A', grados: [1, 2], agrupamiento: 'Par', cuando: 'mientras_esperan', consigna: 'x', materiales: ['Cuadernos'], inicio_y_continuidad: 'x', evidencia: 'x', extension: 'x', apoyo_rezago: 'x' },
     ],
   });
-  assert.throws(() => resolveSessionAutonomousSchedule(missingGradeAuto.sesiones[0], [1, 2, 3]), { code: 'DIRECT_AUTONOMOUS_COVERAGE' });
+  assert.throws(() => resolveSessionAutonomousSchedule(missingGradeAuto.sesiones[0], [1, 2, 3], 1), { code: 'DIRECT_AUTONOMOUS_COVERAGE' });
 });
 
 test('humanizeLtgRefs replaces valid L#A# codes and rejects invented codes; catalog v5 filter drops orphans only', () => {
