@@ -6,6 +6,7 @@ import {
   directContext,
   assembleDirect,
   DIRECT_CONTRACT_V3,
+  DIRECT_CONTRACT_V3_1,
   DIRECT_VALIDATION_POLICY,
   inferTeacherCount,
   allocateSessionTimeBudget,
@@ -538,4 +539,69 @@ test('allocateSessionTimeBudget enforces exact sums for arbitrary rotation count
     }
   }
   assert.throws(() => allocateSessionTimeBudget(20, 6), { code: 'DIRECT_TIMING' });
+});
+
+test('V2.3.1 requiere_directa_previa: continuous by default, explicit dependencies respected and never bypassed', () => {
+  const sources = makeSources({ grades: [1, 2, 3, 4], sessions: 2, minutes: 50, operations: ['PUNTO_DE_PARTIDA', 'COMPARTIMOS_Y_EVALUAMOS'] });
+  const ctx = directContext(sources, []);
+  const v31 = {
+    titulo: 'Círculo de lectura V2.3.1',
+    proposito: 'Fortalecer lectura compartida.',
+    producto: 'Antología comunitaria.',
+    destinatarios: 'Estudiantes y familias.',
+    valoracion: 'Valoración formativa prevista.',
+    alcance_curricular: [1, 2, 3, 4].map(g => ({ pda: `P${g}`, trabajado_en_proyecto: `Trabajo ${g}`, continuidad_posterior: `Continuidad ${g}` })),
+    sesiones: [0, 1].map(i => ({
+      momento: i ? 'Compartimos y evaluamos' : 'Punto de partida',
+      meta: `Meta ${i + 1}`,
+      recursos: ['Pizarrón', 'Cuadernos'],
+      inicio: 'Apertura común.',
+      rotaciones: [[1, 2], [3, 4]].map(group => ({
+        directa: group,
+        docente: `Atiende a ${group.join(', ')}`,
+        tareas: group.map(g => makeTask(g, [`P${g}`])),
+      })),
+      trabajo_autonomo: [
+        // 1.º y 2.º reciben directa en R1 -> pueden tener misión posterior explícita (true)
+        { titulo: 'Consolidación guiada', grados: [1, 2], agrupamiento: 'Parejas', requiere_directa_previa: true, consigna: 'Aplica lo modelado con el docente.', materiales: ['Cuadernos'], inicio_y_continuidad: 'Después de R1.', evidencia: 'Tarjetas.', extension: 'Compartir oralmente.', apoyo_rezago: 'Tarjetas visuales.' },
+        // 3.º y 4.º esperan R2 -> misión continua por defecto (false)
+        { titulo: 'Lectura exploratoria', grados: [3, 4], agrupamiento: 'Equipos', requiere_directa_previa: false, consigna: 'Explorar títulos y anticipar ideas.', materiales: ['Biblioteca de aula'], inicio_y_continuidad: 'Desde el inicio.', evidencia: 'Predicciones.', extension: 'Anotar una pregunta.', apoyo_rezago: 'Guía visual.' },
+      ],
+      colaboracion: 'Intercambio final.',
+      apoyos: 'Tarjetas y pizarrón.',
+      libros: [],
+      cierre: 'Cierre común.',
+      avance: `Avance ${i + 1}`,
+      producto_parcial: `Producto ${i + 1}`,
+      prepara_siguiente: i ? 'Cierra.' : 'Prepara sesión 2.',
+    })),
+    instrumento: {
+      titulo: 'Rúbrica V2.3.1',
+      tipo: 'Rúbrica',
+      criterios: [{ criterio: 'Comprensión', pda: ['P1', 'P2', 'P3', 'P4'], inicial: 'I', en_desarrollo: 'D', logrado: 'L', destacado: 'S' }],
+    },
+  };
+  const assembled = assembleDirect(ctx, randomUUID(), v31);
+  assert.equal(assembled.traceability.contract_version, DIRECT_CONTRACT_V3_1);
+  assert.equal(assembled.traceability.autonomous_adjustments, undefined);
+  assert.deepEqual(assembled.teacher_presentation.sessions[0].schedule_matrix[1].autonomous_assignments[0].grades, [3, 4]);
+  assert.deepEqual(assembled.teacher_presentation.sessions[0].schedule_matrix[2].autonomous_assignments[0].grades, [1, 2]);
+
+  // Explicit dependency (true) WITHOUT prior direct or fallback false mission MUST fail (never bypassed!)
+  const badV31 = structuredClone(v31);
+  badV31.sesiones[0].trabajo_autonomo[1].requiere_directa_previa = true;
+  assert.throws(() => resolveSessionAutonomousSchedule(badV31.sesiones[0], [1, 2, 3, 4], 1), { code: 'DIRECT_AUTONOMOUS_COVERAGE' });
+
+  // Both false (before direct) and true (after direct) on same grade across 3 rotations
+  const threeRotSession = {
+    rotaciones: [{ directa: [1] }, { directa: [2] }, { directa: [3] }],
+    trabajo_autonomo: [
+      { titulo: 'Antes de directa', grados: [2, 3], agrupamiento: 'Par', requiere_directa_previa: false, consigna: 'x', materiales: [], inicio_y_continuidad: 'x', evidencia: 'x', extension: 'x', apoyo_rezago: 'x' },
+      { titulo: 'Después de directa', grados: [1, 2], agrupamiento: 'Par', requiere_directa_previa: true, consigna: 'x', materiales: [], inicio_y_continuidad: 'x', evidencia: 'x', extension: 'x', apoyo_rezago: 'x' },
+    ],
+  };
+  const sched = resolveSessionAutonomousSchedule(threeRotSession, [1, 2, 3], 1);
+  assert.deepEqual(sched.byRotation.get(1).map(x => [x.mission_id, x.grades]), [['M1', [2, 3]]]);
+  assert.deepEqual(sched.byRotation.get(2).map(x => [x.mission_id, x.grades]), [['M1', [3]], ['M2', [1]]]);
+  assert.deepEqual(sched.byRotation.get(3).map(x => [x.mission_id, x.grades]), [['M2', [1, 2]]]);
 });

@@ -12,7 +12,7 @@ import {planRunRequestHash,PLAN_RUN_ENGINE,PLAN_RUN_PREFLIGHT_VERSION} from '../
 import {canonicalPlanHash} from '../lib/v0125/blueprint-canonical-adapter.mjs';
 import {SNAPSHOT_VERSION,TERMINAL_OUTCOME_VERSION} from '../lib/v0124/history-fidelity.mjs';
 import {renderTeacherSessions} from '../lib/consolidation-r1/ui/teacher-presentation-ui.mjs';
-import {directContext,assembleDirect,DIRECT_VERSION,DIRECT_CONTRACT_V1,DIRECT_CONTRACT_V2,DIRECT_CONTRACT_V3,DIRECT_VALIDATION_POLICY,directSystem,humanizeMethodologyPhase,buildSessionTimeBudget,reconcileSessionTimings,reconcileTaskRotation} from '../lib/consolidation-r1/direct-plan.mjs';
+import {directContext,assembleDirect,DIRECT_VERSION,DIRECT_CONTRACT_V1,DIRECT_CONTRACT_V2,DIRECT_CONTRACT_V3,DIRECT_CONTRACT_V3_1,DIRECT_VALIDATION_POLICY,directSystem,humanizeMethodologyPhase,buildSessionTimeBudget,reconcileSessionTimings,reconcileTaskRotation} from '../lib/consolidation-r1/direct-plan.mjs';
 import {isRecoverableDirectRevisarRow,hasVerifiedRotationReconciliation} from '../supabase/functions/persist-final-plan-snapshot-v1/contract.mjs';
 import {buildPipelineSourcesFromProductionRequest} from '../shadow/router-integration-v1/source-adapter.mjs';
 import {createSupabaseCurriculumLookup} from '../shadow/router-integration-v1/supabase-curriculum.mjs';
@@ -99,7 +99,7 @@ function response(){
     tareas:[g,g+1].map(grado=>({grado,pda:['P'+grado],accion:'Actividad para '+grado,evidencia:'Registro específico '+grado,criterio:'Identifica cambios '+grado,retro:'Si identifica cambios, orienta a fundamentar; si requiere apoyo, retoma un ejemplo.'})),
    })),
    trabajo_autonomo:[
-    {titulo:'Exploración de hallazgos en equipo',grados:[1,2,3,4,5,6],agrupamiento:'Parejas por ciclo con apoyo entre pares',cuando:'mientras_esperan',consigna:'Comparen sus registros y organicen acuerdos con el guion del pizarrón.',materiales:['Cuadernos','Pizarrón'],inicio_y_continuidad:'Inicia al concluir la consigna común y continúa durante las dos rotaciones sin atención directa.',evidencia:'Notas y esquema comparativo en el cuaderno.',extension:'Redactar una pregunta para el cierre grupal.',apoyo_rezago:'Usar tarjetas visuales, banco de palabras y lectura compartida con pareja tutora.'},
+    {titulo:'Exploración de hallazgos en equipo',grados:[1,2,3,4,5,6],agrupamiento:'Parejas por ciclo con apoyo entre pares',requiere_directa_previa:false,consigna:'Comparen sus registros y organicen acuerdos con el guion del pizarrón.',materiales:['Cuadernos','Pizarrón'],inicio_y_continuidad:'Inicia al concluir la consigna común y continúa durante las dos rotaciones sin atención directa.',evidencia:'Notas y esquema comparativo en el cuaderno.',extension:'Redactar una pregunta para el cierre grupal.',apoyo_rezago:'Usar tarjetas visuales, banco de palabras y lectura compartida con pareja tutora.'},
    ],
    colaboracion:'Comparan sus registros',
    apoyos:'Lectura compartida y supervisión visual en un mismo espacio',
@@ -227,7 +227,7 @@ test('offline: signed Shadow, lost ACK, restart, owner history, persisted snapsh
  const detail=await (await request('/api/history/'+id)).json();
  const plan=detail.model_output_json;
  assert.equal(plan.engine_version,DIRECT_VERSION);
- assert.equal(plan.traceability.contract_version,DIRECT_CONTRACT_V3);
+ assert.equal(plan.traceability.contract_version,DIRECT_CONTRACT_V3_1);
  assert.equal(plan.usage.total_tokens,123);
  assert.equal(plan.evaluation.length,30);
  assert.match(plan.ltg_use[0].usage,/Recorrido/);
