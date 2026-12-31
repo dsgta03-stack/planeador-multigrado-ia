@@ -1,0 +1,1460 @@
+{
+  "schema_version": "CATALOG-V5-CURATION-SAMPLE-PHASE1-V1",
+  "created_on": "2026-12-31",
+  "branch": "curation/catalog-v5-phase1-math-sample",
+  "base_commit": "a5ae5ae",
+  "catalog_v5_modified": false,
+  "supabase_modified": false,
+  "ai_calls": 0,
+  "provenance_policy": "Separación estricta entre `verified_from_source` (datos recuperados o limpiados determinísticamente de v5/fuentes oficiales sin inventar) y `curated_pedagogical_enrichment` (notas curatoriales o borradores claramente etiquetados). Todo campo truncado o página no verificada localmente lleva `pending_pdf_verification: true`.",
+  "summary": {
+    "total_target_pdas": 6,
+    "pdas_with_proposed_links": 3,
+    "pdas_with_no_direct_project": 3,
+    "total_proposed_links": 6,
+    "direct_links": 1,
+    "partial_complementary_links": 5,
+    "total_project_samples": 10,
+    "total_activity_samples": 17
+  },
+  "items": [
+    {
+      "pda_id": "F3-SPC-1-026",
+      "grade": 1,
+      "disposition": "NO_DIRECT_PROJECT_FOUND",
+      "before_v5": {
+        "content_official": "Estudio de los números.",
+        "pda_official": "A través de situaciones cotidianas, cuenta, ordena, representa de diferentes formas, interpreta, lee y escribe la cantidad de elementos de una colección, primero de hasta 5, después hasta de 10 y paulatinamente de hasta 100 elementos.",
+        "existing_links": 0,
+        "existing_link_ids": []
+      },
+      "proposed_project_pda_links": [],
+      "evaluated_and_declined_projects": [
+        {
+          "project_id": "F3-LTG-1-AUL-010",
+          "reason_declined": "Proyecto centrado en azúcares añadidos y alimentación saludable; el conteo de cucharadas es incidental y no desarrolla colecciones ni escritura de números hasta 100.",
+          "source_check": "BASE PROYECTOS LTG – FASE 3.xlsx + catálogo v5 (pp. 102–111)."
+        },
+        {
+          "project_id": "F3-LTG-1-AUL-011",
+          "reason_declined": "Centrado en resistencia de tubos de papel (60 hojas/latas); no aborda sistemáticamente lectura, escritura ni orden de colecciones.",
+          "source_check": "BASE PROYECTOS LTG – FASE 3.xlsx + catálogo v5 (pp. 112–121)."
+        },
+        {
+          "project_id": "F3-LTG-1-ESC-009",
+          "reason_declined": "Ya vinculado en v5 a F3-SPC-1-006 y F3-SPC-1-033 (longitud cintura/estatura). No corresponde forzarlo para Estudio de los números.",
+          "source_check": "BASE PROYECTOS LTG – FASE 3.xlsx + catálogo v5 (pp. 104–117)."
+        }
+      ],
+      "non_project_official_references": [
+        {
+          "book": "Múltiples Lenguajes: Trazos y números (1.º grado)",
+          "section_or_topic": "«Contar para llegar a diez» (p. 32) y secuencia de conteo/trazo numérico",
+          "source_status": "REFERENCED_VIA_OFFICIAL_CONALITEG_SEARCH_PENDING_LOCAL_PDF",
+          "pending_pdf_verification": true,
+          "note": "Libro oficial fuera del esquema actual de projects_ltg en v5; se recomienda modelarlo en una tabla separada de recursos de apoyo."
+        },
+        {
+          "book": "Nuestros saberes: Libro para alumnos, maestros y familia (1.º grado)",
+          "section_or_topic": "Consulta conceptual de sistema de numeración y agrupamientos",
+          "source_status": "PENDING_LOCAL_PDF_FOR_EXACT_PAGES",
+          "pending_pdf_verification": true,
+          "note": "No se incluyen números de página porque el PDF oficial local de 1.º grado no está en disco."
+        }
+      ],
+      "project_samples": [
+        {
+          "project_id": "F3-LTG-1-ESC-009",
+          "book": "Proyectos Escolares",
+          "grade": 1,
+          "name": "¿Qué puede decir la medida de mi cintura con mi estatura?",
+          "before_v5": {
+            "start_page": "104",
+            "end_page": "117",
+            "related_contents": "Medición de longitud, masa y capacidad. | Beneficios del consumo de alimentos saludables, de agua simple potable, y de la práctica de actividad física.",
+            "purpose": "Identificar el riesgo de obesidad relacionando cintura y estatura.",
+            "central_product": "Cinta de prevención de la obesidad.",
+            "verification_status": "Verificado",
+            "defects_detected": []
+          },
+          "after_curated": {
+            "source_citation": "Proyectos Escolares, 1.º grado, pp. 104–117 (F3-LTG-1-ESC-009)",
+            "verification_status": "CLEANED_OFFLINE_VERIFIED_FROM_V5_RECORD",
+            "pending_pdf_verification": false,
+            "verified_from_source": {
+              "start_page": "104",
+              "end_page": "117",
+              "related_contents": "Medición de longitud, masa y capacidad. | Beneficios del consumo de alimentos saludables, de agua simple potable, y de la práctica de actividad física.",
+              "purpose_cleaned": "Identificar el riesgo de obesidad relacionando cintura y estatura.",
+              "removed_purpose_credits": [],
+              "central_product_cleaned": "Cinta de prevención de la obesidad.",
+              "central_product_duplicated_purpose": false
+            },
+            "curated_pedagogical_enrichment": {
+              "editorial_note": "Proyecto verificado en BASE PROYECTOS LTG – FASE 3.xlsx (pp. 104–117) para F3-SPC-1-006 y F3-SPC-1-033; conservado sin forzar vínculo con F3-SPC-1-026.",
+              "curated_purpose_summary": "Propósito ya conciso en v5 (verificado en hoja Fase 3)."
+            }
+          },
+          "activity_samples": [
+            {
+              "activity_id": 1706,
+              "activity_order": 3,
+              "title": "Comunicación y aplicación",
+              "before_v5": {
+                "page_start": 116,
+                "page_end": 117,
+                "activity_summary": "Momento «Comunicación y aplicación» del proyecto «¿Qué puede decir la medida de mi cintura con mi estatura?», delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+                "organization": "Comunidad; Comunidad escolar",
+                "materials": "Colocaremos la cinta en: 2. Tomando en cuenta los acuerdos a los que llegaron en comunidad, realicen la Cinta de prevención de la obesidad. 3. Hagan un cartel usando una cartulina y plumones. Lola Pelayo, jalisco a) En él expliquen al resto de la comunidad escolar para qué sirve la Cinta de prevención de la obesidad...",
+                "guiding_questions": "¿Cómo pueden saber si tienen riesgo de padecer obesidad a partir de su estatura y de la medida de su cintura?",
+                "evidence_or_record": "Tabla o cuadro completado; Cartel; Acuerdos registrados",
+                "product_contribution": "Comunica y aplica los resultados mediante: Cinta de prevención de la obesidad.",
+                "defects_detected": [
+                  "SUMMARY_BOILERPLATE_DELIMITADO",
+                  "MATERIALS_AUTHOR_CREDIT",
+                  "MATERIALS_INSTRUCTION_FRAGMENT"
+                ]
+              },
+              "after_curated": {
+                "source_citation": "Proyectos Escolares, 1.º grado, «¿Qué puede decir la medida de mi cintura con mi estatura?», pp. 116–117 (F3-LTG-1-ESC-009, act. 1706)",
+                "verification_status": "CLEANED_OFFLINE_PENDING_PDF_REEXTRACTION",
+                "pending_pdf_verification": true,
+                "verified_from_source": {
+                  "page_start": 116,
+                  "page_end": 117,
+                  "organization": "Comunidad; Comunidad escolar",
+                  "materials_cleaned": [],
+                  "removed_editorial_credits": [
+                    "Lola Pelayo, jalisco"
+                  ],
+                  "removed_instruction_fragments": [
+                    "Colocaremos la cinta en: 2. Tomando en cuenta los acuerdos a los que llegaron en comunidad, realicen la Cinta de prevención de la obesidad. 3. Hagan un cartel usando una cartulina y plumones. a) En él expliquen al resto de la comunidad escolar para qué sirve la Cinta de prevención de la obesidad..."
+                  ],
+                  "guiding_questions_raw": "¿Cómo pueden saber si tienen riesgo de padecer obesidad a partir de su estatura y de la medida de su cintura?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": "Tabla o cuadro completado; Cartel; Acuerdos registrados",
+                  "evidence_truncated_flag": false
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Muestra exclusiva de limpieza P3/P4 (no vinculada a F3-SPC-1-026). Se separa la instrucción editorial infiltrada y el crédito «Lola Pelayo, jalisco» del campo materials.",
+                  "suggested_summary_draft": "Muestra curada pendiente de verificación contra PDF oficial pp. 116–117 para confirmar la lista completa de materiales del cartel de la Cinta de prevención de la obesidad.",
+                  "evidence_basis": "CURATED_NOTE_NO_INVENTED_MATERIAL"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "pda_id": "F3-SPC-2-037",
+      "grade": 2,
+      "disposition": "PROJECT_LINK_PROPOSED",
+      "before_v5": {
+        "content_official": "Medición de longitud, masa y capacidad.",
+        "pda_official": "Estima, mide, compara, ordena y registra longitudes, usando unidades arbitrarias (objetos o instrumentos de medida) de su comunidad y las representa en rectas numéricas.",
+        "existing_links": 0,
+        "existing_link_ids": []
+      },
+      "proposed_project_pda_links": [
+        {
+          "project_id": "F3-LTG-2-AUL-009",
+          "link_strength": "PARTIAL_COMPLEMENTARY",
+          "covered_pda_components": [
+            "Estimación y medición con unidades arbitrarias/corporales de la comunidad (método de la mano y vasos medidores)."
+          ],
+          "uncovered_pda_components": [
+            "Comparación/ordenamiento sistemático de longitudes.",
+            "Representación de longitudes en rectas numéricas."
+          ],
+          "supporting_activity_ids": [
+            2176,
+            2177
+          ],
+          "source_evidence": "Proyectos de Aula 2.º pp. 118–129 («¡Una mano a la alimentación!»). Contenido v5 relacionado incluye «Medición de longitud, masa y capacidad.» y las preguntas guía abordan explícitamente medir porciones con la mano.",
+          "curated_rationale": "Vínculo parcial y complementario honesto: aporta el uso de unidades arbitrarias (mano) para estimar y medir, pero su foco principal es alimentación/porciones y no incluye rectas numéricas.",
+          "pending_pdf_verification": true
+        },
+        {
+          "project_id": "F3-LTG-2-AUL-010",
+          "link_strength": "PARTIAL_COMPLEMENTARY",
+          "covered_pda_components": [
+            "Medición y comparación de longitudes/estiramientos con marcas de referencia e instrumentos (regla, metro) en experimento con dinamómetro."
+          ],
+          "uncovered_pda_components": [
+            "Uso explícito de unidades arbitrarias comunitarias (el proyecto usa regla/metro y marcas).",
+            "Confirmación textual directa de rectas numéricas en el PDF impreso."
+          ],
+          "supporting_activity_ids": [
+            2181
+          ],
+          "source_evidence": "Proyectos de Aula 2.º pp. 130–143 («¡Se puede estirar!»). Actividad 2181 (pp. 132–138) registra materiales «regla; metro; tierra; plastilina; resorte» y tabla de observaciones sobre estiramiento.",
+          "curated_rationale": "Vínculo parcial y complementario: aunque el contenido principal es fuerza y deformación (ya vinculado a F3-SPC-2-016 y F3-SPC-2-017), la medición del alargamiento del dinamómetro ofrece contexto real de medición de longitudes.",
+          "pending_pdf_verification": true
+        }
+      ],
+      "evaluated_and_declined_projects": [
+        {
+          "project_id": "F3-LTG-2-COM-007",
+          "reason_declined": "«¿Cómo cargamos objetos pesados?» se enfoca en masa/peso y fuerzas (ya vinculado a F3-SPC-2-038), no en longitudes ni rectas numéricas.",
+          "source_check": "Catálogo v5 (pp. 92–103)."
+        }
+      ],
+      "non_project_official_references": [
+        {
+          "book": "Nuestros saberes: Libro para alumnos, maestros y familia (2.º grado)",
+          "section_or_topic": "Medición de longitud y recta numérica (páginas por verificar en PDF oficial)",
+          "source_status": "PENDING_LOCAL_PDF_FOR_EXACT_PAGES",
+          "pending_pdf_verification": true,
+          "note": "Se requiere para cubrir la parte de recta numérica no cubierta por los proyectos."
+        }
+      ],
+      "project_samples": [
+        {
+          "project_id": "F3-LTG-2-AUL-009",
+          "book": "Proyectos de Aula",
+          "grade": 2,
+          "name": "¡Una mano a la alimentación!",
+          "before_v5": {
+            "start_page": "118",
+            "end_page": "129",
+            "related_contents": "Beneficios del consumo de alimentos saludables, de agua simple potable, y de la práctica de actividad física. | Acciones individuales que repercuten en la conservación y mejora de la salud. | Medición de longitud, masa y capacidad.",
+            "purpose": "Calcularás cantidades recomendables de alimentos y diseñarás vasos medidores para preparar un desayuno o refrigerio saludable.",
+            "central_product": "Vasos medidores y preparación de un desayuno o refrigerio saludable.",
+            "verification_status": "Verificado",
+            "defects_detected": []
+          },
+          "after_curated": {
+            "source_citation": "Proyectos de Aula, 2.º grado, pp. 118–129 (F3-LTG-2-AUL-009)",
+            "verification_status": "CLEANED_OFFLINE_VERIFIED_FROM_V5_RECORD",
+            "pending_pdf_verification": false,
+            "verified_from_source": {
+              "start_page": "118",
+              "end_page": "129",
+              "related_contents": "Beneficios del consumo de alimentos saludables, de agua simple potable, y de la práctica de actividad física. | Acciones individuales que repercuten en la conservación y mejora de la salud. | Medición de longitud, masa y capacidad.",
+              "purpose_cleaned": "Calcularás cantidades recomendables de alimentos y diseñarás vasos medidores para preparar un desayuno o refrigerio saludable.",
+              "removed_purpose_credits": [],
+              "central_product_cleaned": "Vasos medidores y preparación de un desayuno o refrigerio saludable.",
+              "central_product_duplicated_purpose": false
+            },
+            "curated_pedagogical_enrichment": {
+              "editorial_note": "Proyecto limpio en propósito y producto en v5; solo requiere desduplicar product_contribution respecto a central_product y quitar encabezado boilerplate de activity_summary.",
+              "curated_purpose_summary": "Calcular porciones saludables usando el método de la mano y diseñar vasos medidores."
+            }
+          },
+          "activity_samples": [
+            {
+              "activity_id": 2176,
+              "activity_order": 1,
+              "title": "Saberes de nuestra comunidad",
+              "before_v5": {
+                "page_start": 118,
+                "page_end": 120,
+                "activity_summary": "Momento «Saberes de nuestra comunidad» del proyecto «¡Una mano a la alimentación!», verificado en las páginas 118–120 del LTG. Calcularás cantidades recomendables de alimentos y diseñarás vasos medidores para preparar un desayuno o refrigerio saludable.",
+                "organization": "Comunidad; Plenaria; Parejas; Con apoyo del docente",
+                "materials": null,
+                "guiding_questions": "¿A qué alimentos saludables tengo acceso en mi comunidad? | ¿Cómo puedo saber y medir la cantidad de alimento que necesito consumir para mantenerme saludable?",
+                "evidence_or_record": "Registro o respuestas en el cuaderno",
+                "product_contribution": "Vasos medidores y preparación de un desayuno o refrigerio saludable.",
+                "defects_detected": [
+                  "SUMMARY_BOILERPLATE_PAGINAS"
+                ]
+              },
+              "after_curated": {
+                "source_citation": "Proyectos de Aula, 2.º grado, «¡Una mano a la alimentación!», pp. 118–120 (F3-LTG-2-AUL-009, act. 2176)",
+                "verification_status": "CLEANED_OFFLINE_VERIFIED_FROM_V5_RECORD",
+                "pending_pdf_verification": false,
+                "verified_from_source": {
+                  "page_start": 118,
+                  "page_end": 120,
+                  "organization": "Comunidad; Plenaria; Parejas; Con apoyo del docente",
+                  "materials_cleaned": [],
+                  "removed_editorial_credits": [],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": "¿A qué alimentos saludables tengo acceso en mi comunidad? | ¿Cómo puedo saber y medir la cantidad de alimento que necesito consumir para mantenerme saludable?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": "Registro o respuestas en el cuaderno",
+                  "evidence_truncated_flag": false
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Actividad detonadora para introducir la pregunta de cómo medir sin báscula usando unidades arbitrarias corporales (mano).",
+                  "suggested_summary_draft": "Explorar alimentos locales y plantear cómo estimar y medir porciones usando la mano como unidad de referencia.",
+                  "evidence_basis": "DERIVED_FROM_V5_PURPOSE_AND_QUESTIONS_PENDING_PDF"
+                }
+              }
+            },
+            {
+              "activity_id": 2177,
+              "activity_order": 2,
+              "title": "Plan y acción",
+              "before_v5": {
+                "page_start": 120,
+                "page_end": 128,
+                "activity_summary": "Momento «Plan y acción» del proyecto «¡Una mano a la alimentación!», verificado en las páginas 120–128 del LTG. Calcularás cantidades recomendables de alimentos y diseñarás vasos medidores para preparar un desayuno o refrigerio saludable.",
+                "organization": "Pequeñas comunidades; Comunidad; Individual",
+                "materials": "cartulina; papel; lápiz; recortes; vasos; imágenes",
+                "guiding_questions": "¿Qué ventajas piensan que hay al medir las porciones de alimentos? | ¿Qué dificultades pueden tener si usan la mano para calcular las porciones de comida que deben consumir? | ¿A qué alimentos saludables tengo acceso en mi comunidad?",
+                "evidence_or_record": "Registro o respuestas en el cuaderno; Tabla o cuadro completado; Acuerdos registrados",
+                "product_contribution": "Vasos medidores y preparación de un desayuno o refrigerio saludable.",
+                "defects_detected": [
+                  "SUMMARY_BOILERPLATE_PAGINAS"
+                ]
+              },
+              "after_curated": {
+                "source_citation": "Proyectos de Aula, 2.º grado, «¡Una mano a la alimentación!», pp. 120–128 (F3-LTG-2-AUL-009, act. 2177)",
+                "verification_status": "CLEANED_OFFLINE_VERIFIED_FROM_V5_RECORD",
+                "pending_pdf_verification": false,
+                "verified_from_source": {
+                  "page_start": 120,
+                  "page_end": 128,
+                  "organization": "Pequeñas comunidades; Comunidad; Individual",
+                  "materials_cleaned": [
+                    "cartulina",
+                    "papel",
+                    "lápiz",
+                    "recortes",
+                    "vasos",
+                    "imágenes"
+                  ],
+                  "removed_editorial_credits": [],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": "¿Qué ventajas piensan que hay al medir las porciones de alimentos? | ¿Qué dificultades pueden tener si usan la mano para calcular las porciones de comida que deben consumir? | ¿A qué alimentos saludables tengo acceso en mi comunidad?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": "Registro o respuestas en el cuaderno; Tabla o cuadro completado; Acuerdos registrados",
+                  "evidence_truncated_flag": false
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Momento útil para comparar ventajas y dificultades de medir con unidades no convencionales antes de introducir la recta numérica con el docente.",
+                  "suggested_summary_draft": "Diseñar registros y vasos medidores con materiales del aula (cartulina, vasos, papel) y discutir ventajas/limitaciones de medir con la mano.",
+                  "evidence_basis": "DERIVED_FROM_V5_MATERIALS_AND_QUESTIONS_PENDING_PDF"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "project_id": "F3-LTG-2-AUL-010",
+          "book": "Proyectos de Aula",
+          "grade": 2,
+          "name": "¡Se puede estirar!",
+          "before_v5": {
+            "start_page": "130",
+            "end_page": "143",
+            "related_contents": "Efectos de la aplicación de fuerzas: movimiento y deformación.",
+            "purpose": "Fabricarás un dinamómetro para conocer la importancia de los materiales elásticos.",
+            "central_product": "Dinamómetro.",
+            "verification_status": "Verificado",
+            "defects_detected": []
+          },
+          "after_curated": {
+            "source_citation": "Proyectos de Aula, 2.º grado, pp. 130–143 (F3-LTG-2-AUL-010)",
+            "verification_status": "CLEANED_OFFLINE_VERIFIED_FROM_V5_RECORD",
+            "pending_pdf_verification": false,
+            "verified_from_source": {
+              "start_page": "130",
+              "end_page": "143",
+              "related_contents": "Efectos de la aplicación de fuerzas: movimiento y deformación.",
+              "purpose_cleaned": "Fabricarás un dinamómetro para conocer la importancia de los materiales elásticos.",
+              "removed_purpose_credits": [],
+              "central_product_cleaned": "Dinamómetro.",
+              "central_product_duplicated_purpose": false
+            },
+            "curated_pedagogical_enrichment": {
+              "editorial_note": "Propósito y producto concisos en v5; sin créditos filtrados.",
+              "curated_purpose_summary": "Explorar elasticidad fabricando un dinamómetro y medir estiramientos."
+            }
+          },
+          "activity_samples": [
+            {
+              "activity_id": 2181,
+              "activity_order": 2,
+              "title": "Plan y acción",
+              "before_v5": {
+                "page_start": 132,
+                "page_end": 138,
+                "activity_summary": "Momento «Plan y acción» del proyecto «¡Se puede estirar!», verificado en las páginas 132–138 del LTG. Fabricarás un dinamómetro para conocer la importancia de los materiales elásticos.",
+                "organization": "Comunidad; Individual; Parejas",
+                "materials": "regla; metro; tierra; plastilina; resorte",
+                "guiding_questions": "¿Qué observaron? | ¿De qué puede estar hecho un dinamómetro?",
+                "evidence_or_record": "Registro o respuestas en el cuaderno; Registro de resultados u observaciones; Tabla o cuadro completado; Acuerdos registrados",
+                "product_contribution": "Dinamómetro.",
+                "defects_detected": [
+                  "SUMMARY_BOILERPLATE_PAGINAS"
+                ]
+              },
+              "after_curated": {
+                "source_citation": "Proyectos de Aula, 2.º grado, «¡Se puede estirar!», pp. 132–138 (F3-LTG-2-AUL-010, act. 2181)",
+                "verification_status": "CLEANED_OFFLINE_VERIFIED_FROM_V5_RECORD",
+                "pending_pdf_verification": false,
+                "verified_from_source": {
+                  "page_start": 132,
+                  "page_end": 138,
+                  "organization": "Comunidad; Individual; Parejas",
+                  "materials_cleaned": [
+                    "regla",
+                    "metro",
+                    "tierra",
+                    "plastilina",
+                    "resorte"
+                  ],
+                  "removed_editorial_credits": [],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": "¿Qué observaron? | ¿De qué puede estar hecho un dinamómetro?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": "Registro o respuestas en el cuaderno; Registro de resultados u observaciones; Tabla o cuadro completado; Acuerdos registrados",
+                  "evidence_truncated_flag": false
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Mide el alargamiento de resortes/ligas con regla y marcas; requiere que el docente agregue explícitamente el traslado de medidas a una recta numérica si busca cubrir todo F3-SPC-2-037.",
+                  "suggested_summary_draft": "Construir y probar un dinamómetro casero registrando en tabla cuánto se estiran los materiales al aplicar fuerza o peso.",
+                  "evidence_basis": "DERIVED_FROM_V5_MATERIALS_AND_EVIDENCE_PENDING_PDF"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "pda_id": "F4-SPC-3-045",
+      "grade": 3,
+      "disposition": "PROJECT_LINK_PROPOSED",
+      "before_v5": {
+        "content_official": "Medición de longitud, masa y capacidad.",
+        "pda_official": "Resuelve situaciones problemáticas vinculadas a su contexto que impliquen, medición, estimación y comparación, de longitudes, masas y capacidades, con el uso del metro, kilogramo, litro, medios y cuartos de estas unidades; en el caso de la longitud, el decímetro y centímetro.",
+        "existing_links": 0,
+        "existing_link_ids": []
+      },
+      "proposed_project_pda_links": [
+        {
+          "project_id": "F4-LTG-3-ESC-009",
+          "link_strength": "DIRECT",
+          "covered_pda_components": [
+            "Medición, estimación y comparación de longitudes en situaciones reales (trayectoria de una canica).",
+            "Uso de metro, centímetro y milímetro con regla, cinta métrica y flexómetro.",
+            "Ordenamiento y comparación de distancias recorridas y conversión cm ↔ mm."
+          ],
+          "uncovered_pda_components": [
+            "Masa (kilogramo, medios y cuartos).",
+            "Capacidad (litro, medios y cuartos)."
+          ],
+          "supporting_activity_ids": [
+            108,
+            110
+          ],
+          "source_evidence": "Proyectos Escolares 3.º pp. 144–161 («Construyamos un carro para la escuela»). Actividad 108 (p. 150) mide distancias de canica en cm y mm con regla, cinta métrica y flexómetro; Actividad 110 (pp. 154–157) ordena, compara y convierte cm a mm.",
+          "curated_rationale": "Es el vínculo más sólido de los seis PDA analizados: cubre de forma directa y explícita el componente de longitud (cm, mm, metro, instrumentos convencionales, comparación y orden).",
+          "pending_pdf_verification": true
+        },
+        {
+          "project_id": "F4-LTG-3-AUL-009",
+          "link_strength": "PARTIAL_COMPLEMENTARY",
+          "covered_pda_components": [
+            "Fracciones de uso cotidiano (1/2 y 1/4) aplicadas a porciones de barra nutritiva (act. 217).",
+            "Referencia a medida de longitud de 25 cm de diámetro (act. 215)."
+          ],
+          "uncovered_pda_components": [
+            "Conversión explícita de kg, L y submúltiplos (dm, cm, m)."
+          ],
+          "supporting_activity_ids": [
+            215,
+            217
+          ],
+          "source_evidence": "Proyectos de Aula 3.º pp. 132–149 («Creando/preparar alimentos sanos»). Act. 217 (pp. 145–148) plantea literalmente «¿Qué cantidad de Barra nutritiva tendrías si juntas 1/2 de barra con 1/4 de barra?» y usa tazas como medida.",
+          "curated_rationale": "Complementa la noción de medios y cuartos y mediciones de recetas, aunque el foco central es alimentación saludable y no metro/kilogramo/litro formales.",
+          "pending_pdf_verification": true
+        },
+        {
+          "project_id": "F4-LTG-3-ESC-008",
+          "link_strength": "PARTIAL_COMPLEMENTARY",
+          "covered_pda_components": [
+            "Capacidad de envase convencional (botella de 600 mL) y medición con regla antes/después de congelar agua."
+          ],
+          "uncovered_pda_components": [
+            "Litro completo, medios/cuartos de litro, kilogramo y decímetro."
+          ],
+          "supporting_activity_ids": [
+            104
+          ],
+          "source_evidence": "Proyectos Escolares 3.º pp. 122–143 («¿Cómo conservar nuestros alimentos?»). Act. 104 (pp. 124–129) registra literalmente «Botella plástica de 600 mL con tapa... y regla» para medir cambios físicos del agua.",
+          "curated_rationale": "Aporta contexto experimental de capacidad (mL) y longitud (regla), complementario al proyecto principal de conservación de alimentos.",
+          "pending_pdf_verification": false
+        }
+      ],
+      "evaluated_and_declined_projects": [],
+      "non_project_official_references": [
+        {
+          "book": "Nuestros saberes: Libro para alumnos, maestros y familia (3.º grado)",
+          "section_or_topic": "Equivalencias metro/decímetro/centímetro, kilogramo y litro (páginas por verificar)",
+          "source_status": "PENDING_LOCAL_PDF_FOR_EXACT_PAGES",
+          "pending_pdf_verification": true,
+          "note": "Necesario para completar masa (kg) y capacidad (L, medios y cuartos)."
+        }
+      ],
+      "project_samples": [
+        {
+          "project_id": "F4-LTG-3-ESC-009",
+          "book": "Proyectos Escolares",
+          "grade": 3,
+          "name": "Construyamos un carro para la escuela",
+          "before_v5": {
+            "start_page": "144",
+            "end_page": "161",
+            "related_contents": "Efectos de la aplicación de fuerzas y del calor sobre los objetos.",
+            "purpose": "En este proyecto por indagación, experimentarán con algunos objetos para conocer las características del movimiento. Con estos conocimientos, diseñarán un carro que les permita transportar distintos objetos dentro de la escuela.",
+            "central_product": "experimentarán con algunos objetos para conocer las características del movimiento.",
+            "verification_status": "Verificado",
+            "defects_detected": []
+          },
+          "after_curated": {
+            "source_citation": "Proyectos Escolares, 3.º grado, pp. 144–161 (F4-LTG-3-ESC-009)",
+            "verification_status": "CLEANED_OFFLINE_VERIFIED_FROM_V5_RECORD",
+            "pending_pdf_verification": false,
+            "verified_from_source": {
+              "start_page": "144",
+              "end_page": "161",
+              "related_contents": "Efectos de la aplicación de fuerzas y del calor sobre los objetos.",
+              "purpose_cleaned": "En este proyecto por indagación, experimentarán con algunos objetos para conocer las características del movimiento. Con estos conocimientos, diseñarán un carro que les permita transportar distintos objetos dentro de la escuela.",
+              "removed_purpose_credits": [],
+              "central_product_cleaned": "experimentarán con algunos objetos para conocer las características del movimiento.",
+              "central_product_duplicated_purpose": false
+            },
+            "curated_pedagogical_enrichment": {
+              "editorial_note": "En v5 central_product quedó truncado a la primera oración de purpose («experimentarán con algunos objetos...»). Requiere definir producto central desde PDF oficial: carro escolar construido con materiales reciclados.",
+              "curated_purpose_summary": "Experimentar con movimiento y fuerzas (distancias en cm/mm) para diseñar un carro escolar."
+            }
+          },
+          "activity_samples": [
+            {
+              "activity_id": 108,
+              "activity_order": 3,
+              "title": "Medimos qué tan lejos llega una canica",
+              "before_v5": {
+                "page_start": 150,
+                "page_end": 150,
+                "activity_summary": "Lanzar una canica cinco veces en un espacio delimitado, dibujar sus trayectorias y medir las distancias recorridas en centímetros y milímetros.",
+                "organization": "Pequeñas comunidades en patio escolar",
+                "materials": "Una canica; Una cinta métrica; flexómetro; Una regla de 15 cm con divisiones en los; centímetros y milímetros; Un gis",
+                "guiding_questions": "¿Qué tan lejos puede llegar una canica?",
+                "evidence_or_record": "Dibujos de trayectorias y mediciones de distancia",
+                "product_contribution": "Introduce medición de trayectoria y distancia para comparar desplazamientos",
+                "defects_detected": [
+                  "MATERIALS_BROKEN_PHRASE_SEMI"
+                ]
+              },
+              "after_curated": {
+                "source_citation": "Proyectos Escolares, 3.º grado, «Construyamos un carro para la escuela», pp. 150–150 (F4-LTG-3-ESC-009, act. 108)",
+                "verification_status": "CLEANED_OFFLINE_VERIFIED_FROM_V5_RECORD",
+                "pending_pdf_verification": false,
+                "verified_from_source": {
+                  "page_start": 150,
+                  "page_end": 150,
+                  "organization": "Pequeñas comunidades en patio escolar",
+                  "materials_cleaned": [
+                    "Una canica",
+                    "Una cinta métrica",
+                    "flexómetro",
+                    "Una regla de 15 cm con divisiones en los centímetros y milímetros",
+                    "Un gis"
+                  ],
+                  "removed_editorial_credits": [],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": "¿Qué tan lejos puede llegar una canica?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": "Dibujos de trayectorias y mediciones de distancia",
+                  "evidence_truncated_flag": false
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Actividad de referencia en 3.º grado (resumen real ya redactado en v5). Solo se repara el punto y coma roto «en los; centímetros y milímetros» en materials.",
+                  "suggested_summary_draft": "Conserva el resumen pedagógico de calidad de v5 (lanzamiento de canica 5 veces y medición en cm y mm).",
+                  "evidence_basis": "V5_REAL_SUMMARY_PRESERVED"
+                }
+              }
+            },
+            {
+              "activity_id": 110,
+              "activity_order": 5,
+              "title": "Organizamos y comparamos los datos del movimiento",
+              "before_v5": {
+                "page_start": 154,
+                "page_end": 157,
+                "activity_summary": "Representar el movimiento de la polea, definir trayectoria, movimiento y fuerza; ordenar y comparar distancias, convertir centímetros a milímetros y relacionar distancia con tiempo para explicar la rapidez.",
+                "organization": "Individual, parejas y pequeñas comunidades",
+                "materials": null,
+                "guiding_questions": "¿Los objetos se mueven sin tocarlos? | ¿Qué se necesita para que la tapa baje y el borrador se mueva? | ¿Qué tan lejos puede llegar una canica? | ¿Cuál de los lanzamientos avanzó mayor distancia?",
+                "evidence_or_record": "Tablas, operaciones, comparaciones y conclusiones",
+                "product_contribution": "Integra resultados experimentales en conceptos y datos útiles para el diseño",
+                "defects_detected": []
+              },
+              "after_curated": {
+                "source_citation": "Proyectos Escolares, 3.º grado, «Construyamos un carro para la escuela», pp. 154–157 (F4-LTG-3-ESC-009, act. 110)",
+                "verification_status": "CLEANED_OFFLINE_VERIFIED_FROM_V5_RECORD",
+                "pending_pdf_verification": false,
+                "verified_from_source": {
+                  "page_start": 154,
+                  "page_end": 157,
+                  "organization": "Individual, parejas y pequeñas comunidades",
+                  "materials_cleaned": [],
+                  "removed_editorial_credits": [],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": "¿Los objetos se mueven sin tocarlos? | ¿Qué se necesita para que la tapa baje y el borrador se mueva? | ¿Qué tan lejos puede llegar una canica? | ¿Cuál de los lanzamientos avanzó mayor distancia?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": "Tablas, operaciones, comparaciones y conclusiones",
+                  "evidence_truncated_flag": false
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Excelente cierre cuantitativo para ordenar distancias, comparar lanzamientos y convertir cm a mm.",
+                  "suggested_summary_draft": "Conserva el resumen pedagógico de calidad de v5 (comparación de distancias y conversión cm ↔ mm).",
+                  "evidence_basis": "V5_REAL_SUMMARY_PRESERVED"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "project_id": "F4-LTG-3-AUL-009",
+          "book": "Proyectos de Aula",
+          "grade": 3,
+          "name": "Creando/preparar alimentos sanos",
+          "before_v5": {
+            "start_page": "132",
+            "end_page": "149",
+            "related_contents": "Alimentación saludable, con base en el Plato del Bien Comer, así como prácticas culturales y la toma de decisiones encaminadas a favorecer la salud y el medio ambiente y la economía familiar.",
+            "purpose": "En este proyecto por indagación, con tu comunidad de aula, explorarás diversos alimentos de tu localidad y conocerás de qué tipo son. Los ubicarás en el Plato del Bien Comer y escogerás algunos para la elaboración de una Barra nutritiva.",
+            "central_product": "con tu comunidad de aula, explorarás diversos alimentos de tu localidad y conocerás de qué tipo son.",
+            "verification_status": "Verificado",
+            "defects_detected": []
+          },
+          "after_curated": {
+            "source_citation": "Proyectos de Aula, 3.º grado, pp. 132–149 (F4-LTG-3-AUL-009)",
+            "verification_status": "CLEANED_OFFLINE_VERIFIED_FROM_V5_RECORD",
+            "pending_pdf_verification": false,
+            "verified_from_source": {
+              "start_page": "132",
+              "end_page": "149",
+              "related_contents": "Alimentación saludable, con base en el Plato del Bien Comer, así como prácticas culturales y la toma de decisiones encaminadas a favorecer la salud y el medio ambiente y la economía familiar.",
+              "purpose_cleaned": "En este proyecto por indagación, con tu comunidad de aula, explorarás diversos alimentos de tu localidad y conocerás de qué tipo son. Los ubicarás en el Plato del Bien Comer y escogerás algunos para la elaboración de una Barra nutritiva.",
+              "removed_purpose_credits": [],
+              "central_product_cleaned": "con tu comunidad de aula, explorarás diversos alimentos de tu localidad y conocerás de qué tipo son.",
+              "central_product_duplicated_purpose": false
+            },
+            "curated_pedagogical_enrichment": {
+              "editorial_note": "central_product duplica la primera oración de purpose; producto real descrito en purpose es «Barra nutritiva».",
+              "curated_purpose_summary": "Clasificar alimentos locales y elaborar una barra nutritiva trabajando nociones de 1/2 y 1/4."
+            }
+          },
+          "activity_samples": [
+            {
+              "activity_id": 215,
+              "activity_order": 2,
+              "title": "Indagamos",
+              "before_v5": {
+                "page_start": 135,
+                "page_end": 142,
+                "activity_summary": "En el proyecto “Creando/preparar alimentos sanos”, realizan observaciones, experimentos, mediciones o búsquedas para responder las preguntas del proyecto.",
+                "organization": "Pequeñas comunidades; Colectivo; Comunidad",
+                "materials": "Recortes de fotografías de alimentos que consumen frecuentemente; Un plato o círculo de cartón de 25 cm de diámetro; Un broche latonado tipo alemán de dos patas; Tijeras; Pegamento blanco o lápiz adhesivo; Rectángulo de cartón de 4 × 26 cm; Regla; Lápices de colores",
+                "guiding_questions": "¿Qué alimentos encuentras en tu comunidad? | ¿cuáles forman parte del Plato del Bien Comer? | ¿Qué significa tener una dieta nutritiva? | ¿Cuáles son las verduras que encuentran en el mercado o tianguis de su comunidad?",
+                "evidence_or_record": "Registro o respuestas en el cuaderno; Dibujo o representación gráfica",
+                "product_contribution": "Genera evidencias para responder las preguntas.",
+                "defects_detected": []
+              },
+              "after_curated": {
+                "source_citation": "Proyectos de Aula, 3.º grado, «Creando/preparar alimentos sanos», pp. 135–142 (F4-LTG-3-AUL-009, act. 215)",
+                "verification_status": "CLEANED_OFFLINE_VERIFIED_FROM_V5_RECORD",
+                "pending_pdf_verification": false,
+                "verified_from_source": {
+                  "page_start": 135,
+                  "page_end": 142,
+                  "organization": "Pequeñas comunidades; Colectivo; Comunidad",
+                  "materials_cleaned": [
+                    "Recortes de fotografías de alimentos que consumen frecuentemente",
+                    "Un plato o círculo de cartón de 25 cm de diámetro",
+                    "Un broche latonado tipo alemán de dos patas",
+                    "Tijeras",
+                    "Pegamento blanco o lápiz adhesivo",
+                    "Rectángulo de cartón de 4 × 26 cm",
+                    "Regla",
+                    "Lápices de colores"
+                  ],
+                  "removed_editorial_credits": [],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": "¿Qué alimentos encuentras en tu comunidad? | ¿cuáles forman parte del Plato del Bien Comer? | ¿Qué significa tener una dieta nutritiva? | ¿Cuáles son las verduras que encuentran en el mercado o tianguis de su comunidad?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": "Registro o respuestas en el cuaderno; Dibujo o representación gráfica",
+                  "evidence_truncated_flag": false
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Incluye referencia a círculo de 25 cm de diámetro; materiales ya en formato legible.",
+                  "suggested_summary_draft": "Clasificar alimentos locales en el Plato del Bien Comer (círculo de cartón de 25 cm).",
+                  "evidence_basis": "DERIVED_FROM_V5_MATERIALS_AND_QUESTIONS"
+                }
+              }
+            },
+            {
+              "activity_id": 217,
+              "activity_order": 4,
+              "title": "Socializamos y aplicamos",
+              "before_v5": {
+                "page_start": 145,
+                "page_end": 148,
+                "activity_summary": "En el proyecto “Creando/preparar alimentos sanos”, aplican lo aprendido en una solución, producto o acción y lo comparten.",
+                "organization": "Colectivo",
+                "materials": "Una taza de cereal; Una taza de miel; Una taza de diferentes frutos secos o semillas; Un recipiente grande para mezclar los ingredientes; Una cuchara grande; Una bolsa de plástico limpia",
+                "guiding_questions": "¿En cuántas partes iguales está dividida la barra? | ¿Qué cantidad de Barra nutritiva tendrías si juntas 1/2 de barra con 1/4 de barra? | ¿Qué cantidad de Barra nutritiva tendrías si juntas 1/2 de barra con 3/4 de barra?",
+                "evidence_or_record": null,
+                "product_contribution": "Aplica y comunica los aprendizajes.",
+                "defects_detected": []
+              },
+              "after_curated": {
+                "source_citation": "Proyectos de Aula, 3.º grado, «Creando/preparar alimentos sanos», pp. 145–148 (F4-LTG-3-AUL-009, act. 217)",
+                "verification_status": "CLEANED_OFFLINE_VERIFIED_FROM_V5_RECORD",
+                "pending_pdf_verification": false,
+                "verified_from_source": {
+                  "page_start": 145,
+                  "page_end": 148,
+                  "organization": "Colectivo",
+                  "materials_cleaned": [
+                    "Una taza de cereal",
+                    "Una taza de miel",
+                    "Una taza de diferentes frutos secos o semillas",
+                    "Un recipiente grande para mezclar los ingredientes",
+                    "Una cuchara grande",
+                    "Una bolsa de plástico limpia"
+                  ],
+                  "removed_editorial_credits": [],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": "¿En cuántas partes iguales está dividida la barra? | ¿Qué cantidad de Barra nutritiva tendrías si juntas 1/2 de barra con 1/4 de barra? | ¿Qué cantidad de Barra nutritiva tendrías si juntas 1/2 de barra con 3/4 de barra?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": null,
+                  "evidence_truncated_flag": false
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Aporta el ejercicio de suma intuitiva de 1/2 y 1/4 al dividir la barra nutritiva.",
+                  "suggested_summary_draft": "Preparar la barra nutritiva y resolver preguntas sobre particiones en medios y cuartos.",
+                  "evidence_basis": "DERIVED_FROM_V5_QUESTIONS_PENDING_PDF"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "project_id": "F4-LTG-3-ESC-008",
+          "book": "Proyectos Escolares",
+          "grade": 3,
+          "name": "¿Cómo conservar nuestros alimentos?",
+          "before_v5": {
+            "start_page": "122",
+            "end_page": "143",
+            "related_contents": "Formación de mezclas y sus propiedades.",
+            "purpose": "En este proyecto por indagación, observarás los cambios físicos y los estados de agregación del agua, así como las mezclas de este líquido vital con algunas otras sustancias, para aprovecharlos en la creación de un Refrigerador casero que funciona sin energía eléctrica, y con ello disminuir el desperdicio de alimentos.",
+            "central_product": "observarás los cambios físicos y los estados de agregación del agua, así como las mezclas de este líquido vital con algunas otras sustancias, para aprovecharlos en la creación de un Refrigerador casero que funciona sin energía eléctrica, y con ello disminuir el desperdicio de alimentos.",
+            "verification_status": "Verificado",
+            "defects_detected": [
+              "CENTRAL_PRODUCT_TRUNCATED"
+            ]
+          },
+          "after_curated": {
+            "source_citation": "Proyectos Escolares, 3.º grado, pp. 122–143 (F4-LTG-3-ESC-008)",
+            "verification_status": "CLEANED_OFFLINE_PENDING_PDF_REEXTRACTION",
+            "pending_pdf_verification": true,
+            "verified_from_source": {
+              "start_page": "122",
+              "end_page": "143",
+              "related_contents": "Formación de mezclas y sus propiedades.",
+              "purpose_cleaned": "En este proyecto por indagación, observarás los cambios físicos y los estados de agregación del agua, así como las mezclas de este líquido vital con algunas otras sustancias, para aprovecharlos en la creación de un Refrigerador casero que funciona sin energía eléctrica, y con ello disminuir el desperdicio de alimentos.",
+              "removed_purpose_credits": [],
+              "central_product_cleaned": "observarás los cambios físicos y los estados de agregación del agua, así como las mezclas de este líquido vital con algunas otras sustancias, para aprovecharlos en la creación de un Refrigerador casero que funciona sin energía eléctrica, y con ello disminuir el desperdicio de alimentos.",
+              "central_product_duplicated_purpose": false
+            },
+            "curated_pedagogical_enrichment": {
+              "editorial_note": "central_product duplica a purpose en v5 (corregir a «Refrigerador casero sin energía eléctrica» tras verificar pp. 122–143).",
+              "curated_purpose_summary": "Observar cambios de estado del agua midiendo con botella de 600 mL y regla para diseñar un refrigerador casero."
+            }
+          },
+          "activity_samples": [
+            {
+              "activity_id": 104,
+              "activity_order": 2,
+              "title": "Observamos los cambios del agua por temperatura",
+              "before_v5": {
+                "page_start": 124,
+                "page_end": 129,
+                "activity_summary": "Establecer reglas de trabajo y realizar un experimento con una botella de agua: observar y medir antes de congelar, después de formar hielo, durante el derretimiento y tras exponerla al calor; registrar nivel, volumen, rigidez, aspecto y lo que ocurre al destaparla.",
+                "organization": "Pequeñas comunidades, actividad con apoyo familiar y observación durante varios momentos",
+                "materials": "Botella plástica de 600 mL con tapa, agua potable, marcador o etiquetas, trapo y regla",
+                "guiding_questions": "¿Cómo cambian el aspecto, rigidez y volumen del agua? ¿Qué estados de agregación observamos? ¿Qué efecto tiene la temperatura?",
+                "evidence_or_record": "Mediciones y observaciones comparativas en el cuaderno",
+                "product_contribution": "Explica los cambios de estado que sustentan el funcionamiento del refrigerador",
+                "defects_detected": []
+              },
+              "after_curated": {
+                "source_citation": "Proyectos Escolares, 3.º grado, «¿Cómo conservar nuestros alimentos?», pp. 124–129 (F4-LTG-3-ESC-008, act. 104)",
+                "verification_status": "CLEANED_OFFLINE_VERIFIED_FROM_V5_RECORD",
+                "pending_pdf_verification": false,
+                "verified_from_source": {
+                  "page_start": 124,
+                  "page_end": 129,
+                  "organization": "Pequeñas comunidades, actividad con apoyo familiar y observación durante varios momentos",
+                  "materials_cleaned": [
+                    "Botella plástica de 600 mL con tapa, agua potable, marcador o etiquetas, trapo y regla"
+                  ],
+                  "removed_editorial_credits": [],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": "¿Cómo cambian el aspecto, rigidez y volumen del agua? ¿Qué estados de agregación observamos? ¿Qué efecto tiene la temperatura?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": "Mediciones y observaciones comparativas en el cuaderno",
+                  "evidence_truncated_flag": false
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Resumen pedagógico real ya presente en v5 (estándar editorial para 3.º grado). Solo se marca su uso complementario en capacidad (600 mL) y medición con regla.",
+                  "suggested_summary_draft": "Conserva el resumen pedagógico de calidad de v5 (medir antes/después de congelar agua en botella de 600 mL).",
+                  "evidence_basis": "V5_REAL_SUMMARY_PRESERVED"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "pda_id": "F4-SPC-4-047",
+      "grade": 4,
+      "disposition": "NO_DIRECT_PROJECT_FOUND",
+      "before_v5": {
+        "content_official": "Cálculo de perímetro y área.",
+        "pda_official": "Distingue entre contorno y superficie de caras de objetos de su entorno y de figuras y cuerpos geométricos; reconoce al perímetro como la suma de las longitudes de sus lados y área como la medida de la superficie; estima y compara áreas de manera directa, con unidades no convencionales y con retículas de cuadrados.",
+        "existing_links": 0,
+        "existing_link_ids": []
+      },
+      "proposed_project_pda_links": [],
+      "evaluated_and_declined_projects": [
+        {
+          "project_id": "F4-LTG-4-COM-010",
+          "reason_declined": "«La naturaleza en un bordado» (pp. 138–149) aborda simetría y características de figuras geométricas (ya vinculado a F4-SPC-4-046), no cálculo de perímetro/área con retículas.",
+          "source_check": "Catálogo v5 (pp. 138–149)."
+        },
+        {
+          "project_id": "F4-LTG-4-ESC-008",
+          "reason_declined": "«¡Serás la arquitecta o el arquitecto de tu escuela!» (pp. 124–141) pertenece a Lenguajes (planos, mapas, rosa de los vientos) y no desarrolla perímetro/área con unidades ni retículas.",
+          "source_check": "Catálogo v5 + verificación documental (pp. 124–139)."
+        },
+        {
+          "project_id": "F4-LTG-4-ESC-010",
+          "reason_declined": "«¡Todxs a escena…! Pero con seguridad» trata desplazamiento, tiempo y planos cartesianos (ya vinculado a F4-SPC-4-048), no contorno vs. superficie.",
+          "source_check": "Catálogo v5 (pp. 154–167)."
+        }
+      ],
+      "non_project_official_references": [
+        {
+          "book": "Nuestros saberes: Libro para alumnos, maestros y familia (4.º grado)",
+          "section_or_topic": "Contorno, superficie, perímetro, área y uso de retículas (páginas por verificar)",
+          "source_status": "PENDING_LOCAL_PDF_FOR_EXACT_PAGES",
+          "pending_pdf_verification": true,
+          "note": "Se recomienda vincular en una futura tabla `reference_book_topics` al incorporar el PDF oficial de 4.º grado."
+        }
+      ],
+      "project_samples": [
+        {
+          "project_id": "F4-LTG-4-COM-010",
+          "book": "Proyectos Comunitarios",
+          "grade": 4,
+          "name": "La naturaleza en un bordado",
+          "before_v5": {
+            "start_page": "138",
+            "end_page": "149",
+            "related_contents": "Figuras geométricas y sus características.",
+            "purpose": "En este proyecto por indagación, con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías. Autora: Luz María Luna Martínez Profesora-Investigadora de la Escuela Normal Superior de México ciudad de méxico Rutila Vega Rubio, tlaxcala 139 Escenario comunitario La semana pasada vinieron de visita a la casa mi tía y mis dos primas, quienes viven en uno de los estados del interior de la República Mexicana.",
+            "central_product": "con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías.",
+            "verification_status": "Verificado",
+            "defects_detected": [
+              "PURPOSE_CREDIT"
+            ]
+          },
+          "after_curated": {
+            "source_citation": "Proyectos Comunitarios, 4.º grado, pp. 138–149 (F4-LTG-4-COM-010)",
+            "verification_status": "CLEANED_OFFLINE_VERIFIED_FROM_V5_RECORD",
+            "pending_pdf_verification": false,
+            "verified_from_source": {
+              "start_page": "138",
+              "end_page": "149",
+              "related_contents": "Figuras geométricas y sus características.",
+              "purpose_cleaned": "En este proyecto por indagación, con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías.",
+              "removed_purpose_credits": [
+                "Autora: Luz María Luna Martínez Profesora-Investigadora de la Escuela Normal Superior de México ciudad de méxico",
+                "Rutila Vega Rubio, tlaxcala",
+                "HEADER_TAIL:139 Escenario comunitario La semana pasada vinieron de visita a la casa mi tía y mis dos primas, quienes viven en uno de"
+              ],
+              "central_product_cleaned": "con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías.",
+              "central_product_duplicated_purpose": false
+            },
+            "curated_pedagogical_enrichment": {
+              "editorial_note": "El purpose en v5 contenía créditos editoriales («Autora: Luz María Luna Martínez... Rutila Vega Rubio, tlaxcala»), encabezado «139 Escenario comunitario» y texto narrativo filtrado. Limpiado determinísticamente offline.",
+              "curated_purpose_summary": "Identificar patrones simétricos en la naturaleza para representarlos en artesanías (proyecto de F4-SPC-4-046)."
+            }
+          },
+          "activity_samples": [
+            {
+              "activity_id": 761,
+              "activity_order": 1,
+              "title": "Saberes de nuestra comunidad",
+              "before_v5": {
+                "page_start": 138,
+                "page_end": 139,
+                "activity_summary": "Momento “Saberes de nuestra comunidad” del proyecto “La naturaleza en un bordado”, delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+                "organization": "Colectivo, Comunidad",
+                "materials": null,
+                "guiding_questions": "¿De qué manera se utilizan formas y figuras en las artesanías de su comunidad para representar elementos de la naturaleza?",
+                "evidence_or_record": "realiza lo siguiente: a) En la imagen de arriba, señala con flechas algunas de las figuras",
+                "product_contribution": "con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías.",
+                "defects_detected": [
+                  "SUMMARY_BOILERPLATE_DELIMITADO",
+                  "EVIDENCE_TRUNCATED",
+                  "EVIDENCE_REFERENCES_MISSING_VISUAL",
+                  "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+                ]
+              },
+              "after_curated": {
+                "source_citation": "Proyectos Comunitarios, 4.º grado, «La naturaleza en un bordado», pp. 138–139 (F4-LTG-4-COM-010, act. 761)",
+                "verification_status": "CLEANED_OFFLINE_PENDING_PDF_REEXTRACTION",
+                "pending_pdf_verification": true,
+                "verified_from_source": {
+                  "page_start": 138,
+                  "page_end": 139,
+                  "organization": "Colectivo, Comunidad",
+                  "materials_cleaned": [],
+                  "removed_editorial_credits": [],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": "¿De qué manera se utilizan formas y figuras en las artesanías de su comunidad para representar elementos de la naturaleza?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": "realiza lo siguiente: a) En la imagen de arriba, señala con flechas algunas de las figuras",
+                  "evidence_truncated_flag": true
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Muestra exclusiva de limpieza P2/P3 (no vinculada a F4-SPC-4-047). El campo evidence_or_record quedó truncado en «algunas de las figuras».",
+                  "suggested_summary_draft": "Requiere re-extracción del PDF oficial P4PCA pp. 138–139 para recuperar la instrucción completa.",
+                  "evidence_basis": "PENDING_PDF_REEXTRACTION"
+                }
+              }
+            },
+            {
+              "activity_id": 763,
+              "activity_order": 3,
+              "title": "Comprendemos",
+              "before_v5": {
+                "page_start": 147,
+                "page_end": 147,
+                "activity_summary": "Momento “Comprendemos” del proyecto “La naturaleza en un bordado”, delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+                "organization": "Pequeñas comunidades",
+                "materials": null,
+                "guiding_questions": "¿Qué herramientas pueden utilizar para construir representaciones de la naturaleza con base en figuras geométricas y la simetría?",
+                "evidence_or_record": "dibujen las figuras geométricas que se mencionan en la siguiente tabla.",
+                "product_contribution": "con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías.",
+                "defects_detected": [
+                  "SUMMARY_BOILERPLATE_DELIMITADO",
+                  "EVIDENCE_REFERENCES_MISSING_VISUAL",
+                  "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+                ]
+              },
+              "after_curated": {
+                "source_citation": "Proyectos Comunitarios, 4.º grado, «La naturaleza en un bordado», pp. 147–147 (F4-LTG-4-COM-010, act. 763)",
+                "verification_status": "CLEANED_OFFLINE_PENDING_PDF_REEXTRACTION",
+                "pending_pdf_verification": true,
+                "verified_from_source": {
+                  "page_start": 147,
+                  "page_end": 147,
+                  "organization": "Pequeñas comunidades",
+                  "materials_cleaned": [],
+                  "removed_editorial_credits": [],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": "¿Qué herramientas pueden utilizar para construir representaciones de la naturaleza con base en figuras geométricas y la simetría?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": "dibujen las figuras geométricas que se mencionan en la siguiente tabla.",
+                  "evidence_truncated_flag": false
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Muestra de limpieza P2: el texto de evidence_or_record apunta a una tabla faltante del libro («en la siguiente tabla»).",
+                  "suggested_summary_draft": "Requiere PDF oficial P4PCA p. 147 para capturar encabezados reales de la tabla.",
+                  "evidence_basis": "PENDING_PDF_REEXTRACTION"
+                }
+              }
+            },
+            {
+              "activity_id": 764,
+              "activity_order": 4,
+              "title": "Socializamos y aplicamos",
+              "before_v5": {
+                "page_start": 147,
+                "page_end": 148,
+                "activity_summary": "Momento “Socializamos y aplicamos” del proyecto “La naturaleza en un bordado”, delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+                "organization": "Pequeñas comunidades",
+                "materials": null,
+                "guiding_questions": "¿Qué herramientas pueden utilizar para construir representaciones de la naturaleza con base en figuras geométricas y la simetría?",
+                "evidence_or_record": "dibujen las figuras geométricas que se mencionan en la siguiente tabla.",
+                "product_contribution": "con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías.",
+                "defects_detected": [
+                  "SUMMARY_BOILERPLATE_DELIMITADO",
+                  "EVIDENCE_REFERENCES_MISSING_VISUAL",
+                  "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+                ]
+              },
+              "after_curated": {
+                "source_citation": "Proyectos Comunitarios, 4.º grado, «La naturaleza en un bordado», pp. 147–148 (F4-LTG-4-COM-010, act. 764)",
+                "verification_status": "CLEANED_OFFLINE_PENDING_PDF_REEXTRACTION",
+                "pending_pdf_verification": true,
+                "verified_from_source": {
+                  "page_start": 147,
+                  "page_end": 148,
+                  "organization": "Pequeñas comunidades",
+                  "materials_cleaned": [],
+                  "removed_editorial_credits": [],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": "¿Qué herramientas pueden utilizar para construir representaciones de la naturaleza con base en figuras geométricas y la simetría?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": "dibujen las figuras geométricas que se mencionan en la siguiente tabla.",
+                  "evidence_truncated_flag": false
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Muestra de duplicación entre actividades consecutivas en v5: 763 y 764 comparten exactamente la misma evidencia y pregunta.",
+                  "suggested_summary_draft": "Requiere re-extracción de pp. 147–148 para diferenciar «Comprendemos» de «Socializamos y aplicamos».",
+                  "evidence_basis": "PENDING_PDF_REEXTRACTION"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "pda_id": "F5-SPC-5-060",
+      "grade": 5,
+      "disposition": "NO_DIRECT_PROJECT_FOUND",
+      "before_v5": {
+        "content_official": "Perímetro, área y noción de volumen.",
+        "pda_official": "Distingue unidades lineales de cuadráticas, al calcular, con el apoyo de retículas cuadriculadas, el perímetro y área de diferentes polígonos para reconocer que existen: a) figuras diferentes con el mismo perímetro y diferente área; b) figuras diferentes con la misma área y diferente perímetro; c) figuras diferentes con el mismo perímetro y con la misma área.",
+        "existing_links": 0,
+        "existing_link_ids": []
+      },
+      "proposed_project_pda_links": [],
+      "evaluated_and_declined_projects": [
+        {
+          "project_id": "F5-LTG-5-COM-010",
+          "reason_declined": "«Conservemos la flora y la fauna» (pp. 116–129) trabaja simetría y ejes en polígonos (ya vinculado a F5-SPC-5-057), no relación área/perímetro en retículas ni unidades lineales vs. cuadráticas.",
+          "source_check": "Catálogo v5 (pp. 116–129)."
+        },
+        {
+          "project_id": "F5-LTG-5-COM-011",
+          "reason_declined": "«Nuestro jardín para conservar a los polinizadores» (pp. 130–143) aborda biodiversidad, conteo de especies y porcentajes en gráfica (ya vinculado a F5-SPC-5-018..020). Aunque el diseño de un jardín permite una extensión docente de área/perímetro, no constituye un vínculo original del LTG.",
+          "source_check": "Catálogo v5 (pp. 130–143)."
+        }
+      ],
+      "non_project_official_references": [
+        {
+          "book": "Nuestros saberes: Libro para alumnos, maestros y familia (5.º grado)",
+          "section_or_topic": "Perímetro, área, unidades lineales/cuadráticas y retículas (páginas por verificar)",
+          "source_status": "PENDING_LOCAL_PDF_FOR_EXACT_PAGES",
+          "pending_pdf_verification": true,
+          "note": "Diversas fuentes educativas de la NEM confirman que este contenido de 5.º grado no tiene un proyecto exclusivo en los libros de Proyectos y se apoya en Nuestros Saberes."
+        }
+      ],
+      "project_samples": [
+        {
+          "project_id": "F5-LTG-5-COM-010",
+          "book": "Proyectos Comunitarios",
+          "grade": 5,
+          "name": "Conservemos la flora y la fauna",
+          "before_v5": {
+            "start_page": "116",
+            "end_page": "129",
+            "related_contents": "Figuras geométricas y sus características.",
+            "purpose": "En este proyecto por indagación, en compañía de tu comunidad, te aventurarás en la creación de un hotel entomológico para preservar las funciones de los insectos. Para ello, reconocerás, identificarás y clasificarás distintas figuras con ejes de simetría de diferentes plantas y animales. Conservemos la flora y la fauna",
+            "central_product": "En este proyecto por indagación, en compañía de tu comunidad, te aventurarás en la creación de un hotel entomológico para preservar las funciones de los insectos. Para ello, reconocerás, identificarás y clasificarás distintas figuras con ejes de simetría de diferentes plantas y animales. Conservemos",
+            "verification_status": "Verificado",
+            "defects_detected": [
+              "PURPOSE_TRUNCATED",
+              "CENTRAL_PRODUCT_DUP_PURPOSE",
+              "CENTRAL_PRODUCT_TRUNCATED"
+            ]
+          },
+          "after_curated": {
+            "source_citation": "Proyectos Comunitarios, 5.º grado, pp. 116–129 (F5-LTG-5-COM-010)",
+            "verification_status": "CLEANED_OFFLINE_PENDING_PDF_REEXTRACTION",
+            "pending_pdf_verification": true,
+            "verified_from_source": {
+              "start_page": "116",
+              "end_page": "129",
+              "related_contents": "Figuras geométricas y sus características.",
+              "purpose_cleaned": "En este proyecto por indagación, en compañía de tu comunidad, te aventurarás en la creación de un hotel entomológico para preservar las funciones de los insectos. Para ello, reconocerás, identificarás y clasificarás distintas figuras con ejes de simetría de diferentes plantas y animales.",
+              "removed_purpose_credits": [],
+              "central_product_cleaned": null,
+              "central_product_duplicated_purpose": true
+            },
+            "curated_pedagogical_enrichment": {
+              "editorial_note": "Se removió el título repetido al final de purpose y se marcó central_product truncado/duplicado.",
+              "curated_purpose_summary": "Crear un hotel entomológico identificando ejes de simetría en plantas y animales (proyecto de F5-SPC-5-057)."
+            }
+          },
+          "activity_samples": [
+            {
+              "activity_id": 1134,
+              "activity_order": 5,
+              "title": "Reflexionamos el camino andado",
+              "before_v5": {
+                "page_start": 128,
+                "page_end": 129,
+                "activity_summary": "Momento “Reflexionamos el camino andado” del proyecto “Conservemos la flora y la fauna”, delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+                "organization": "Comunidad",
+                "materials": null,
+                "guiding_questions": null,
+                "evidence_or_record": "Filomena Tun Cocon, quintana roo Filomena Tun Cocon, quintana roo 129 Escenario comunitario a) Elaboren una historieta para difundirla en un boletín o en el per",
+                "product_contribution": "Propósito/producto del LTG: En este proyecto por indagación, en compañía de tu comunidad, te aventurarás en la creación de un hotel entomológico para preservar las funciones de los insectos. Para ello, reconocerás, identificarás y clasificarás distintas figuras con ejes de simetría de diferentes plantas y animales.",
+                "defects_detected": [
+                  "SUMMARY_BOILERPLATE_DELIMITADO",
+                  "EVIDENCE_TRUNCATED",
+                  "EVIDENCE_AUTHOR_CREDIT",
+                  "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+                ]
+              },
+              "after_curated": {
+                "source_citation": "Proyectos Comunitarios, 5.º grado, «Conservemos la flora y la fauna», pp. 128–129 (F5-LTG-5-COM-010, act. 1134)",
+                "verification_status": "CLEANED_OFFLINE_PENDING_PDF_REEXTRACTION",
+                "pending_pdf_verification": true,
+                "verified_from_source": {
+                  "page_start": 128,
+                  "page_end": 129,
+                  "organization": "Comunidad",
+                  "materials_cleaned": [],
+                  "removed_editorial_credits": [
+                    "Filomena Tun Cocon, quintana roo",
+                    "HEADER_TAIL:129 Escenario comunitario a) Elaboren una historieta para difundirla en un boletín o en el per"
+                  ],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": null,
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": null,
+                  "evidence_truncated_flag": true
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Muestra exclusiva de limpieza P2/P3 (no vinculada a F5-SPC-5-060): evidence_or_record contenía el crédito «Filomena Tun Cocon, quintana roo» duplicado, encabezado «129 Escenario comunitario» y corte a mitad de palabra («en el per»).",
+                  "suggested_summary_draft": "Requiere re-extracción del PDF oficial P5PCA pp. 128–129 para completar la consigna de la historieta/boletín.",
+                  "evidence_basis": "PENDING_PDF_REEXTRACTION"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "pda_id": "F5-SPC-6-061",
+      "grade": 6,
+      "disposition": "PROJECT_LINK_PROPOSED",
+      "before_v5": {
+        "content_official": "Perímetro, área y noción de volumen.",
+        "pda_official": "Resuelve situaciones problemáticas que implican calcular el perímetro y área de figuras compuestas por triángulos y cuadriláteros; utiliza unidades convencionales (m, cm, m² y cm²) para expresar sus resultados.",
+        "existing_links": 0,
+        "existing_link_ids": []
+      },
+      "proposed_project_pda_links": [
+        {
+          "project_id": "F5-LTG-6-COM-011",
+          "link_strength": "PARTIAL_COMPLEMENTARY",
+          "covered_pda_components": [
+            "Cálculo/comparación de superficies y unidades de área (hectáreas y kilómetros cuadrados) en contexto de degradación del suelo (act. 1589, pp. 145–147)."
+          ],
+          "uncovered_pda_components": [
+            "Perímetro y área de figuras compuestas por triángulos y cuadriláteros.",
+            "Unidades convencionales específicas del PDA (m, cm, m², cm²)."
+          ],
+          "supporting_activity_ids": [
+            1589,
+            1590
+          ],
+          "source_evidence": "Proyectos Comunitarios 6.º pp. 134–149 («Descubre un tesoro en el suelo»). Act. 1589 (pp. 145–147) evidencia: «Completa la tabla escribiendo en hectáreas y en kilómetros cuadrados el nivel de pérdida de vegetación y de suelo en relación con la superficie nacional».",
+          "curated_rationale": "Vínculo parcial y complementario honesto: moviliza noción cuantitativa de superficie y unidades de área (ha, km²), pero NO cubre descomposición de figuras compuestas por triángulos y cuadriláteros en cm²/m².",
+          "pending_pdf_verification": true
+        }
+      ],
+      "evaluated_and_declined_projects": [
+        {
+          "project_id": "F5-LTG-6-COM-009",
+          "reason_declined": "«¡Ingenieras e ingenieros a la obra, por mí y por todos los seres vivos!» (pp. 100–119) aborda pérdida de biodiversidad, muestreo vegetal y propuesta de bioconstrucción sustentable; aunque usa juego de geometría (act. 1578), los datos en v5 no acreditan cálculo de figuras compuestas en cm²/m².",
+          "source_check": "Catálogo v5 (pp. 100–119)."
+        },
+        {
+          "project_id": "F5-LTG-6-COM-010",
+          "reason_declined": "«Mosaicos de biodiversidad: el desafío de la simetría» se enfoca en simetría axial/central (ya vinculado a F5-SPC-6-057 y F5-SPC-6-058).",
+          "source_check": "Catálogo v5 (pp. 120–133)."
+        }
+      ],
+      "non_project_official_references": [
+        {
+          "book": "Nuestros saberes: Libro para alumnos, maestros y familia (6.º grado, P6SDA)",
+          "local_file": "C:/Users/Sanchez O/Documents/docs. Venustiano Carranza Garza/Planeación y materiales/Libros y recursos/6° P6SDA NUESTROS SABERES.pdf",
+          "section_or_topic": "p. 102 (definición de hectárea = 10,000 m² para medir superficies); pp. 95–96 (figuras geométricas y simetría). Perímetro/área de figuras compuestas por triángulos y cuadriláteros requiere verificación visual de páginas específicas en el PDF local.",
+          "source_status": "LOCAL_OFFICIAL_PDF_PRESENT_PAGE_102_CROSS_VERIFIED",
+          "pending_pdf_verification": true,
+          "note": "Se confirmó la presencia del PDF oficial en disco (44.3 MB) y la copia OCR (222 MB), pero la lectura automatizada de páginas exactas de polígonos compuestos requiere OCR/renderizado externo (sin librerías PDF de Python instaladas en esta máquina)."
+        }
+      ],
+      "project_samples": [
+        {
+          "project_id": "F5-LTG-6-COM-011",
+          "book": "Proyectos Comunitarios",
+          "grade": 6,
+          "name": "Descubre un tesoro en el suelo",
+          "before_v5": {
+            "start_page": "134",
+            "end_page": "149",
+            "related_contents": "Factores que conforman la biodiversidad y el medio ambiente, la riqueza natural de México y su relevancia como parte del patrimonio biocultural de la humanidad, y la importancia de su conservación. | Pérdida de biodiversidad, problemas medio ambientales en la comunidad, México y el mundo, acciones orientadas a fortalecer estilos de vida sustentables.",
+            "purpose": "En este proyecto por indagación, reconocerás la relación de los pueblos originarios y el suelo como un factor que contribuye a la biodiversidad y al patrimonio biocultural. Analizarás las causas de la pérdida del suelo mediante la creación de un diorama, para representar algún proceso de degradación. Además, podrás analizar la viabilidad para construir una barrera viva como propuesta para conservar o recuperar el suelo en tu comunidad. Descubre un tesoro en el suelo Alex Flores Avila, puebla",
+            "central_product": "En este proyecto por indagación, reconocerás la relación de los pueblos originarios y el suelo como un factor que contribuye a la biodiversidad y al patrimonio biocultural. Analizarás las causas de la pérdida del suelo mediante la creación de un diorama, para representar algún proceso de degradación",
+            "verification_status": "Verificado",
+            "defects_detected": [
+              "PURPOSE_CREDIT",
+              "PURPOSE_TRUNCATED",
+              "CENTRAL_PRODUCT_DUP_PURPOSE",
+              "CENTRAL_PRODUCT_TRUNCATED"
+            ]
+          },
+          "after_curated": {
+            "source_citation": "Proyectos Comunitarios, 6.º grado, pp. 134–149 (F5-LTG-6-COM-011)",
+            "verification_status": "CLEANED_OFFLINE_PENDING_PDF_REEXTRACTION",
+            "pending_pdf_verification": true,
+            "verified_from_source": {
+              "start_page": "134",
+              "end_page": "149",
+              "related_contents": "Factores que conforman la biodiversidad y el medio ambiente, la riqueza natural de México y su relevancia como parte del patrimonio biocultural de la humanidad, y la importancia de su conservación. | Pérdida de biodiversidad, problemas medio ambientales en la comunidad, México y el mundo, acciones orientadas a fortalecer estilos de vida sustentables.",
+              "purpose_cleaned": "En este proyecto por indagación, reconocerás la relación de los pueblos originarios y el suelo como un factor que contribuye a la biodiversidad y al patrimonio biocultural. Analizarás las causas de la pérdida del suelo mediante la creación de un diorama, para representar algún proceso de degradación. Además, podrás analizar la viabilidad para construir una barrera viva como propuesta para conservar o recuperar el suelo en tu comunidad.",
+              "removed_purpose_credits": [
+                "Alex Flores Avila, puebla"
+              ],
+              "central_product_cleaned": null,
+              "central_product_duplicated_purpose": true
+            },
+            "curated_pedagogical_enrichment": {
+              "editorial_note": "Se removió el título repetido y el crédito «Alex Flores Avila, puebla» de purpose; central_product truncado y duplicado fue marcado para re-extracción.",
+              "curated_purpose_summary": "Analizar degradación y conservación del suelo (incluye cálculo de superficies en ha y km²) mediante un diorama."
+            }
+          },
+          "activity_samples": [
+            {
+              "activity_id": 1589,
+              "activity_order": 3,
+              "title": "Comprendemos",
+              "before_v5": {
+                "page_start": 145,
+                "page_end": 147,
+                "activity_summary": "Momento «Comprendemos» del proyecto «Descubre un tesoro en el suelo», delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+                "organization": "Individual, Comunidad, Colectivo",
+                "materials": null,
+                "guiding_questions": "¿Cómo se degrada el suelo? ¿Cómo se escribe de manera numérica la pérdida de suelo desnudo? ¿cómo se observa este cambio en la imagen?",
+                "evidence_or_record": "e) Completa la tabla escribiendo en hectáreas y en kilómetros cuadrados el nivel de pérdida de vegetación y de suelo en relación con la superficie nacional.",
+                "product_contribution": "Propósito/producto del LTG: En este proyecto por indagación, reconocerás la relación de los pueblos originarios y el suelo como un factor que contribuye a la biodiversidad y al patrimonio biocultural. Analizarás las causas de la pérdida del suelo mediante la creación de un diorama, para representar algún proceso de degradación. Además, podrás analizar la viabilidad para construir una barrera viva como propuesta para conservar o recuperar el suelo en tu comunidad.",
+                "defects_detected": [
+                  "SUMMARY_BOILERPLATE_DELIMITADO",
+                  "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+                ]
+              },
+              "after_curated": {
+                "source_citation": "Proyectos Comunitarios, 6.º grado, «Descubre un tesoro en el suelo», pp. 145–147 (F5-LTG-6-COM-011, act. 1589)",
+                "verification_status": "CLEANED_OFFLINE_VERIFIED_FROM_V5_RECORD",
+                "pending_pdf_verification": false,
+                "verified_from_source": {
+                  "page_start": 145,
+                  "page_end": 147,
+                  "organization": "Individual, Comunidad, Colectivo",
+                  "materials_cleaned": [],
+                  "removed_editorial_credits": [],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": "¿Cómo se degrada el suelo? ¿Cómo se escribe de manera numérica la pérdida de suelo desnudo? ¿cómo se observa este cambio en la imagen?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": "e) Completa la tabla escribiendo en hectáreas y en kilómetros cuadrados el nivel de pérdida de vegetación y de suelo en relación con la superficie nacional.",
+                  "evidence_truncated_flag": false
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Actividad con vínculo parcial real a superficie y áreas (ha y km²). Complementar con figuras compuestas en m²/cm² para cubrir completamente F5-SPC-6-061.",
+                  "suggested_summary_draft": "Analizar imágenes de degradación del suelo y completar tabla de superficie perdida en hectáreas y kilómetros cuadrados.",
+                  "evidence_basis": "DERIVED_FROM_V5_EVIDENCE_AND_QUESTIONS_PENDING_PDF"
+                }
+              }
+            },
+            {
+              "activity_id": 1590,
+              "activity_order": 4,
+              "title": "Socializamos y aplicamos",
+              "before_v5": {
+                "page_start": 147,
+                "page_end": 149,
+                "activity_summary": "Momento «Socializamos y aplicamos» del proyecto «Descubre un tesoro en el suelo», delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+                "organization": "Individual, Asamblea",
+                "materials": null,
+                "guiding_questions": "¿Qué causa la degradación del suelo? ¿Cómo se degrada el suelo? ¿Cómo se puede recuperar el suelo?",
+                "evidence_or_record": "a) Ordena los datos en un formato similar a éste en tu cuaderno. b) Acompaña la tabla con una gráfica de barras. c) Integren a su diorama, con su comunidad, la biodiversidad y las actividades que se desarrollan en los suelos recuperados. d) Escriban en su cuad",
+                "product_contribution": "Propósito/producto del LTG: En este proyecto por indagación, reconocerás la relación de los pueblos originarios y el suelo como un factor que contribuye a la biodiversidad y al patrimonio biocultural. Analizarás las causas de la pérdida del suelo mediante la creación de un diorama, para representar algún proceso de degradación. Además, podrás analizar la viabilidad para construir una barrera viva como propuesta para conservar o recuperar el suelo en tu comunidad.",
+                "defects_detected": [
+                  "SUMMARY_BOILERPLATE_DELIMITADO",
+                  "EVIDENCE_TRUNCATED",
+                  "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+                ]
+              },
+              "after_curated": {
+                "source_citation": "Proyectos Comunitarios, 6.º grado, «Descubre un tesoro en el suelo», pp. 147–149 (F5-LTG-6-COM-011, act. 1590)",
+                "verification_status": "CLEANED_OFFLINE_PENDING_PDF_REEXTRACTION",
+                "pending_pdf_verification": true,
+                "verified_from_source": {
+                  "page_start": 147,
+                  "page_end": 149,
+                  "organization": "Individual, Asamblea",
+                  "materials_cleaned": [],
+                  "removed_editorial_credits": [],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": "¿Qué causa la degradación del suelo? ¿Cómo se degrada el suelo? ¿Cómo se puede recuperar el suelo?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": "a) Ordena los datos en un formato similar a éste en tu cuaderno. b) Acompaña la tabla con una gráfica de barras. c) Integren a su diorama, con su comunidad, la biodiversidad y las actividades que se desarrollan en los suelos recuperados. d) Escriban en su cuad",
+                  "evidence_truncated_flag": true
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Organización de datos en tabla y gráfica de barras; evidencia truncada en «d) Escriban en su cuad».",
+                  "suggested_summary_draft": "Ordenar datos del suelo en tabla y gráfica de barras; integrar propuesta al diorama (requiere PDF pp. 147–149 para completar inciso d).",
+                  "evidence_basis": "PENDING_PDF_REEXTRACTION"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "project_id": "F5-LTG-6-COM-009",
+          "book": "Proyectos Comunitarios",
+          "grade": 6,
+          "name": "¡Ingenieras e ingenieros a la obra, por mí y por todos los seres vivos!",
+          "before_v5": {
+            "start_page": "100",
+            "end_page": "119",
+            "related_contents": "Pérdida de biodiversidad, problemas medio ambientales en la comunidad, México y el mundo, acciones orientadas a fortalecer estilos de vida sustentables.",
+            "purpose": "En este proyecto por indagación, junto con integrantes de tu comunidad, describirás los cambios que sufren los seres vivos en sus funciones vitales por causa de sucesos naturales o actividades antrópicas. Para ello, harás un muestreo vegetal o propondrás un diseño de bioconstrucción para tu comunidad, el cual debe ser sustentable, de acuerdo con las características de la comunidad y su biodiversidad. ¡Ingenieras e ingenieros a la obra, por mí y por todos los seres vivos! Luz Fernanda Jacinto Rod",
+            "central_product": "En este proyecto por indagación, junto con integrantes de tu comunidad, describirás los cambios que sufren los seres vivos en sus funciones vitales por causa de sucesos naturales o actividades antrópicas. Para ello, harás un muestreo vegetal o propondrás un diseño de bioconstrucción para tu comunida",
+            "verification_status": "Verificado",
+            "defects_detected": [
+              "PURPOSE_TRUNCATED",
+              "CENTRAL_PRODUCT_DUP_PURPOSE",
+              "CENTRAL_PRODUCT_TRUNCATED"
+            ]
+          },
+          "after_curated": {
+            "source_citation": "Proyectos Comunitarios, 6.º grado, pp. 100–119 (F5-LTG-6-COM-009)",
+            "verification_status": "CLEANED_OFFLINE_PENDING_PDF_REEXTRACTION",
+            "pending_pdf_verification": true,
+            "verified_from_source": {
+              "start_page": "100",
+              "end_page": "119",
+              "related_contents": "Pérdida de biodiversidad, problemas medio ambientales en la comunidad, México y el mundo, acciones orientadas a fortalecer estilos de vida sustentables.",
+              "purpose_cleaned": "En este proyecto por indagación, junto con integrantes de tu comunidad, describirás los cambios que sufren los seres vivos en sus funciones vitales por causa de sucesos naturales o actividades antrópicas. Para ello, harás un muestreo vegetal o propondrás un diseño de bioconstrucción para tu comunidad, el cual debe ser sustentable, de acuerdo con las características de la comunidad y su biodiversidad. ¡Ingenieras e ingenieros a la obra, por mí y por todos los seres vivos! Luz Fernanda Jacinto Rod",
+              "removed_purpose_credits": [],
+              "central_product_cleaned": null,
+              "central_product_duplicated_purpose": true
+            },
+            "curated_pedagogical_enrichment": {
+              "editorial_note": "Se removió el título repetido y el crédito truncado «Luz Fernanda Jacinto Rod» de purpose.",
+              "curated_purpose_summary": "Describir cambios en funciones vitales de seres vivos y proponer muestreo vegetal o bioconstrucción sustentable."
+            }
+          },
+          "activity_samples": [
+            {
+              "activity_id": 1578,
+              "activity_order": 2,
+              "title": "Indagamos",
+              "before_v5": {
+                "page_start": 103,
+                "page_end": 114,
+                "activity_summary": "Momento «Indagamos» del proyecto «¡Ingenieras e ingenieros a la obra, por mí y por todos los seres vivos!», delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+                "organization": "Individual, Asamblea, Comunidad, Colectivo",
+                "materials": "o Hojas de colores o Una cartulina u hoja de rotafolio; o Un juego de geometría o Lápices de colores",
+                "guiding_questions": "¿Cuáles son las características del ecosistema de la localidad que permiten el desarrollo de las plantas que la habitan? ¿Qué son los seres vivos y cuáles son sus funciones vitales? ¿Qué es un ecosistema?",
+                "evidence_or_record": "a) Anoten las respuestas en su cuaderno y pregunten las dudas adicionales que tengan.",
+                "product_contribution": "Propósito/producto del LTG: En este proyecto por indagación, junto con integrantes de tu comunidad, describirás los cambios que sufren los seres vivos en sus funciones vitales por causa de sucesos naturales o actividades antrópicas. Para ello, harás un muestreo vegetal o propondrás un diseño de bioconstrucción para tu comunidad, el cual debe ser sustentable, de acuerdo con las características de la comunidad y su biodiversidad.",
+                "defects_detected": [
+                  "SUMMARY_BOILERPLATE_DELIMITADO",
+                  "MATERIALS_OCR_BULLETS",
+                  "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+                ]
+              },
+              "after_curated": {
+                "source_citation": "Proyectos Comunitarios, 6.º grado, «¡Ingenieras e ingenieros a la obra, por mí y por todos los seres vivos!», pp. 103–114 (F5-LTG-6-COM-009, act. 1578)",
+                "verification_status": "CLEANED_OFFLINE_PENDING_PDF_REEXTRACTION",
+                "pending_pdf_verification": true,
+                "verified_from_source": {
+                  "page_start": 103,
+                  "page_end": 114,
+                  "organization": "Individual, Asamblea, Comunidad, Colectivo",
+                  "materials_cleaned": [
+                    "Hojas de colores",
+                    "Una cartulina u hoja de rotafolio",
+                    "Un juego de geometría",
+                    "Lápices de colores"
+                  ],
+                  "removed_editorial_credits": [],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": "¿Cuáles son las características del ecosistema de la localidad que permiten el desarrollo de las plantas que la habitan? ¿Qué son los seres vivos y cuáles son sus funciones vitales? ¿Qué es un ecosistema?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": "a) Anoten las respuestas en su cuaderno y pregunten las dudas adicionales que tengan.",
+                  "evidence_truncated_flag": false
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Muestra de limpieza OCR P3 (evaluado, no forzado como vínculo directo): viñetas «o » normalizadas en lista estructurada de 4 materiales (incluye «Un juego de geometría»).",
+                  "suggested_summary_draft": "Investigar características del ecosistema local y funciones vitales (requiere PDF pp. 103–114 para verificar si el juego de geometría se usa en cálculo de áreas).",
+                  "evidence_basis": "PENDING_PDF_REEXTRACTION"
+                }
+              }
+            },
+            {
+              "activity_id": 1580,
+              "activity_order": 4,
+              "title": "Socializamos y aplicamos",
+              "before_v5": {
+                "page_start": 116,
+                "page_end": 119,
+                "activity_summary": "Momento «Socializamos y aplicamos» del proyecto «¡Ingenieras e ingenieros a la obra, por mí y por todos los seres vivos!», delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+                "organization": "Asamblea",
+                "materials": "Luz Fernanda Jacinto Rodero, ciudad de méxico",
+                "guiding_questions": "¿Cómo pueden hacer construcciones respetuosas con el entorno y con las funciones vitales de los seres vivos?",
+                "evidence_or_record": "a) Escriban una ficha descriptiva que incluya:",
+                "product_contribution": "Propósito/producto del LTG: En este proyecto por indagación, junto con integrantes de tu comunidad, describirás los cambios que sufren los seres vivos en sus funciones vitales por causa de sucesos naturales o actividades antrópicas. Para ello, harás un muestreo vegetal o propondrás un diseño de bioconstrucción para tu comunidad, el cual debe ser sustentable, de acuerdo con las características de la comunidad y su biodiversidad.",
+                "defects_detected": [
+                  "SUMMARY_BOILERPLATE_DELIMITADO",
+                  "EVIDENCE_DANGLING_COLON",
+                  "MATERIALS_AUTHOR_CREDIT",
+                  "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+                ]
+              },
+              "after_curated": {
+                "source_citation": "Proyectos Comunitarios, 6.º grado, «¡Ingenieras e ingenieros a la obra, por mí y por todos los seres vivos!», pp. 116–119 (F5-LTG-6-COM-009, act. 1580)",
+                "verification_status": "CLEANED_OFFLINE_PENDING_PDF_REEXTRACTION",
+                "pending_pdf_verification": true,
+                "verified_from_source": {
+                  "page_start": 116,
+                  "page_end": 119,
+                  "organization": "Asamblea",
+                  "materials_cleaned": [],
+                  "removed_editorial_credits": [
+                    "Luz Fernanda Jacinto Rodero, ciudad de méxico"
+                  ],
+                  "removed_instruction_fragments": [],
+                  "guiding_questions_raw": "¿Cómo pueden hacer construcciones respetuosas con el entorno y con las funciones vitales de los seres vivos?",
+                  "questions_truncated_flag": false,
+                  "evidence_cleaned": "a) Escriban una ficha descriptiva que incluya:",
+                  "evidence_truncated_flag": true
+                },
+                "curated_pedagogical_enrichment": {
+                  "pedagogical_use_note": "Muestra crítica P2/P3: materials contenía únicamente el crédito editorial «Luz Fernanda Jacinto Rodero, ciudad de méxico» y evidence_or_record terminaba en dos puntos colgantes («que incluya:»).",
+                  "suggested_summary_draft": "Requiere re-extracción del PDF oficial P6PCA pp. 116–119 para recuperar los campos de la ficha descriptiva.",
+                  "evidence_basis": "PENDING_PDF_REEXTRACTION"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

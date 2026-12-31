@@ -1,0 +1,332 @@
+{
+  "generated_from": "catalog_v5_readonly_offline_snapshot",
+  "catalog_modified": false,
+  "supabase_modified": false,
+  "ai_calls": 0,
+  "totals": {
+    "pda": 1333,
+    "pda_linked": 969,
+    "pda_unlinked": 364,
+    "projects_ltg": 427,
+    "ltg_activities": 2364,
+    "project_pda_links": 1418,
+    "math6_unlinked": 6
+  },
+  "reused_v5_audit_priorities": {
+    "p1_orphan_or_low_substance": 140,
+    "p2_truncated_records": 431,
+    "p3_ocr_or_credits_exclusive": 23,
+    "p3_ocr_or_credits_cumulative": 65,
+    "p4_editorial_boilerplate_or_dup": 1392,
+    "projects_with_observations": 273,
+    "projects_raw_audit": {
+      "total": 427,
+      "active": 427,
+      "verified": 425,
+      "purpose_empty": 0,
+      "purpose_credit": 18,
+      "purpose_truncated": 61,
+      "central_product_empty": 0,
+      "central_product_truncated": 86,
+      "central_product_dup_purpose": 274,
+      "related_contents_empty": 0,
+      "by_grade": {
+        "1": {
+          "projects": 69,
+          "activities": 372,
+          "boilerplate_summary": 361,
+          "orphan_no_substance": 31,
+          "truncated_any": 0,
+          "ocr_any": 7
+        },
+        "2": {
+          "projects": 65,
+          "activities": 353,
+          "boilerplate_summary": 342,
+          "orphan_no_substance": 35,
+          "truncated_any": 0,
+          "ocr_any": 6
+        },
+        "3": {
+          "projects": 69,
+          "activities": 395,
+          "boilerplate_summary": 60,
+          "orphan_no_substance": 10,
+          "truncated_any": 0,
+          "ocr_any": 6
+        },
+        "4": {
+          "projects": 73,
+          "activities": 406,
+          "boilerplate_summary": 394,
+          "orphan_no_substance": 17,
+          "truncated_any": 321,
+          "ocr_any": 37
+        },
+        "5": {
+          "projects": 75,
+          "activities": 416,
+          "boilerplate_summary": 404,
+          "orphan_no_substance": 9,
+          "truncated_any": 25,
+          "ocr_any": 0
+        },
+        "6": {
+          "projects": 76,
+          "activities": 422,
+          "boilerplate_summary": 416,
+          "orphan_no_substance": 21,
+          "truncated_any": 89,
+          "ocr_any": 13
+        }
+      },
+      "by_book": {
+        "Proyectos de Aula": {
+          "projects": 140,
+          "activities": 776,
+          "boilerplate_summary": 630,
+          "orphan_no_substance": 38
+        },
+        "Proyectos Comunitarios": {
+          "projects": 143,
+          "activities": 787,
+          "boilerplate_summary": 702,
+          "orphan_no_substance": 48
+        },
+        "Proyectos Escolares": {
+          "projects": 144,
+          "activities": 801,
+          "boilerplate_summary": 645,
+          "orphan_no_substance": 37
+        }
+      }
+    },
+    "activities_raw_audit": {
+      "total": 2364,
+      "verified": 2364,
+      "summary_boiler_delimitado": 1374,
+      "summary_boiler_paginas": 603,
+      "summary_real_pedagogical": 387,
+      "summary_empty": 0,
+      "questions_present": 1408,
+      "questions_empty": 956,
+      "questions_unclosed": 154,
+      "questions_ocr_nested": 21,
+      "evidence_present": 1970,
+      "evidence_empty": 394,
+      "evidence_dangling_colon": 50,
+      "evidence_dangling_word": 113,
+      "evidence_midword_trunc_ge240": 22,
+      "evidence_generic_cuaderno_only": 95,
+      "materials_present": 370,
+      "materials_empty": 1994,
+      "materials_ocr_bullets": 37,
+      "materials_credit": 7,
+      "materials_broken_paren_semi": 5,
+      "organization_present": 2254,
+      "organization_empty": 110,
+      "prod_contrib_prefix": 820,
+      "prod_contrib_repeated_in_project": 1598,
+      "prod_contrib_truncated": 256,
+      "prod_contrib_unique_useful": 766,
+      "orphan_no_real_substance": 123,
+      "low_substance_only_generic_cuaderno": 17
+    }
+  },
+  "relational_coverage_by_field": {
+    "De lo Humano y lo Comunitario": {
+      "total": 180,
+      "linked": 145,
+      "unlinked": 35,
+      "unlinked_pct": 19.4,
+      "by_grade_unlinked": {
+        "1": 8,
+        "2": 7,
+        "3": 7,
+        "4": 7,
+        "5": 2,
+        "6": 4
+      }
+    },
+    "Ética, Naturaleza y Sociedades": {
+      "total": 309,
+      "linked": 252,
+      "unlinked": 57,
+      "unlinked_pct": 18.4,
+      "by_grade_unlinked": {
+        "1": 5,
+        "2": 4,
+        "3": 16,
+        "4": 12,
+        "5": 5,
+        "6": 15
+      }
+    },
+    "Lenguajes": {
+      "total": 541,
+      "linked": 385,
+      "unlinked": 156,
+      "unlinked_pct": 28.8,
+      "by_grade_unlinked": {
+        "1": 48,
+        "2": 40,
+        "3": 37,
+        "4": 15,
+        "5": 9,
+        "6": 7
+      }
+    },
+    "Saberes y Pensamiento Científico": {
+      "total": 303,
+      "linked": 187,
+      "unlinked": 116,
+      "unlinked_pct": 38.3,
+      "by_grade_unlinked": {
+        "1": 16,
+        "2": 19,
+        "3": 21,
+        "4": 16,
+        "5": 20,
+        "6": 24
+      }
+    }
+  },
+  "spc_unlinked_by_content": {
+    "Cuerpo humano: estructura externa, acciones para su cuidado y sus cambios como parte del crecimiento.": 3,
+    "Características del entorno natural y sociocultural.": 2,
+    "Efectos de la aplicación de fuerzas: movimiento y deformación.": 1,
+    "Características del sonido y la luz.": 1,
+    "Cambios y regularidades de fenómenos naturales y actividades de las personas.": 1,
+    "Estudio de los números.": 28,
+    "Construcción de la noción de suma y resta, y su relación como operaciones inversas.": 7,
+    "Cuerpos geométricos y sus características.": 5,
+    "Medición de longitud, masa y capacidad.": 4,
+    "Medición del tiempo.": 3,
+    "Organización e interpretación de datos.": 7,
+    "Objetos del entorno: características, propiedades, estados físicos y usos en la vida cotidiana.": 3,
+    "Construcción de la noción de multiplicación y división, y su relación como operaciones inversas.": 4,
+    "Figuras geométricas y sus características.": 1,
+    "Propiedades de los materiales: masa y longitud; relación entre estados físicos y la temperatura.": 2,
+    "Suma y resta, su relación como operaciones inversas.": 9,
+    "Multiplicación y división, su relación como operaciones inversas.": 9,
+    "Efectos de la aplicación de fuerzas y del calor sobre los objetos.": 3,
+    "Cálculo de perímetro y área.": 1,
+    "Relaciones de proporcionalidad.": 7,
+    "Ubicación espacial.": 3,
+    "Perímetro, área y noción de volumen.": 5,
+    "Nociones de probabilidad.": 3,
+    "Funciones vitales que caracterizan a plantas y animales como seres vivos, y su relación con el entorno natural, así como sus cambios a través del tiempo.": 4
+  },
+  "target_math_pdas_ea092f13": [
+    {
+      "pda_id": "F3-SPC-1-026",
+      "grade": 1,
+      "phase": 3,
+      "field": "Saberes y Pensamiento Científico",
+      "content_official": "Estudio de los números.",
+      "pda_official": "A través de situaciones cotidianas, cuenta, ordena, representa de diferentes formas, interpreta, lee y escribe la cantidad de elementos de una colección, primero de hasta 5, después hasta de 10 y paulatinamente de hasta 100 elementos.",
+      "existing_links": 0
+    },
+    {
+      "pda_id": "F3-SPC-2-037",
+      "grade": 2,
+      "phase": 3,
+      "field": "Saberes y Pensamiento Científico",
+      "content_official": "Medición de longitud, masa y capacidad.",
+      "pda_official": "Estima, mide, compara, ordena y registra longitudes, usando unidades arbitrarias (objetos o instrumentos de medida) de su comunidad y las representa en rectas numéricas.",
+      "existing_links": 0
+    },
+    {
+      "pda_id": "F4-SPC-3-045",
+      "grade": 3,
+      "phase": 4,
+      "field": "Saberes y Pensamiento Científico",
+      "content_official": "Medición de longitud, masa y capacidad.",
+      "pda_official": "Resuelve situaciones problemáticas vinculadas a su contexto que impliquen, medición, estimación y comparación, de longitudes, masas y capacidades, con el uso del metro, kilogramo, litro, medios y cuartos de estas unidades; en el caso de la longitud, el decímetro y centímetro.",
+      "existing_links": 0
+    },
+    {
+      "pda_id": "F4-SPC-4-047",
+      "grade": 4,
+      "phase": 4,
+      "field": "Saberes y Pensamiento Científico",
+      "content_official": "Cálculo de perímetro y área.",
+      "pda_official": "Distingue entre contorno y superficie de caras de objetos de su entorno y de figuras y cuerpos geométricos; reconoce al perímetro como la suma de las longitudes de sus lados y área como la medida de la superficie; estima y compara áreas de manera directa, con unidades no convencionales y con retículas de cuadrados.",
+      "existing_links": 0
+    },
+    {
+      "pda_id": "F5-SPC-5-060",
+      "grade": 5,
+      "phase": 5,
+      "field": "Saberes y Pensamiento Científico",
+      "content_official": "Perímetro, área y noción de volumen.",
+      "pda_official": "Distingue unidades lineales de cuadráticas, al calcular, con el apoyo de retículas cuadriculadas, el perímetro y área de diferentes polígonos para reconocer que existen: a) figuras diferentes con el mismo perímetro y diferente área; b) figuras diferentes con la misma área y diferente perímetro; c) figuras diferentes con el mismo perímetro y con la misma área.",
+      "existing_links": 0
+    },
+    {
+      "pda_id": "F5-SPC-6-061",
+      "grade": 6,
+      "phase": 5,
+      "field": "Saberes y Pensamiento Científico",
+      "content_official": "Perímetro, área y noción de volumen.",
+      "pda_official": "Resuelve situaciones problemáticas que implican calcular el perímetro y área de figuras compuestas por triángulos y cuadriláteros; utiliza unidades convencionales (m, cm, m² y cm²) para expresar sus resultados.",
+      "existing_links": 0
+    }
+  ],
+  "evaluated_candidate_projects_by_grade": {
+    "1": [
+      "F3-LTG-1-AUL-010",
+      "F3-LTG-1-AUL-011",
+      "F3-LTG-1-ESC-009",
+      "F3-LTG-1-ESC-010",
+      "F3-LTG-1-ESC-012"
+    ],
+    "2": [
+      "F3-LTG-2-AUL-009",
+      "F3-LTG-2-AUL-010",
+      "F3-LTG-2-COM-007",
+      "F3-LTG-2-ESC-007"
+    ],
+    "3": [
+      "F4-LTG-3-ESC-009",
+      "F4-LTG-3-AUL-009",
+      "F4-LTG-3-ESC-008",
+      "F4-LTG-3-ESC-011"
+    ],
+    "4": [
+      "F4-LTG-4-COM-010",
+      "F4-LTG-4-ESC-008",
+      "F4-LTG-4-ESC-010"
+    ],
+    "5": [
+      "F5-LTG-5-COM-010",
+      "F5-LTG-5-COM-011",
+      "F5-LTG-5-ESC-009",
+      "F5-LTG-5-AUL-011"
+    ],
+    "6": [
+      "F5-LTG-6-COM-011",
+      "F5-LTG-6-COM-009",
+      "F5-LTG-6-COM-010",
+      "F5-LTG-6-AUL-012"
+    ]
+  },
+  "local_source_availability": {
+    "available_on_disk": [
+      "C:/Users/Sanchez O/Downloads/Descargas organizadas/Hojas de cálculo/BASE PROYECTOS LTG – FASE 3.xlsx (1.º grado únicamente, 69 proyectos)",
+      "C:/Users/Sanchez O/Downloads/Descargas organizadas/Hojas de cálculo/Copia de BASE MAESTRA NEM – FASE 3.xlsx",
+      "C:/Users/Sanchez O/Documents/docs. Venustiano Carranza Garza/Planeación y materiales/Libros y recursos/6° P6SDA NUESTROS SABERES.pdf",
+      "C:/Users/Sanchez O/OneDrive/6° P6SDA NUESTROS SABERES_OCR.pdf",
+      "C:/Users/Sanchez O/Desktop/snaptube/Download/Browser/ACTUALIZADO 6TO CONTENIDOS, PDA Y PROYECTOS conv[1].pdf",
+      "C:/Users/Sanchez O/Downloads/Descargas organizadas/PDF/Programa_Sintetico_Fase_3.pdf",
+      "C:/Users/Sanchez O/Desktop/snaptube/Download/planea/programa-analitico-5to-grado-me.pdf",
+      "C:/Users/Sanchez O/Desktop/snaptube/Download/planea/6ss-programa-analitico-anual-y-proyectos-sexto-grado.pdf"
+    ],
+    "missing_locally": [
+      "18 PDF oficiales de Proyectos CONALITEG (P1PAA..P6PCA, Proyectos de Aula / Escolares / Comunitarios)",
+      "Nuestros Saberes 1.º a 5.º grado (PDF oficiales locales)",
+      "Múltiples Lenguajes: Trazos y números 1.º grado (PDF oficial local)"
+    ],
+    "note_on_conaliteg_tls": "No se eludió TLS: con reloj local 2026-12-31, la conexión directa a libros.conaliteg.gob.mx reportó SEC_E_CERT_EXPIRED."
+  }
+}
