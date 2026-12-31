@@ -1,0 +1,2447 @@
+{
+  "schema_version": "CATALOG-V5-PHASE2-VERIFIED-CURATION-V1",
+  "generated_at": "2026-12-31T14:57:51.168Z",
+  "ai_calls": 0,
+  "catalog_v5_modified": false,
+  "supabase_modified": false,
+  "totals": {
+    "project_books_indexed": 18,
+    "total_curated_activities": 29,
+    "verified_against_pdf": 29,
+    "unresolved_books": 0,
+    "questions_recovered_total": 85,
+    "consigna_lines_recovered_total": 88
+  },
+  "printed_page_offsets": [
+    {
+      "grade": 1,
+      "category": "proyectos_comunitarios",
+      "filename": "Proyectos Comunitarios.pdf",
+      "page_count": 272,
+      "sha256_prefix": "6b41addb39dc",
+      "best_offset": 0,
+      "votes_for_best": 22,
+      "matched_count": 23,
+      "total_projects": 23,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F3-LTG-1-COM-001",
+          "printed_start": 12,
+          "pdf_page": 9,
+          "offset": -3
+        }
+      ]
+    },
+    {
+      "grade": 1,
+      "category": "proyectos_de_aula",
+      "filename": "Proyectos de Aula.pdf",
+      "page_count": 240,
+      "sha256_prefix": "f128f6574e32",
+      "best_offset": 0,
+      "votes_for_best": 22,
+      "matched_count": 23,
+      "total_projects": 23,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F3-LTG-1-AUL-001",
+          "printed_start": 12,
+          "pdf_page": 9,
+          "offset": -3
+        }
+      ]
+    },
+    {
+      "grade": 1,
+      "category": "proyectos_escolares",
+      "filename": "Proyectos Escolares.pdf",
+      "page_count": 272,
+      "sha256_prefix": "5ca168a0fe7d",
+      "best_offset": 0,
+      "votes_for_best": 22,
+      "matched_count": 23,
+      "total_projects": 23,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F3-LTG-1-ESC-001",
+          "printed_start": 12,
+          "pdf_page": 9,
+          "offset": -3
+        }
+      ]
+    },
+    {
+      "grade": 2,
+      "category": "proyectos_comunitarios",
+      "filename": "Proyectos Comunitarios.pdf",
+      "page_count": 280,
+      "sha256_prefix": "7e268e66d8c1",
+      "best_offset": 2,
+      "votes_for_best": 21,
+      "matched_count": 22,
+      "total_projects": 22,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F3-LTG-2-COM-001",
+          "printed_start": 10,
+          "pdf_page": 9,
+          "offset": -1
+        }
+      ]
+    },
+    {
+      "grade": 2,
+      "category": "proyectos_de_aula",
+      "filename": "Proyectos de Aula.pdf",
+      "page_count": 264,
+      "sha256_prefix": "7d2dbe241e04",
+      "best_offset": 2,
+      "votes_for_best": 20,
+      "matched_count": 21,
+      "total_projects": 21,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F3-LTG-2-AUL-001",
+          "printed_start": 10,
+          "pdf_page": 9,
+          "offset": -1
+        }
+      ]
+    },
+    {
+      "grade": 2,
+      "category": "proyectos_escolares",
+      "filename": "Proyectos Escolares.pdf",
+      "page_count": 272,
+      "sha256_prefix": "1528eabb8fc9",
+      "best_offset": 2,
+      "votes_for_best": 21,
+      "matched_count": 22,
+      "total_projects": 22,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F3-LTG-2-ESC-001",
+          "printed_start": 10,
+          "pdf_page": 9,
+          "offset": -1
+        }
+      ]
+    },
+    {
+      "grade": 3,
+      "category": "proyectos_de_aula",
+      "filename": "Copia de 3°_Proyectos de Aula.pdf",
+      "page_count": 360,
+      "sha256_prefix": "c83d3a1ae631",
+      "best_offset": 2,
+      "votes_for_best": 21,
+      "matched_count": 22,
+      "total_projects": 22,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F4-LTG-3-AUL-001",
+          "printed_start": 10,
+          "pdf_page": 9,
+          "offset": -1
+        }
+      ]
+    },
+    {
+      "grade": 3,
+      "category": "proyectos_comunitarios",
+      "filename": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "page_count": 360,
+      "sha256_prefix": "f651e5d29a5a",
+      "best_offset": 2,
+      "votes_for_best": 23,
+      "matched_count": 24,
+      "total_projects": 24,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F4-LTG-3-COM-001",
+          "printed_start": 10,
+          "pdf_page": 9,
+          "offset": -1
+        }
+      ]
+    },
+    {
+      "grade": 3,
+      "category": "proyectos_escolares",
+      "filename": "Copia de 3º_Proyectos Escolares.pdf",
+      "page_count": 360,
+      "sha256_prefix": "5879c9e4402c",
+      "best_offset": 2,
+      "votes_for_best": 22,
+      "matched_count": 23,
+      "total_projects": 23,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F4-LTG-3-ESC-001",
+          "printed_start": 10,
+          "pdf_page": 9,
+          "offset": -1
+        }
+      ]
+    },
+    {
+      "grade": 4,
+      "category": "proyectos_comunitarios",
+      "filename": "Copia de 4º-Proyectos Comunitarios.pdf",
+      "page_count": 344,
+      "sha256_prefix": "b725afa0b8f4",
+      "best_offset": 2,
+      "votes_for_best": 23,
+      "matched_count": 24,
+      "total_projects": 24,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F4-LTG-4-COM-001",
+          "printed_start": 10,
+          "pdf_page": 9,
+          "offset": -1
+        }
+      ]
+    },
+    {
+      "grade": 4,
+      "category": "proyectos_de_aula",
+      "filename": "Copia de 4º_Proyectos de Aula.pdf",
+      "page_count": 360,
+      "sha256_prefix": "70f27ee7ab1c",
+      "best_offset": 2,
+      "votes_for_best": 23,
+      "matched_count": 24,
+      "total_projects": 24,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F4-LTG-4-AUL-001",
+          "printed_start": 10,
+          "pdf_page": 9,
+          "offset": -1
+        }
+      ]
+    },
+    {
+      "grade": 4,
+      "category": "proyectos_escolares",
+      "filename": "Copia de 4º_Proyectos Escolares.pdf",
+      "page_count": 360,
+      "sha256_prefix": "cac2eb1d202c",
+      "best_offset": 2,
+      "votes_for_best": 24,
+      "matched_count": 25,
+      "total_projects": 25,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F4-LTG-4-ESC-001",
+          "printed_start": 10,
+          "pdf_page": 9,
+          "offset": -1
+        }
+      ]
+    },
+    {
+      "grade": 5,
+      "category": "proyectos_de_aula",
+      "filename": "Copia de 5°_Proyectos de Aula.pdf",
+      "page_count": 368,
+      "sha256_prefix": "1edc29208497",
+      "best_offset": 2,
+      "votes_for_best": 24,
+      "matched_count": 25,
+      "total_projects": 25,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F5-LTG-5-AUL-001",
+          "printed_start": 10,
+          "pdf_page": 9,
+          "offset": -1
+        }
+      ]
+    },
+    {
+      "grade": 5,
+      "category": "proyectos_comunitarios",
+      "filename": "Copia de 5º_Proyectos Comunitarios.pdf",
+      "page_count": 344,
+      "sha256_prefix": "605031b823fe",
+      "best_offset": 2,
+      "votes_for_best": 25,
+      "matched_count": 26,
+      "total_projects": 26,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F5-LTG-5-COM-001",
+          "printed_start": 10,
+          "pdf_page": 9,
+          "offset": -1
+        }
+      ]
+    },
+    {
+      "grade": 5,
+      "category": "proyectos_escolares",
+      "filename": "Copia de 5º_Proyectos Escolares.pdf",
+      "page_count": 344,
+      "sha256_prefix": "5b09a0b2cc6f",
+      "best_offset": 2,
+      "votes_for_best": 23,
+      "matched_count": 24,
+      "total_projects": 24,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F5-LTG-5-ESC-001",
+          "printed_start": 10,
+          "pdf_page": 9,
+          "offset": -1
+        }
+      ]
+    },
+    {
+      "grade": 6,
+      "category": "proyectos_de_aula",
+      "filename": "Copia de 6°_Proyectos de Aula.pdf",
+      "page_count": 368,
+      "sha256_prefix": "85bc8e1639c3",
+      "best_offset": 2,
+      "votes_for_best": 24,
+      "matched_count": 25,
+      "total_projects": 25,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F5-LTG-6-AUL-001",
+          "printed_start": 10,
+          "pdf_page": 9,
+          "offset": -1
+        }
+      ]
+    },
+    {
+      "grade": 6,
+      "category": "proyectos_comunitarios",
+      "filename": "Copia de 6º_Proyectos Comunitarios.pdf",
+      "page_count": 344,
+      "sha256_prefix": "3426ee5da934",
+      "best_offset": 2,
+      "votes_for_best": 23,
+      "matched_count": 24,
+      "total_projects": 24,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F5-LTG-6-COM-001",
+          "printed_start": 10,
+          "pdf_page": 9,
+          "offset": -1
+        }
+      ]
+    },
+    {
+      "grade": 6,
+      "category": "proyectos_escolares",
+      "filename": "Copia de 6º_Proyectos Escolares.pdf",
+      "page_count": 368,
+      "sha256_prefix": "6999deeca9b6",
+      "best_offset": 2,
+      "votes_for_best": 26,
+      "matched_count": 27,
+      "total_projects": 27,
+      "hit_rate_pct": 100,
+      "samples_shifted": [
+        {
+          "project_id": "F5-LTG-6-ESC-001",
+          "printed_start": 10,
+          "pdf_page": 9,
+          "offset": -1
+        }
+      ]
+    }
+  ],
+  "unresolved_books": [],
+  "curated_activities": [
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 1706,
+      "project_id": "F3-LTG-1-ESC-009",
+      "grade": 1,
+      "book": "Proyectos Escolares",
+      "project_name": "¿Qué puede decir la medida de mi cintura con mi estatura?",
+      "activity_title": "Comunicación y aplicación",
+      "activity_order": 3,
+      "before_v5": {
+        "page_start": 116,
+        "page_end": 117,
+        "activity_summary": "Momento «Comunicación y aplicación» del proyecto «¿Qué puede decir la medida de mi cintura con mi estatura?», delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+        "organization": "Comunidad; Comunidad escolar",
+        "materials": "Colocaremos la cinta en: 2. Tomando en cuenta los acuerdos a los que llegaron en comunidad, realicen la Cinta de prevención de la obesidad. 3. Hagan un cartel usando una cartulina y plumones. Lola Pelayo, jalisco a) En él expliquen al resto de la comunidad escolar para qué sirve la Cinta de prevención de la obesidad...",
+        "guiding_questions": "¿Cómo pueden saber si tienen riesgo de padecer obesidad a partir de su estatura y de la medida de su cintura?",
+        "evidence_or_record": "Tabla o cuadro completado; Cartel; Acuerdos registrados",
+        "product_contribution": "Comunica y aplica los resultados mediante: Cinta de prevención de la obesidad.",
+        "project_purpose": "Identificar el riesgo de obesidad relacionando cintura y estatura.",
+        "project_central_product": "Cinta de prevención de la obesidad.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_DELIMITADO",
+          "MATERIALS_AUTHOR_CREDIT",
+          "MATERIALS_INSTRUCTION_FRAGMENT"
+        ],
+        "project_defects_detected": []
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Proyectos Escolares.pdf",
+        "pdf_sha256_prefix": "5ca168a0fe7d",
+        "pdf_edition": "Segunda edición, 2024",
+        "printed_pages_verified": "116-117",
+        "pdf_pages_verified": "116-117",
+        "page_offset_applied": 0,
+        "extracted_chars_in_slice": 2546,
+        "project_purpose_from_pdf": null,
+        "procedure_excerpt": "1. Reúnanse con su pequeña comunidad y organícense para hacer una Cinta de prevención de la obesidad. a) Dialoguen sobre cómo hacer una cinta más resistente y duradera que la elaborada en el punto 3 de “¿Cómo pueden saber si tienen riesgo de padecer obesidad a partir de su estatura y de la medida de su cintura?”. b) Establezcan acuerdos para realizarla y determinen dónde colocarla para que la comunidad escolar pueda usarla. c) Completen la siguiente tabla con los acuerdos alcanzados. Comunicación y aplicación El procedimiento que realizaste con tu comunidad escolar es de gran importancia, pues con ello se pueden prevenir enfermedades relacionadas con la obesidad. Cinta de prevención de la ob",
+        "guiding_questions_verified": [
+          "¿Cómo pueden saber si tienen riesgo de padecer obesidad a partir de su estatura y de la medida de su cintura?"
+        ],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [
+          "Individual",
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "c) Completen la siguiente tabla con",
+          "c) Escriban qué se debe hacer si",
+          "a) Dibuja una breve historia en donde relates:",
+          "b) Comparte la historia con tus compañeros y",
+          "2. Por último, escriban en sus cuadernos los"
+        ],
+        "v5_evidence_cleaned_fallback": "Tabla o cuadro completado; Cartel; Acuerdos registrados",
+        "removed_v5_editorial_credits": [
+          "Lola Pelayo, jalisco"
+        ]
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 3,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 1,
+        "recovered_consigna_lines_count": 5,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 2176,
+      "project_id": "F3-LTG-2-AUL-009",
+      "grade": 2,
+      "book": "Proyectos de Aula",
+      "project_name": "¡Una mano a la alimentación!",
+      "activity_title": "Saberes de nuestra comunidad",
+      "activity_order": 1,
+      "before_v5": {
+        "page_start": 118,
+        "page_end": 120,
+        "activity_summary": "Momento «Saberes de nuestra comunidad» del proyecto «¡Una mano a la alimentación!», verificado en las páginas 118–120 del LTG. Calcularás cantidades recomendables de alimentos y diseñarás vasos medidores para preparar un desayuno o refrigerio saludable.",
+        "organization": "Comunidad; Plenaria; Parejas; Con apoyo del docente",
+        "materials": null,
+        "guiding_questions": "¿A qué alimentos saludables tengo acceso en mi comunidad? | ¿Cómo puedo saber y medir la cantidad de alimento que necesito consumir para mantenerme saludable?",
+        "evidence_or_record": "Registro o respuestas en el cuaderno",
+        "product_contribution": "Vasos medidores y preparación de un desayuno o refrigerio saludable.",
+        "project_purpose": "Calcularás cantidades recomendables de alimentos y diseñarás vasos medidores para preparar un desayuno o refrigerio saludable.",
+        "project_central_product": "Vasos medidores y preparación de un desayuno o refrigerio saludable.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_PAGINAS"
+        ],
+        "project_defects_detected": []
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Proyectos de Aula.pdf",
+        "pdf_sha256_prefix": "7d2dbe241e04",
+        "pdf_edition": "Primera edición, 2024",
+        "printed_pages_verified": "118-120",
+        "pdf_pages_verified": "120-122",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 3609,
+        "project_purpose_from_pdf": null,
+        "procedure_excerpt": "Autora: Elizabeth Mora Morales Jefa de enseñanza y Sector 03 - Xalapa, Escuelas Secundarias Generales v e r a c r u z ¡Una mano a la alimentación! Saberes de nuestra comunidad En esta aventura de aprendizaje, podrás calcular con el método de la mano la cantidad recomendable de alimentos para tu consumo. Asimismo, diseñarás Vasos medidores que te ayudarán a preparar un desayuno o refrigerio adecuados, eligiendo comida saludable y fácil de adquirir en tu comunidad. 1. En comunidad, con apoyo de su maestra o maestro, lean el siguiente texto: El día de hoy, expertos en alimentación visitan la escuela primaria Miguel Hidalgo para dar una plática a alumnas y alumnos sobre la importancia de tener u",
+        "guiding_questions_verified": [
+          "¿A qué alimentos saludables tengo acceso en mi comunidad?",
+          "¿Cómo puedo saber y medir la cantidad de alimento que necesito consumir para mantenerme saludable?"
+        ],
+        "materials_verified": [
+          "2 pliegos de papel bond o",
+          "kraft",
+          "Un plumón negro",
+          "Un color rojo",
+          "Alimentos saludables",
+          "disponibles en su comunidad",
+          "2 cartulinas",
+          "Un lápiz adhesivo",
+          "5 vasos de 200 mililitros con",
+          "tapa (por integrante)",
+          "Revistas, imágenes o recortes",
+          "de comida saludable y de",
+          "personas trabajando con"
+        ],
+        "materials_source": "pdf_materials_section",
+        "organization_verified": [
+          "Pequeñas comunidades / Equipos",
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "Anoten en el cuaderno la información que",
+          "escuela y en casa. Compartan también la",
+          "compartan nuevamente sus respuestas.",
+          "a) Anoten en el cuaderno sus acuerdos y, de ser"
+        ],
+        "v5_evidence_cleaned_fallback": "Registro o respuestas en el cuaderno",
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 1,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 2,
+        "recovered_consigna_lines_count": 4,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 2177,
+      "project_id": "F3-LTG-2-AUL-009",
+      "grade": 2,
+      "book": "Proyectos de Aula",
+      "project_name": "¡Una mano a la alimentación!",
+      "activity_title": "Plan y acción",
+      "activity_order": 2,
+      "before_v5": {
+        "page_start": 120,
+        "page_end": 128,
+        "activity_summary": "Momento «Plan y acción» del proyecto «¡Una mano a la alimentación!», verificado en las páginas 120–128 del LTG. Calcularás cantidades recomendables de alimentos y diseñarás vasos medidores para preparar un desayuno o refrigerio saludable.",
+        "organization": "Pequeñas comunidades; Comunidad; Individual",
+        "materials": "cartulina; papel; lápiz; recortes; vasos; imágenes",
+        "guiding_questions": "¿Qué ventajas piensan que hay al medir las porciones de alimentos? | ¿Qué dificultades pueden tener si usan la mano para calcular las porciones de comida que deben consumir? | ¿A qué alimentos saludables tengo acceso en mi comunidad?",
+        "evidence_or_record": "Registro o respuestas en el cuaderno; Tabla o cuadro completado; Acuerdos registrados",
+        "product_contribution": "Vasos medidores y preparación de un desayuno o refrigerio saludable.",
+        "project_purpose": "Calcularás cantidades recomendables de alimentos y diseñarás vasos medidores para preparar un desayuno o refrigerio saludable.",
+        "project_central_product": "Vasos medidores y preparación de un desayuno o refrigerio saludable.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_PAGINAS"
+        ],
+        "project_defects_detected": []
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Proyectos de Aula.pdf",
+        "pdf_sha256_prefix": "7d2dbe241e04",
+        "pdf_edition": "Primera edición, 2024",
+        "printed_pages_verified": "120-128",
+        "pdf_pages_verified": "122-130",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 8770,
+        "project_purpose_from_pdf": null,
+        "procedure_excerpt": "4. A lo largo de esta aventura de aprendizaje, responderán con ayuda de su comunidad de aula las siguientes preguntas: a) ¿A qué alimentos saludables tengo acceso en mi comunidad? b) ¿Cómo puedo saber y medir la cantidad de alimento que necesito consumir para mantenerme saludable? Materiales (por pequeña comunidad) o 2 pliegos de papel bond o kraft o Un plumón negro o Un color rojo o Alimentos saludables disponibles en su comunidad o 2 cartulinas o Un lápiz adhesivo o 5 vasos de 200 mililitros con tapa (por integrante) o Revistas, imágenes o recortes de comida saludable y de personas trabajando con alimentos 1. Formen pequeñas comunidades y organícense para llevar los materiales cuando su ma",
+        "guiding_questions_verified": [
+          "¿A qué alimentos saludables tengo acceso en mi comunidad?",
+          "¿Cómo puedo saber y medir la cantidad de alimento que necesito consumir para mantenerme saludable?",
+          "¿Qué ventajas piensan que hay al medir las porciones de alimentos?",
+          "¿Qué dificultades pueden tener si usan la mano para calcular las porciones de comida que deben consumir?",
+          "¿Cómo puedes medir con la mano la cantidad de alimento que necesita consumir cada integrante de tu pequeña comunidad?",
+          "¿cuál será el costo aproximado de preparar una comida que contenga por lo menos un alimento de cada grupo?"
+        ],
+        "materials_verified": [
+          "2 pliegos de papel bond o",
+          "kraft",
+          "Un plumón negro",
+          "Un color rojo",
+          "Alimentos saludables",
+          "disponibles en su comunidad",
+          "2 cartulinas",
+          "Un lápiz adhesivo",
+          "5 vasos de 200 mililitros con",
+          "tapa (por integrante)",
+          "Revistas, imágenes o recortes",
+          "de comida saludable y de",
+          "personas trabajando con"
+        ],
+        "materials_source": "pdf_materials_section",
+        "organization_verified": [
+          "Individual",
+          "Pequeñas comunidades / Equipos",
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "a) Anoten en el cuaderno sus acuerdos y, de ser",
+          "d) Anoten a un costado de cada marca",
+          "cuántos pies mide cada uno, por",
+          "ejemplo: “José mide 6 pies”.",
+          "a) Escriban el nombre de los integrantes de su",
+          "anteriormente, mide las porciones de"
+        ],
+        "v5_evidence_cleaned_fallback": "Registro o respuestas en el cuaderno; Tabla o cuadro completado; Acuerdos registrados",
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 1,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 6,
+        "recovered_consigna_lines_count": 6,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 2181,
+      "project_id": "F3-LTG-2-AUL-010",
+      "grade": 2,
+      "book": "Proyectos de Aula",
+      "project_name": "¡Se puede estirar!",
+      "activity_title": "Plan y acción",
+      "activity_order": 2,
+      "before_v5": {
+        "page_start": 132,
+        "page_end": 138,
+        "activity_summary": "Momento «Plan y acción» del proyecto «¡Se puede estirar!», verificado en las páginas 132–138 del LTG. Fabricarás un dinamómetro para conocer la importancia de los materiales elásticos.",
+        "organization": "Comunidad; Individual; Parejas",
+        "materials": "regla; metro; tierra; plastilina; resorte",
+        "guiding_questions": "¿Qué observaron? | ¿De qué puede estar hecho un dinamómetro?",
+        "evidence_or_record": "Registro o respuestas en el cuaderno; Registro de resultados u observaciones; Tabla o cuadro completado; Acuerdos registrados",
+        "product_contribution": "Dinamómetro.",
+        "project_purpose": "Fabricarás un dinamómetro para conocer la importancia de los materiales elásticos.",
+        "project_central_product": "Dinamómetro.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_PAGINAS"
+        ],
+        "project_defects_detected": []
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Proyectos de Aula.pdf",
+        "pdf_sha256_prefix": "7d2dbe241e04",
+        "pdf_edition": "Primera edición, 2024",
+        "printed_pages_verified": "132-138",
+        "pdf_pages_verified": "134-140",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 5184,
+        "project_purpose_from_pdf": null,
+        "procedure_excerpt": "Plan y acción 1. Forma pequeñas comunidades. ¡Cada uno incluya a un familiar! 2. Escriban en su cuaderno cómo resolverán cada una de las preguntas del punto 3 de “Saberes de nuestra comunidad”. ¿Cómo es un dinamómetro? Para averiguar cómo es un dinamómetro, reúnanse en las pequeñas comunidades que conformaron. Con ayuda de su maestra o maestro, realicen lo que se indica. Materiales (por pequeña comunidad) o Un trozo de liga delgado de 5 centímetros de largo con nudos en los extremos o Resorte delgado de 5 centímetros de largo o Un trozo de plastilina de 5 centímetros de largo o Una regla gruesa (no flexible) de 30 centímetros de largo o Cinta de 5 centímetros de ancho por un metro de largo,",
+        "guiding_questions_verified": [
+          "¿Cómo es un dinamómetro?",
+          "¿Qué observaron?",
+          "¿De qué puede estar hecho un dinamómetro?",
+          "¿Cómo pueden construir un dinamómetro?"
+        ],
+        "materials_verified": [
+          "Un trozo de liga delgado de 5 centímetros",
+          "de largo con nudos en los extremos",
+          "Resorte delgado de 5 centímetros",
+          "de largo",
+          "Un trozo de plastilina de 5 centímetros",
+          "Una regla gruesa (no flexible) de 30",
+          "centímetros de largo",
+          "Cinta de 5 centímetros de ancho por un",
+          "metro de largo, con marcas únicamente",
+          "en los milímetros",
+          "200 gramos de tierra"
+        ],
+        "materials_source": "pdf_materials_section",
+        "organization_verified": [
+          "Pequeñas comunidades / Equipos",
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "2. Escriban en su cuaderno cómo",
+          "acuéstenlo sobre la regla y anoten hasta",
+          "cual estiraron y anoten el número al",
+          "b) Calculen cuánto deberían alargar la",
+          "c) Prueben sus ideas y anoten sus",
+          "siguiente esquema anota qué materiales"
+        ],
+        "v5_evidence_cleaned_fallback": "Registro o respuestas en el cuaderno; Registro de resultados u observaciones; Tabla o cuadro completado; Acuerdos registrados",
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 1,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 4,
+        "recovered_consigna_lines_count": 6,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 108,
+      "project_id": "F4-LTG-3-ESC-009",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "project_name": "Construyamos un carro para la escuela",
+      "activity_title": "Medimos qué tan lejos llega una canica",
+      "activity_order": 3,
+      "before_v5": {
+        "page_start": 150,
+        "page_end": 150,
+        "activity_summary": "Lanzar una canica cinco veces en un espacio delimitado, dibujar sus trayectorias y medir las distancias recorridas en centímetros y milímetros.",
+        "organization": "Pequeñas comunidades en patio escolar",
+        "materials": "Una canica; Una cinta métrica; flexómetro; Una regla de 15 cm con divisiones en los; centímetros y milímetros; Un gis",
+        "guiding_questions": "¿Qué tan lejos puede llegar una canica?",
+        "evidence_or_record": "Dibujos de trayectorias y mediciones de distancia",
+        "product_contribution": "Introduce medición de trayectoria y distancia para comparar desplazamientos",
+        "project_purpose": "En este proyecto por indagación, experimentarán con algunos objetos para conocer las características del movimiento. Con estos conocimientos, diseñarán un carro que les permita transportar distintos objetos dentro de la escuela.",
+        "project_central_product": "experimentarán con algunos objetos para conocer las características del movimiento.",
+        "defects_detected": [
+          "MATERIALS_BROKEN_PHRASE_SEMI"
+        ],
+        "project_defects_detected": []
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+        "pdf_sha256_prefix": "5879c9e4402c",
+        "pdf_edition": "ciclo escolar 2024-2025",
+        "printed_pages_verified": "150-150",
+        "pdf_pages_verified": "152-152",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 1041,
+        "project_purpose_from_pdf": "En este proyecto por indagación, experimentarán con algunos objetos para conocer las características del movimiento. Con estos conocimientos, diseñarán un carro que les permita transportar distintos objetos dentro de la escuela.",
+        "procedure_excerpt": "¿Qué tan lejos puede llegar una canica? Materiales (por pequeña comunidad) o Una canica o Una cinta métrica o flexómetro o Una regla de 15 cm con divisiones en los centímetros y milímetros o Un gis Procedimiento 1. Platiquen en colectivo y de manera respetuosa, sobre las formas para lanzar una canica. 2. En el patio de la escuela, con ayuda de su maestra o maestro, delimiten con un gis un espacio cuadrado de 5 m de lado. Procuren que uno de los lados sea una pared. 3. Colóquense en un costado y realicen cinco tiros con la canica sin salirse del espacio marcado; si lo hacen, repitan el tiro. 4. Dibujen en su cuaderno la trayectoria que siguió la canica, ya sea en línea recta o zigzag. 5. Mida",
+        "guiding_questions_verified": [
+          "¿Qué tan lejos puede llegar una canica?"
+        ],
+        "materials_verified": [
+          "Una canica",
+          "Una cinta métrica o flexómetro",
+          "Una regla de 15 cm con divisiones en los",
+          "centímetros y milímetros",
+          "Un gis"
+        ],
+        "materials_source": "pdf_materials_section",
+        "organization_verified": [
+          "Pequeñas comunidades / Equipos"
+        ],
+        "evidence_and_consigna_lines": [
+          "4. Dibujen en su cuaderno",
+          "5. Midan la distancia recorrida"
+        ],
+        "v5_evidence_cleaned_fallback": "Dibujos de trayectorias y mediciones de distancia",
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 1,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 1,
+        "recovered_consigna_lines_count": 2,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 110,
+      "project_id": "F4-LTG-3-ESC-009",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "project_name": "Construyamos un carro para la escuela",
+      "activity_title": "Organizamos y comparamos los datos del movimiento",
+      "activity_order": 5,
+      "before_v5": {
+        "page_start": 154,
+        "page_end": 157,
+        "activity_summary": "Representar el movimiento de la polea, definir trayectoria, movimiento y fuerza; ordenar y comparar distancias, convertir centímetros a milímetros y relacionar distancia con tiempo para explicar la rapidez.",
+        "organization": "Individual, parejas y pequeñas comunidades",
+        "materials": null,
+        "guiding_questions": "¿Los objetos se mueven sin tocarlos? | ¿Qué se necesita para que la tapa baje y el borrador se mueva? | ¿Qué tan lejos puede llegar una canica? | ¿Cuál de los lanzamientos avanzó mayor distancia?",
+        "evidence_or_record": "Tablas, operaciones, comparaciones y conclusiones",
+        "product_contribution": "Integra resultados experimentales en conceptos y datos útiles para el diseño",
+        "project_purpose": "En este proyecto por indagación, experimentarán con algunos objetos para conocer las características del movimiento. Con estos conocimientos, diseñarán un carro que les permita transportar distintos objetos dentro de la escuela.",
+        "project_central_product": "experimentarán con algunos objetos para conocer las características del movimiento.",
+        "defects_detected": [],
+        "project_defects_detected": []
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+        "pdf_sha256_prefix": "5879c9e4402c",
+        "pdf_edition": "ciclo escolar 2024-2025",
+        "printed_pages_verified": "154-157",
+        "pdf_pages_verified": "156-159",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 4452,
+        "project_purpose_from_pdf": "En este proyecto por indagación, experimentarán con algunos objetos para conocer las características del movimiento. Con estos conocimientos, diseñarán un carro que les permita transportar distintos objetos dentro de la escuela.",
+        "procedure_excerpt": "1. De manera individual, pero sin olvidar lo trabajado en comunidad, realiza lo siguiente: a) En el siguiente esquema dibuja lo que sucedió en el experimento que hicieron en “¿Los objetos se mueven sin tocarlos?”. Representa con flechas el movimiento del borrador y de la tapa con piedras. Comprendemos Al inicio Al final b) ¿Qué se necesita para que la tapa baje y el borrador se mueva? c) En tu cuaderno, escribe tus propias definiciones de trayectoria, movimiento y fuerza. 2. En “¿Qué tan lejos puede llegar una canica?” la fuerza que ejerciste sobre las canicas permitió que se trazaran diferentes trayectorias y distancias. Elijan dos integrantes para que registren, en hojas de reúso, las tray",
+        "guiding_questions_verified": [
+          "¿Los objetos se mueven sin tocarlos?",
+          "¿Qué se necesita para que la tapa baje y el borrador se mueva?",
+          "¿Qué tan lejos puede llegar una canica?",
+          "¿Cuál de los lanzamientos avanzó mayor distancia?",
+          "¿Cuántos centímetros suman todas las trayectorias?",
+          "¿Cuál es la diferencia en milímetros entre las trayectorias del tiro con mayor y menor distancia?",
+          "¿Cuál fue el mayor tiempo registrado?",
+          "¿Cuál fue el menor tiempo registrado?"
+        ],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [
+          "Individual",
+          "Pequeñas comunidades / Equipos",
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "a) En el siguiente esquema dibuja lo que",
+          "c) En tu cuaderno, escribe tus propias definiciones",
+          "registren, en hojas de reúso, las trayectorias y",
+          "a) Consulten los apuntes y escriban las",
+          "completa con las medidas en milímetros",
+          "tabla anoten las distancias, en milímetros,"
+        ],
+        "v5_evidence_cleaned_fallback": "Tablas, operaciones, comparaciones y conclusiones",
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 0,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 8,
+        "recovered_consigna_lines_count": 6,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 215,
+      "project_id": "F4-LTG-3-AUL-009",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "project_name": "Creando/preparar alimentos sanos",
+      "activity_title": "Indagamos",
+      "activity_order": 2,
+      "before_v5": {
+        "page_start": 135,
+        "page_end": 142,
+        "activity_summary": "En el proyecto “Creando/preparar alimentos sanos”, realizan observaciones, experimentos, mediciones o búsquedas para responder las preguntas del proyecto.",
+        "organization": "Pequeñas comunidades; Colectivo; Comunidad",
+        "materials": "Recortes de fotografías de alimentos que consumen frecuentemente; Un plato o círculo de cartón de 25 cm de diámetro; Un broche latonado tipo alemán de dos patas; Tijeras; Pegamento blanco o lápiz adhesivo; Rectángulo de cartón de 4 × 26 cm; Regla; Lápices de colores",
+        "guiding_questions": "¿Qué alimentos encuentras en tu comunidad? | ¿cuáles forman parte del Plato del Bien Comer? | ¿Qué significa tener una dieta nutritiva? | ¿Cuáles son las verduras que encuentran en el mercado o tianguis de su comunidad?",
+        "evidence_or_record": "Registro o respuestas en el cuaderno; Dibujo o representación gráfica",
+        "product_contribution": "Genera evidencias para responder las preguntas.",
+        "project_purpose": "En este proyecto por indagación, con tu comunidad de aula, explorarás diversos alimentos de tu localidad y conocerás de qué tipo son. Los ubicarás en el Plato del Bien Comer y escogerás algunos para la elaboración de una Barra nutritiva.",
+        "project_central_product": "con tu comunidad de aula, explorarás diversos alimentos de tu localidad y conocerás de qué tipo son.",
+        "defects_detected": [],
+        "project_defects_detected": []
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+        "pdf_sha256_prefix": "c83d3a1ae631",
+        "pdf_edition": "ciclo escolar 2024-2025",
+        "printed_pages_verified": "135-142",
+        "pdf_pages_verified": "137-144",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 5873,
+        "project_purpose_from_pdf": "En este proyecto por indagación, con tu comunidad de aula, explorarás diversos alimentos de tu localidad y conocerás de qué tipo son. Los ubicarás en el Plato del Bien Comer y escogerás algunos para la elaboración de una Barra nutritiva.",
+        "procedure_excerpt": "Indagamos 1. De manera colectiva y solidaria, formen pequeñas comunidades. 2. Pónganse de acuerdo para resolver las siguientes preguntas durante el desarrollo de este proyecto por indagación: a) ¿Qué alimentos encuentras en tu comunidad? b) De los alimentos que consumes frecuentemente, ¿cuáles forman parte del Plato del Bien Comer? c) ¿Qué significa tener una dieta nutritiva? 3. Escriban en su cuaderno los acuerdos a los que lleguen. Revísenlos o modifíquenlos conforme realicen las actividades. Carlos Enrique Villarreal Morales, v e r ac r u z 3°_A_LPA-P-AULA.indb   1353°_A_LPA-P-AULA.indb   135 04/01/24   16:3704/01/24   16:37 ¿Qué alimentos encuentras en tu comunidad? 1. En comunidad, resp",
+        "guiding_questions_verified": [
+          "¿Qué alimentos encuentras en tu comunidad?",
+          "¿cuáles forman parte del Plato del Bien Comer?",
+          "¿Qué significa tener una dieta nutritiva?",
+          "¿Cuáles son las verduras que encuentran en el mercado o tianguis de su comunidad?",
+          "¿Cuáles son las frutas que también encuentran ahí?",
+          "¿Y cuáles alimentos de origen animal?",
+          "¿Qué cereales y tubérculos venden?",
+          "¿Qué otros alimentos es común encontrar en esos lugares?"
+        ],
+        "materials_verified": [
+          "Recortes de fotografías de alimentos",
+          "(aproximadamente de 5 cm) que",
+          "consumen frecuentemente",
+          "Un plato o círculo de cartón de 25 cm de",
+          "diámetro",
+          "Un broche latonado tipo alemán o de",
+          "dos patas",
+          "Tijeras",
+          "Pegamento blanco o lápiz adhesivo",
+          "Rectángulo de cartón de 4 × 26 cm",
+          "Regla",
+          "Lápices de colores",
+          "Recortes de verduras, frutas,"
+        ],
+        "materials_source": "pdf_materials_section",
+        "organization_verified": [
+          "Pequeñas comunidades / Equipos",
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "3. Escriban en su cuaderno los acuerdos",
+          "Escriban las respuestas en su cuaderno.",
+          "construyan una ruleta de alimentos.",
+          "6. Escriban en cada división una",
+          "sobran, anoten aquellos alimentos",
+          "adecuadamente. Dibujen una"
+        ],
+        "v5_evidence_cleaned_fallback": "Registro o respuestas en el cuaderno; Dibujo o representación gráfica",
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 0,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 8,
+        "recovered_consigna_lines_count": 6,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 217,
+      "project_id": "F4-LTG-3-AUL-009",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "project_name": "Creando/preparar alimentos sanos",
+      "activity_title": "Socializamos y aplicamos",
+      "activity_order": 4,
+      "before_v5": {
+        "page_start": 145,
+        "page_end": 148,
+        "activity_summary": "En el proyecto “Creando/preparar alimentos sanos”, aplican lo aprendido en una solución, producto o acción y lo comparten.",
+        "organization": "Colectivo",
+        "materials": "Una taza de cereal; Una taza de miel; Una taza de diferentes frutos secos o semillas; Un recipiente grande para mezclar los ingredientes; Una cuchara grande; Una bolsa de plástico limpia",
+        "guiding_questions": "¿En cuántas partes iguales está dividida la barra? | ¿Qué cantidad de Barra nutritiva tendrías si juntas 1/2 de barra con 1/4 de barra? | ¿Qué cantidad de Barra nutritiva tendrías si juntas 1/2 de barra con 3/4 de barra?",
+        "evidence_or_record": null,
+        "product_contribution": "Aplica y comunica los aprendizajes.",
+        "project_purpose": "En este proyecto por indagación, con tu comunidad de aula, explorarás diversos alimentos de tu localidad y conocerás de qué tipo son. Los ubicarás en el Plato del Bien Comer y escogerás algunos para la elaboración de una Barra nutritiva.",
+        "project_central_product": "con tu comunidad de aula, explorarás diversos alimentos de tu localidad y conocerás de qué tipo son.",
+        "defects_detected": [],
+        "project_defects_detected": []
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+        "pdf_sha256_prefix": "c83d3a1ae631",
+        "pdf_edition": "ciclo escolar 2024-2025",
+        "printed_pages_verified": "145-148",
+        "pdf_pages_verified": "147-150",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 3783,
+        "project_purpose_from_pdf": "En este proyecto por indagación, con tu comunidad de aula, explorarás diversos alimentos de tu localidad y conocerás de qué tipo son. Los ubicarás en el Plato del Bien Comer y escogerás algunos para la elaboración de una Barra nutritiva.",
+        "procedure_excerpt": "La moda es el valor que tiene mayor frecuencia en un conjunto de datos; es decir, es el valor que más veces se repite. La frecuencia es el número de veces que aparece un valor en un conjunto de datos. 3. De acuerdo con la gráfica, calculen la moda para conocer el alimento más común en su comunidad. Ahora, elaborarás tu propia comida y tal vez consideres divertido alimentarte de cereales y granos. Así como Daniel, podrás llevar una dieta variada. Para ayudar a tu cuerpo a desarrollarse sanamente, es importante comer alimentos variados que pertenezcan a los tres grupos y beber suficiente agua simple. 4. En una hoja de reúso, escriban o dibujen el menú balanceado que acordaron y preséntenlo a s",
+        "guiding_questions_verified": [
+          "¿En cuántas partes iguales está dividida la barra?",
+          "¿Qué cantidad de Barra nutritiva tendrías si juntas 1 2 de barra con 1 4 de barra?",
+          "¿Qué cantidad de Barra nutritiva tendrías si juntas 1 2 de barra con 3 4 de barra?"
+        ],
+        "materials_verified": [
+          "Una taza de cereal",
+          "Una taza de miel",
+          "Una taza de diferentes frutos secos o semillas",
+          "Un recipiente grande para mezclar los ingredientes",
+          "Una cuchara grande",
+          "Una bolsa de plástico limpia"
+        ],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [],
+        "evidence_and_consigna_lines": [
+          "3. De acuerdo con la gráfica, calculen la",
+          "4. En una hoja de reúso, escriban o dibujen",
+          "maestra o maestro, elaboren lo siguiente:",
+          "completen en colectivo el siguiente párrafo:",
+          "barra y, en colectivo, completen lo siguiente:",
+          "indica. Dibuja en tu cuaderno las porciones de"
+        ],
+        "v5_evidence_cleaned_fallback": null,
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 0,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 3,
+        "recovered_consigna_lines_count": 6,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 104,
+      "project_id": "F4-LTG-3-ESC-008",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "project_name": "¿Cómo conservar nuestros alimentos?",
+      "activity_title": "Observamos los cambios del agua por temperatura",
+      "activity_order": 2,
+      "before_v5": {
+        "page_start": 124,
+        "page_end": 129,
+        "activity_summary": "Establecer reglas de trabajo y realizar un experimento con una botella de agua: observar y medir antes de congelar, después de formar hielo, durante el derretimiento y tras exponerla al calor; registrar nivel, volumen, rigidez, aspecto y lo que ocurre al destaparla.",
+        "organization": "Pequeñas comunidades, actividad con apoyo familiar y observación durante varios momentos",
+        "materials": "Botella plástica de 600 mL con tapa, agua potable, marcador o etiquetas, trapo y regla",
+        "guiding_questions": "¿Cómo cambian el aspecto, rigidez y volumen del agua? ¿Qué estados de agregación observamos? ¿Qué efecto tiene la temperatura?",
+        "evidence_or_record": "Mediciones y observaciones comparativas en el cuaderno",
+        "product_contribution": "Explica los cambios de estado que sustentan el funcionamiento del refrigerador",
+        "project_purpose": "En este proyecto por indagación, observarás los cambios físicos y los estados de agregación del agua, así como las mezclas de este líquido vital con algunas otras sustancias, para aprovecharlos en la creación de un Refrigerador casero que funciona sin energía eléctrica, y con ello disminuir el desperdicio de alimentos.",
+        "project_central_product": "observarás los cambios físicos y los estados de agregación del agua, así como las mezclas de este líquido vital con algunas otras sustancias, para aprovecharlos en la creación de un Refrigerador casero que funciona sin energía eléctrica, y con ello disminuir el desperdicio de alimentos.",
+        "defects_detected": [],
+        "project_defects_detected": [
+          "CENTRAL_PRODUCT_TRUNCATED"
+        ]
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+        "pdf_sha256_prefix": "5879c9e4402c",
+        "pdf_edition": "ciclo escolar 2024-2025",
+        "printed_pages_verified": "124-129",
+        "pdf_pages_verified": "126-131",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 4569,
+        "project_purpose_from_pdf": "En este proyecto por indagación, observarás los cambios físicos y los estados de agregación del agua, así como las mezclas de este líquido vital con algunas otras sustancias, para aprovecharlos en la creación de un Refrigerador casero que funciona sin energía eléctrica, y con ello disminuir el desperdicio de alimentos.",
+        "procedure_excerpt": "En comunidad, propongan las reglas de convivencia y trabajo con respeto y solidaridad. Recuerden que son fundamentales en todas las actividades que realizarán. Indagamos ¿Qué sucedería si el agua de Samín no tuviera fruta? 1. Para esto, formen pequeñas comunidades y busquen los siguientes materiales: Materiales oUna botella de plástico de 600 mL con tapa o 1 L de agua potable o Marcador permanente o etiquetas o Un trapo o Una regla a) Anoten en su cuaderno los puntos más importantes. b) Formen pequeñas comunidades para llevar a cabo las siguientes actividades. Como leíste anteriormente, el agua de piña de Samín sufrió cambios en el transcurso de unas horas. A continuación, verás lo que pasar",
+        "guiding_questions_verified": [
+          "¿Qué sucedería si el agua de Samín no tuviera fruta?",
+          "¿Qué pasa con el agua cuando se mezcla con otras cosas?"
+        ],
+        "materials_verified": [
+          "Materiales",
+          "oUna botella de plástico de 600 mL con tapa",
+          "1 L de agua potable",
+          "Marcador permanente o etiquetas",
+          "Un trapo",
+          "Una regla"
+        ],
+        "materials_source": "pdf_materials_section",
+        "organization_verified": [
+          "Pequeñas comunidades / Equipos",
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "a) Anoten en su cuaderno los",
+          "y compartan sus escritos acerca de",
+          "4. Midan con una regla la",
+          "y escriban en el cuaderno",
+          "a) Midan el nivel del agua en la",
+          "es rígida o blanda. Escriban sus"
+        ],
+        "v5_evidence_cleaned_fallback": "Mediciones y observaciones comparativas en el cuaderno",
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 0,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 2,
+        "recovered_consigna_lines_count": 6,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 761,
+      "project_id": "F4-LTG-4-COM-010",
+      "grade": 4,
+      "book": "Proyectos Comunitarios",
+      "project_name": "La naturaleza en un bordado",
+      "activity_title": "Saberes de nuestra comunidad",
+      "activity_order": 1,
+      "before_v5": {
+        "page_start": 138,
+        "page_end": 139,
+        "activity_summary": "Momento “Saberes de nuestra comunidad” del proyecto “La naturaleza en un bordado”, delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+        "organization": "Colectivo, Comunidad",
+        "materials": null,
+        "guiding_questions": "¿De qué manera se utilizan formas y figuras en las artesanías de su comunidad para representar elementos de la naturaleza?",
+        "evidence_or_record": "realiza lo siguiente: a) En la imagen de arriba, señala con flechas algunas de las figuras",
+        "product_contribution": "con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías.",
+        "project_purpose": "En este proyecto por indagación, con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías. Autora: Luz María Luna Martínez Profesora-Investigadora de la Escuela Normal Superior de México ciudad de méxico Rutila Vega Rubio, tlaxcala 139 Escenario comunitario La semana pasada vinieron de visita a la casa mi tía y mis dos primas, quienes viven en uno de los estados del interior de la República Mexicana.",
+        "project_central_product": "con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_DELIMITADO",
+          "EVIDENCE_TRUNCATED",
+          "EVIDENCE_REFERENCES_MISSING_VISUAL",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+        ],
+        "project_defects_detected": [
+          "PURPOSE_CREDIT"
+        ]
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 4º-Proyectos Comunitarios.pdf",
+        "pdf_sha256_prefix": "b725afa0b8f4",
+        "pdf_edition": "Segunda edición, 2024",
+        "printed_pages_verified": "138-139",
+        "pdf_pages_verified": "140-141",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 2143,
+        "project_purpose_from_pdf": "En este proyecto por indagación, con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías. Autora: Luz María Luna Martínez Profesora-Investigadora de la Escuela Normal Superior de México c i u da d d e m é x i c o Rutila Vega Rubio, t l a xc a l a 4º-LPC-Comunitario-Corrección.",
+        "procedure_excerpt": "La naturaleza en un bordado Saberes de nuestra comunidad 1. En colectivo, y con apoyo de su maestra o maestro, lean el texto de la siguiente página. En este proyecto por indagación, con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías. Autora: Luz María Luna Martínez Profesora-Investigadora de la Escuela Normal Superior de México c i u da d  d e  m é x i c o Rutila Vega Rubio, t l a xc a l a 4º-LPC-Comunitario-Corrección.indb   1384º-LPC-Comunitario-Corrección.indb   138 20/02/24   1:05 p.m.20/02/24   1:05 p.m. La semana pasada vinieron de visita a la casa mi tía y mis dos primas, quienes viven en uno de los estados del inter",
+        "guiding_questions_verified": [
+          "¿De qué manera se utilizan formas y figuras en las artesanías de su comunidad para representar elementos de la naturaleza?"
+        ],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "b) Anota en tu cuaderno algunos elementos"
+        ],
+        "v5_evidence_cleaned_fallback": "realiza lo siguiente: a) En la imagen de arriba, señala con flechas algunas de las figuras",
+        "removed_v5_editorial_credits": [
+          "Autora: Luz María Luna Martínez Profesora-Investigadora de la Escuela Normal Superior de México ciudad de méxico",
+          "Rutila Vega Rubio, tlaxcala",
+          "HEADER_TAIL:139 Escenario comunitario La semana pasada vinieron de visita a la casa mi tía y mis dos primas, quienes viven en uno de"
+        ]
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 4,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 1,
+        "recovered_consigna_lines_count": 1,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 763,
+      "project_id": "F4-LTG-4-COM-010",
+      "grade": 4,
+      "book": "Proyectos Comunitarios",
+      "project_name": "La naturaleza en un bordado",
+      "activity_title": "Comprendemos",
+      "activity_order": 3,
+      "before_v5": {
+        "page_start": 147,
+        "page_end": 147,
+        "activity_summary": "Momento “Comprendemos” del proyecto “La naturaleza en un bordado”, delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+        "organization": "Pequeñas comunidades",
+        "materials": null,
+        "guiding_questions": "¿Qué herramientas pueden utilizar para construir representaciones de la naturaleza con base en figuras geométricas y la simetría?",
+        "evidence_or_record": "dibujen las figuras geométricas que se mencionan en la siguiente tabla.",
+        "product_contribution": "con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías.",
+        "project_purpose": "En este proyecto por indagación, con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías. Autora: Luz María Luna Martínez Profesora-Investigadora de la Escuela Normal Superior de México ciudad de méxico Rutila Vega Rubio, tlaxcala 139 Escenario comunitario La semana pasada vinieron de visita a la casa mi tía y mis dos primas, quienes viven en uno de los estados del interior de la República Mexicana.",
+        "project_central_product": "con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_DELIMITADO",
+          "EVIDENCE_REFERENCES_MISSING_VISUAL",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+        ],
+        "project_defects_detected": [
+          "PURPOSE_CREDIT"
+        ]
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 4º-Proyectos Comunitarios.pdf",
+        "pdf_sha256_prefix": "b725afa0b8f4",
+        "pdf_edition": "Segunda edición, 2024",
+        "printed_pages_verified": "147-147",
+        "pdf_pages_verified": "149-149",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 926,
+        "project_purpose_from_pdf": "En este proyecto por indagación, con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías. Autora: Luz María Luna Martínez Profesora-Investigadora de la Escuela Normal Superior de México c i u da d d e m é x i c o Rutila Vega Rubio, t l a xc a l a 4º-LPC-Comunitario-Corrección.",
+        "procedure_excerpt": "Socializamos y aplicamos 1. En pequeñas comunidades con las que han trabajado, realicen lo siguiente: a) Retomen el problema inicial de representar la naturaleza con formas y figuras geométricas en las artesanías. b) Comenten cómo podrían utilizar las estrategias o instrumentos que investigaron en “¿Qué herramientas pueden utilizar para construir representaciones de la naturaleza con base en figuras geométricas y la simetría?”. c) Para resolver el problema, anoten y dibujen sus ideas en el cuaderno. Comprendemos Reúnanse con un integrante de su comunidad y dibujen las figuras geométricas que se mencionan en la siguiente tabla. Marquen y cuenten sus ejes de simetría. Figura geométrica Triángu",
+        "guiding_questions_verified": [
+          "¿Qué herramientas pueden utilizar para construir representaciones de la naturaleza con base en figuras geométricas y la simetría?"
+        ],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [
+          "Pequeñas comunidades / Equipos"
+        ],
+        "evidence_and_consigna_lines": [
+          "c) Para resolver el problema, anoten y",
+          "dibujen sus ideas en el cuaderno.",
+          "comunidad y dibujen las figuras geométricas"
+        ],
+        "v5_evidence_cleaned_fallback": "dibujen las figuras geométricas que se mencionan en la siguiente tabla.",
+        "removed_v5_editorial_credits": [
+          "Autora: Luz María Luna Martínez Profesora-Investigadora de la Escuela Normal Superior de México ciudad de méxico",
+          "Rutila Vega Rubio, tlaxcala",
+          "HEADER_TAIL:139 Escenario comunitario La semana pasada vinieron de visita a la casa mi tía y mis dos primas, quienes viven en uno de"
+        ]
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 3,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 1,
+        "recovered_consigna_lines_count": 3,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 764,
+      "project_id": "F4-LTG-4-COM-010",
+      "grade": 4,
+      "book": "Proyectos Comunitarios",
+      "project_name": "La naturaleza en un bordado",
+      "activity_title": "Socializamos y aplicamos",
+      "activity_order": 4,
+      "before_v5": {
+        "page_start": 147,
+        "page_end": 148,
+        "activity_summary": "Momento “Socializamos y aplicamos” del proyecto “La naturaleza en un bordado”, delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+        "organization": "Pequeñas comunidades",
+        "materials": null,
+        "guiding_questions": "¿Qué herramientas pueden utilizar para construir representaciones de la naturaleza con base en figuras geométricas y la simetría?",
+        "evidence_or_record": "dibujen las figuras geométricas que se mencionan en la siguiente tabla.",
+        "product_contribution": "con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías.",
+        "project_purpose": "En este proyecto por indagación, con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías. Autora: Luz María Luna Martínez Profesora-Investigadora de la Escuela Normal Superior de México ciudad de méxico Rutila Vega Rubio, tlaxcala 139 Escenario comunitario La semana pasada vinieron de visita a la casa mi tía y mis dos primas, quienes viven en uno de los estados del interior de la República Mexicana.",
+        "project_central_product": "con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_DELIMITADO",
+          "EVIDENCE_REFERENCES_MISSING_VISUAL",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+        ],
+        "project_defects_detected": [
+          "PURPOSE_CREDIT"
+        ]
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 4º-Proyectos Comunitarios.pdf",
+        "pdf_sha256_prefix": "b725afa0b8f4",
+        "pdf_edition": "Segunda edición, 2024",
+        "printed_pages_verified": "147-148",
+        "pdf_pages_verified": "149-150",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 1692,
+        "project_purpose_from_pdf": "En este proyecto por indagación, con integrantes de tu comunidad, identificarás patrones simétricos en la naturaleza para representarlos en artesanías. Autora: Luz María Luna Martínez Profesora-Investigadora de la Escuela Normal Superior de México c i u da d d e m é x i c o Rutila Vega Rubio, t l a xc a l a 4º-LPC-Comunitario-Corrección.",
+        "procedure_excerpt": "Socializamos y aplicamos 1. En pequeñas comunidades con las que han trabajado, realicen lo siguiente: a) Retomen el problema inicial de representar la naturaleza con formas y figuras geométricas en las artesanías. b) Comenten cómo podrían utilizar las estrategias o instrumentos que investigaron en “¿Qué herramientas pueden utilizar para construir representaciones de la naturaleza con base en figuras geométricas y la simetría?”. c) Para resolver el problema, anoten y dibujen sus ideas en el cuaderno. Comprendemos Reúnanse con un integrante de su comunidad y dibujen las figuras geométricas que se mencionan en la siguiente tabla. Marquen y cuenten sus ejes de simetría. Figura geométrica Triángu",
+        "guiding_questions_verified": [
+          "¿Qué herramientas pueden utilizar para construir representaciones de la naturaleza con base en figuras geométricas y la simetría?"
+        ],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [
+          "Pequeñas comunidades / Equipos"
+        ],
+        "evidence_and_consigna_lines": [
+          "c) Para resolver el problema, anoten y",
+          "dibujen sus ideas en el cuaderno.",
+          "comunidad y dibujen las figuras geométricas"
+        ],
+        "v5_evidence_cleaned_fallback": "dibujen las figuras geométricas que se mencionan en la siguiente tabla.",
+        "removed_v5_editorial_credits": [
+          "Autora: Luz María Luna Martínez Profesora-Investigadora de la Escuela Normal Superior de México ciudad de méxico",
+          "Rutila Vega Rubio, tlaxcala",
+          "HEADER_TAIL:139 Escenario comunitario La semana pasada vinieron de visita a la casa mi tía y mis dos primas, quienes viven en uno de"
+        ]
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 3,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 1,
+        "recovered_consigna_lines_count": 3,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 1134,
+      "project_id": "F5-LTG-5-COM-010",
+      "grade": 5,
+      "book": "Proyectos Comunitarios",
+      "project_name": "Conservemos la flora y la fauna",
+      "activity_title": "Reflexionamos el camino andado",
+      "activity_order": 5,
+      "before_v5": {
+        "page_start": 128,
+        "page_end": 129,
+        "activity_summary": "Momento “Reflexionamos el camino andado” del proyecto “Conservemos la flora y la fauna”, delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+        "organization": "Comunidad",
+        "materials": null,
+        "guiding_questions": null,
+        "evidence_or_record": "Filomena Tun Cocon, quintana roo Filomena Tun Cocon, quintana roo 129 Escenario comunitario a) Elaboren una historieta para difundirla en un boletín o en el per",
+        "product_contribution": "Propósito/producto del LTG: En este proyecto por indagación, en compañía de tu comunidad, te aventurarás en la creación de un hotel entomológico para preservar las funciones de los insectos. Para ello, reconocerás, identificarás y clasificarás distintas figuras con ejes de simetría de diferentes plantas y animales.",
+        "project_purpose": "En este proyecto por indagación, en compañía de tu comunidad, te aventurarás en la creación de un hotel entomológico para preservar las funciones de los insectos. Para ello, reconocerás, identificarás y clasificarás distintas figuras con ejes de simetría de diferentes plantas y animales. Conservemos la flora y la fauna",
+        "project_central_product": "En este proyecto por indagación, en compañía de tu comunidad, te aventurarás en la creación de un hotel entomológico para preservar las funciones de los insectos. Para ello, reconocerás, identificarás y clasificarás distintas figuras con ejes de simetría de diferentes plantas y animales. Conservemos",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_DELIMITADO",
+          "EVIDENCE_TRUNCATED",
+          "EVIDENCE_AUTHOR_CREDIT",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+        ],
+        "project_defects_detected": [
+          "PURPOSE_TRUNCATED",
+          "CENTRAL_PRODUCT_DUP_PURPOSE",
+          "CENTRAL_PRODUCT_TRUNCATED"
+        ]
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 5º_Proyectos Comunitarios.pdf",
+        "pdf_sha256_prefix": "605031b823fe",
+        "pdf_edition": "Segunda edición, 2024",
+        "printed_pages_verified": "128-129",
+        "pdf_pages_verified": "130-131",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 1608,
+        "project_purpose_from_pdf": "En este proyecto por indagación, en compañía de tu comunidad, te aventurarás en la creación de un hotel entomológico para preservar las funciones de los insectos. Para ello, reconocerás, identificarás y clasificarás distintas figuras con ejes de simetría de diferentes plantas y animales.",
+        "procedure_excerpt": "Reflexionamos el camino andado 1. Con un integrante de su comunidad, comenten lo que conocieron de la simetría en los seres vivos. 4. En el sendero coloquen piedras pequeñas, gravilla o cualquier otro material que tengan a la mano. La idea es que permita transitar y no se haga fango. 5. Cerquen las orillas de cada una de las partes que resultaron de la división. Usen botellas enterradas boca abajo o tubos de pvc. Para hacer el cerco, amarren alambre o cuerda en cada poste. 6. Al interior de cada una de las partes, siembren las plantas o asegúrense de que haya plantas variadas. 7. Investiguen qué necesitan para que vivan ahí los insectos como mariposas, escarabajos, arañas o cualquier otro an",
+        "guiding_questions_verified": [],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "a) Elaboren una historieta para difundirla en",
+          "2. Por último, escriban en sus cuadernos los acuerdos"
+        ],
+        "v5_evidence_cleaned_fallback": null,
+        "removed_v5_editorial_credits": [
+          "Filomena Tun Cocon, quintana roo",
+          "HEADER_TAIL:129 Escenario comunitario a) Elaboren una historieta para difundirla en un boletín o en el per"
+        ]
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 4,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 0,
+        "recovered_consigna_lines_count": 2,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 1589,
+      "project_id": "F5-LTG-6-COM-011",
+      "grade": 6,
+      "book": "Proyectos Comunitarios",
+      "project_name": "Descubre un tesoro en el suelo",
+      "activity_title": "Comprendemos",
+      "activity_order": 3,
+      "before_v5": {
+        "page_start": 145,
+        "page_end": 147,
+        "activity_summary": "Momento «Comprendemos» del proyecto «Descubre un tesoro en el suelo», delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+        "organization": "Individual, Comunidad, Colectivo",
+        "materials": null,
+        "guiding_questions": "¿Cómo se degrada el suelo? ¿Cómo se escribe de manera numérica la pérdida de suelo desnudo? ¿cómo se observa este cambio en la imagen?",
+        "evidence_or_record": "e) Completa la tabla escribiendo en hectáreas y en kilómetros cuadrados el nivel de pérdida de vegetación y de suelo en relación con la superficie nacional.",
+        "product_contribution": "Propósito/producto del LTG: En este proyecto por indagación, reconocerás la relación de los pueblos originarios y el suelo como un factor que contribuye a la biodiversidad y al patrimonio biocultural. Analizarás las causas de la pérdida del suelo mediante la creación de un diorama, para representar algún proceso de degradación. Además, podrás analizar la viabilidad para construir una barrera viva como propuesta para conservar o recuperar el suelo en tu comunidad.",
+        "project_purpose": "En este proyecto por indagación, reconocerás la relación de los pueblos originarios y el suelo como un factor que contribuye a la biodiversidad y al patrimonio biocultural. Analizarás las causas de la pérdida del suelo mediante la creación de un diorama, para representar algún proceso de degradación. Además, podrás analizar la viabilidad para construir una barrera viva como propuesta para conservar o recuperar el suelo en tu comunidad. Descubre un tesoro en el suelo Alex Flores Avila, puebla",
+        "project_central_product": "En este proyecto por indagación, reconocerás la relación de los pueblos originarios y el suelo como un factor que contribuye a la biodiversidad y al patrimonio biocultural. Analizarás las causas de la pérdida del suelo mediante la creación de un diorama, para representar algún proceso de degradación",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_DELIMITADO",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+        ],
+        "project_defects_detected": [
+          "PURPOSE_CREDIT",
+          "PURPOSE_TRUNCATED",
+          "CENTRAL_PRODUCT_DUP_PURPOSE",
+          "CENTRAL_PRODUCT_TRUNCATED"
+        ]
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 6º_Proyectos Comunitarios.pdf",
+        "pdf_sha256_prefix": "3426ee5da934",
+        "pdf_edition": "Segunda edición, 2024",
+        "printed_pages_verified": "145-147",
+        "pdf_pages_verified": "147-149",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 3648,
+        "project_purpose_from_pdf": "En este proyecto por indagación, reconocerás la relación de los pueblos originarios y el suelo como un factor que contribuye a la biodiversidad y al patrimonio biocultural. Analizarás las causas de la pérdida del suelo mediante la creación de un diorama, para representar algún proceso de degradación.",
+        "procedure_excerpt": "Casos exitosos de recuperación de suelo Nombres de la comunidad y la entidad Hectáreas recuperadas Estrategias de recuperación Organización de la población Beneficios que obtuvieron 5. Escriban en su cuaderno una conclusión sobre la relación del suelo y los pueblos originarios. 6. Para conocer más sobre la técnica de barreras vivas para proteger y recuperar el suelo de los pueblos originarios, preservar la biodiversidad y comprender la relación de estos últimos, consulten la biblioteca pública, la Biblioteca de Aula o, con ayuda de un adulto, en internet. 4. En asamblea, y siendo solidarios, compartan casos exitosos de recuperación de suelo. a) Registren los hallazgos en la siguiente tabla.",
+        "guiding_questions_verified": [
+          "¿Cómo se degrada el suelo?",
+          "¿Cómo se escribe de manera numérica la pérdida de suelo desnudo?",
+          "¿cómo se observa este cambio en la imagen?",
+          "¿Cómo se compara numéricamente la pérdida de suelo con vegetación y la de suelo desnudo?",
+          "¿cuántos metros cuadrados (m2) están representados en la cuadrícula?",
+          "¿Cuántos metros cuadrados hay en un kilómetro cuadrado?",
+          "¿Cuántas hectáreas equivalen a 1 km2?",
+          "¿Qué causa la degradación del suelo?"
+        ],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [
+          "Individual",
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "5. Escriban en su cuaderno una conclusión sobre la",
+          "4. En asamblea, y siendo solidarios, compartan casos",
+          "a) Registren los hallazgos en la siguiente tabla. En caso",
+          "2. Copia la siguiente tabla en tu cuaderno y organiza los",
+          "a) Escribe qué diferencias observas en las imágenes.",
+          "b) ¿Cómo se escribe de manera numérica la pérdida de suelo"
+        ],
+        "v5_evidence_cleaned_fallback": "e) Completa la tabla escribiendo en hectáreas y en kilómetros cuadrados el nivel de pérdida de vegetación y de suelo en relación con la superficie nacional.",
+        "removed_v5_editorial_credits": [
+          "Alex Flores Avila, puebla"
+        ]
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 2,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 8,
+        "recovered_consigna_lines_count": 6,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 1590,
+      "project_id": "F5-LTG-6-COM-011",
+      "grade": 6,
+      "book": "Proyectos Comunitarios",
+      "project_name": "Descubre un tesoro en el suelo",
+      "activity_title": "Socializamos y aplicamos",
+      "activity_order": 4,
+      "before_v5": {
+        "page_start": 147,
+        "page_end": 149,
+        "activity_summary": "Momento «Socializamos y aplicamos» del proyecto «Descubre un tesoro en el suelo», delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+        "organization": "Individual, Asamblea",
+        "materials": null,
+        "guiding_questions": "¿Qué causa la degradación del suelo? ¿Cómo se degrada el suelo? ¿Cómo se puede recuperar el suelo?",
+        "evidence_or_record": "a) Ordena los datos en un formato similar a éste en tu cuaderno. b) Acompaña la tabla con una gráfica de barras. c) Integren a su diorama, con su comunidad, la biodiversidad y las actividades que se desarrollan en los suelos recuperados. d) Escriban en su cuad",
+        "product_contribution": "Propósito/producto del LTG: En este proyecto por indagación, reconocerás la relación de los pueblos originarios y el suelo como un factor que contribuye a la biodiversidad y al patrimonio biocultural. Analizarás las causas de la pérdida del suelo mediante la creación de un diorama, para representar algún proceso de degradación. Además, podrás analizar la viabilidad para construir una barrera viva como propuesta para conservar o recuperar el suelo en tu comunidad.",
+        "project_purpose": "En este proyecto por indagación, reconocerás la relación de los pueblos originarios y el suelo como un factor que contribuye a la biodiversidad y al patrimonio biocultural. Analizarás las causas de la pérdida del suelo mediante la creación de un diorama, para representar algún proceso de degradación. Además, podrás analizar la viabilidad para construir una barrera viva como propuesta para conservar o recuperar el suelo en tu comunidad. Descubre un tesoro en el suelo Alex Flores Avila, puebla",
+        "project_central_product": "En este proyecto por indagación, reconocerás la relación de los pueblos originarios y el suelo como un factor que contribuye a la biodiversidad y al patrimonio biocultural. Analizarás las causas de la pérdida del suelo mediante la creación de un diorama, para representar algún proceso de degradación",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_DELIMITADO",
+          "EVIDENCE_TRUNCATED",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+        ],
+        "project_defects_detected": [
+          "PURPOSE_CREDIT",
+          "PURPOSE_TRUNCATED",
+          "CENTRAL_PRODUCT_DUP_PURPOSE",
+          "CENTRAL_PRODUCT_TRUNCATED"
+        ]
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 6º_Proyectos Comunitarios.pdf",
+        "pdf_sha256_prefix": "3426ee5da934",
+        "pdf_edition": "Segunda edición, 2024",
+        "printed_pages_verified": "147-149",
+        "pdf_pages_verified": "149-151",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 4413,
+        "project_purpose_from_pdf": "En este proyecto por indagación, reconocerás la relación de los pueblos originarios y el suelo como un factor que contribuye a la biodiversidad y al patrimonio biocultural. Analizarás las causas de la pérdida del suelo mediante la creación de un diorama, para representar algún proceso de degradación.",
+        "procedure_excerpt": "e) Completa la tabla escribiendo en hectáreas y en kilómetros cuadrados el nivel de pérdida de vegetación y de suelo en relación con la superficie nacional. a) Si cada  representa 10 m de cada lado, ¿cuántos metros cuadrados (m2) están representados en la cuadrícula?    Esta medida equivale a 1 ha. b) Observa la figura que representa 1 km2. ¿Cuántos metros cuadrados hay en un kilómetro cuadrado? c) ¿Cuántas hectáreas equivalen a 1 km2? d) México tiene una superficie de 1 964 375 km2. Expresa la superficie en hectáreas: Se sabe que en una tormenta se pueden perder 220 toneladas (t) por hectárea (ha) de vegetación. La siguiente cuadrícula representa una hectárea (1 ha). 1km2 1 000m Nivel de pé",
+        "guiding_questions_verified": [
+          "¿cuántos metros cuadrados (m2) están representados en la cuadrícula?",
+          "¿Cuántos metros cuadrados hay en un kilómetro cuadrado?",
+          "¿Cuántas hectáreas equivalen a 1 km2?",
+          "¿Qué causa la degradación del suelo?",
+          "¿Cómo se puede recuperar el suelo?",
+          "¿Cómo se degrada el suelo?"
+        ],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [
+          "Individual",
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "e) Completa la tabla escribiendo en hectáreas y en",
+          "d)  Escriban en su cuaderno las",
+          "4. Por último, escriban en sus cuadernos los acuerdos asamblearios"
+        ],
+        "v5_evidence_cleaned_fallback": "a) Ordena los datos en un formato similar a éste en tu cuaderno. b) Acompaña la tabla con una gráfica de barras. c) Integren a su diorama, con su comunidad, la biodiversidad y las actividades que se desarrollan en los suelos recuperados. d) Escriban en su cuad",
+        "removed_v5_editorial_credits": [
+          "Alex Flores Avila, puebla"
+        ]
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 3,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 6,
+        "recovered_consigna_lines_count": 3,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 1578,
+      "project_id": "F5-LTG-6-COM-009",
+      "grade": 6,
+      "book": "Proyectos Comunitarios",
+      "project_name": "¡Ingenieras e ingenieros a la obra, por mí y por todos los seres vivos!",
+      "activity_title": "Indagamos",
+      "activity_order": 2,
+      "before_v5": {
+        "page_start": 103,
+        "page_end": 114,
+        "activity_summary": "Momento «Indagamos» del proyecto «¡Ingenieras e ingenieros a la obra, por mí y por todos los seres vivos!», delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+        "organization": "Individual, Asamblea, Comunidad, Colectivo",
+        "materials": "o Hojas de colores o Una cartulina u hoja de rotafolio; o Un juego de geometría o Lápices de colores",
+        "guiding_questions": "¿Cuáles son las características del ecosistema de la localidad que permiten el desarrollo de las plantas que la habitan? ¿Qué son los seres vivos y cuáles son sus funciones vitales? ¿Qué es un ecosistema?",
+        "evidence_or_record": "a) Anoten las respuestas en su cuaderno y pregunten las dudas adicionales que tengan.",
+        "product_contribution": "Propósito/producto del LTG: En este proyecto por indagación, junto con integrantes de tu comunidad, describirás los cambios que sufren los seres vivos en sus funciones vitales por causa de sucesos naturales o actividades antrópicas. Para ello, harás un muestreo vegetal o propondrás un diseño de bioconstrucción para tu comunidad, el cual debe ser sustentable, de acuerdo con las características de la comunidad y su biodiversidad.",
+        "project_purpose": "En este proyecto por indagación, junto con integrantes de tu comunidad, describirás los cambios que sufren los seres vivos en sus funciones vitales por causa de sucesos naturales o actividades antrópicas. Para ello, harás un muestreo vegetal o propondrás un diseño de bioconstrucción para tu comunidad, el cual debe ser sustentable, de acuerdo con las características de la comunidad y su biodiversidad. ¡Ingenieras e ingenieros a la obra, por mí y por todos los seres vivos! Luz Fernanda Jacinto Rod",
+        "project_central_product": "En este proyecto por indagación, junto con integrantes de tu comunidad, describirás los cambios que sufren los seres vivos en sus funciones vitales por causa de sucesos naturales o actividades antrópicas. Para ello, harás un muestreo vegetal o propondrás un diseño de bioconstrucción para tu comunida",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_DELIMITADO",
+          "MATERIALS_OCR_BULLETS",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+        ],
+        "project_defects_detected": [
+          "PURPOSE_TRUNCATED",
+          "CENTRAL_PRODUCT_DUP_PURPOSE",
+          "CENTRAL_PRODUCT_TRUNCATED"
+        ]
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 6º_Proyectos Comunitarios.pdf",
+        "pdf_sha256_prefix": "3426ee5da934",
+        "pdf_edition": "Segunda edición, 2024",
+        "printed_pages_verified": "103-114",
+        "pdf_pages_verified": "105-116",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 16530,
+        "project_purpose_from_pdf": "En este proyecto por indagación, junto con integrantes de tu comunidad, describirás los cambios que sufren los seres vivos en sus funciones vitales por causa de sucesos naturales o actividades antrópicas. Para ello, harás un muestreo vegetal o propondrás un diseño de bioconstrucción para tu comunidad, el cual debe ser sustentable, de acuerdo con las características de la comunidad y su biodiversidad.",
+        "procedure_excerpt": "¡En sus marcas, listos y a indagar se ha dicho! Organícense en comunidades para responder las preguntas planteadas en el punto 5 de “Saberes de nuestra comunidad”. 1. En comunidades, y de manera solidaria, consulten la Biblioteca Escolar o la biblioteca pública, acompañados de un adulto, para responder las siguientes preguntas. Escriban las ideas principales que encuentren en su cuaderno. a) ¿Qué son los seres vivos y cuáles son sus funciones vitales? b) ¿Qué es un ecosistema? c) ¿Qué tipo de ecosistema encuentran en su comunidad? 2. En asamblea, compartan la información que hallaron y reflexionen sobre ella. a) Acuerden a qué integrantes de su comunidad invitar a su escuela para hacerle una",
+        "guiding_questions_verified": [
+          "¿Qué son los seres vivos y cuáles son sus funciones vitales?",
+          "¿Qué es un ecosistema?",
+          "¿Qué tipo de ecosistema encuentran en su comunidad?",
+          "¿Cuáles son las características del ecosistema de la localidad que permiten el desarrollo de las plantas que la habitan?",
+          "¿Qué ocasiona que una especie de su localidad cambie porque no puede alimentarse, reproducirse o interactuar con otros organismos?",
+          "¿Cómo se utilizan las matemáticas para analizar datos ambientales?",
+          "¿Cómo pueden hacer construcciones respetuosas con el entorno y con las funciones vitales de los seres vivos?",
+          "¿qué valores consideran aceptables para las frecuencias indicadas en la tabla sobre el estado de conservación de las especies?"
+        ],
+        "materials_verified": [
+          "Hojas de colores",
+          "Una cartulina u hoja",
+          "de rotafolio",
+          "Un juego de geometría",
+          "Lápices de colores"
+        ],
+        "materials_source": "pdf_materials_section",
+        "organization_verified": [
+          "Individual",
+          "Comunidad de aula / Asamblea / Plenaria",
+          "Con apoyo familiar"
+        ],
+        "evidence_and_consigna_lines": [
+          "para responder las siguientes preguntas. Escriban las ideas",
+          "2. En asamblea, compartan la información que hallaron y reflexionen",
+          "a) Anoten las respuestas en su cuaderno y pregunten las dudas",
+          "b) Escriban en medio uno de los",
+          "c) Anoten en las casillas de arriba los",
+          "identificados en las entrevistas y elaboren un Árbol de"
+        ],
+        "v5_evidence_cleaned_fallback": "a) Anoten las respuestas en su cuaderno y pregunten las dudas adicionales que tengan.",
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 3,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 8,
+        "recovered_consigna_lines_count": 6,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase1_math_showcase",
+      "activity_id": 1580,
+      "project_id": "F5-LTG-6-COM-009",
+      "grade": 6,
+      "book": "Proyectos Comunitarios",
+      "project_name": "¡Ingenieras e ingenieros a la obra, por mí y por todos los seres vivos!",
+      "activity_title": "Socializamos y aplicamos",
+      "activity_order": 4,
+      "before_v5": {
+        "page_start": 116,
+        "page_end": 119,
+        "activity_summary": "Momento «Socializamos y aplicamos» del proyecto «¡Ingenieras e ingenieros a la obra, por mí y por todos los seres vivos!», delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+        "organization": "Asamblea",
+        "materials": "Luz Fernanda Jacinto Rodero, ciudad de méxico",
+        "guiding_questions": "¿Cómo pueden hacer construcciones respetuosas con el entorno y con las funciones vitales de los seres vivos?",
+        "evidence_or_record": "a) Escriban una ficha descriptiva que incluya:",
+        "product_contribution": "Propósito/producto del LTG: En este proyecto por indagación, junto con integrantes de tu comunidad, describirás los cambios que sufren los seres vivos en sus funciones vitales por causa de sucesos naturales o actividades antrópicas. Para ello, harás un muestreo vegetal o propondrás un diseño de bioconstrucción para tu comunidad, el cual debe ser sustentable, de acuerdo con las características de la comunidad y su biodiversidad.",
+        "project_purpose": "En este proyecto por indagación, junto con integrantes de tu comunidad, describirás los cambios que sufren los seres vivos en sus funciones vitales por causa de sucesos naturales o actividades antrópicas. Para ello, harás un muestreo vegetal o propondrás un diseño de bioconstrucción para tu comunidad, el cual debe ser sustentable, de acuerdo con las características de la comunidad y su biodiversidad. ¡Ingenieras e ingenieros a la obra, por mí y por todos los seres vivos! Luz Fernanda Jacinto Rod",
+        "project_central_product": "En este proyecto por indagación, junto con integrantes de tu comunidad, describirás los cambios que sufren los seres vivos en sus funciones vitales por causa de sucesos naturales o actividades antrópicas. Para ello, harás un muestreo vegetal o propondrás un diseño de bioconstrucción para tu comunida",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_DELIMITADO",
+          "EVIDENCE_DANGLING_COLON",
+          "MATERIALS_AUTHOR_CREDIT",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+        ],
+        "project_defects_detected": [
+          "PURPOSE_TRUNCATED",
+          "CENTRAL_PRODUCT_DUP_PURPOSE",
+          "CENTRAL_PRODUCT_TRUNCATED"
+        ]
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 6º_Proyectos Comunitarios.pdf",
+        "pdf_sha256_prefix": "3426ee5da934",
+        "pdf_edition": "Segunda edición, 2024",
+        "printed_pages_verified": "116-119",
+        "pdf_pages_verified": "118-121",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 3877,
+        "project_purpose_from_pdf": "En este proyecto por indagación, junto con integrantes de tu comunidad, describirás los cambios que sufren los seres vivos en sus funciones vitales por causa de sucesos naturales o actividades antrópicas. Para ello, harás un muestreo vegetal o propondrás un diseño de bioconstrucción para tu comunidad, el cual debe ser sustentable, de acuerdo con las características de la comunidad y su biodiversidad.",
+        "procedure_excerpt": "1. En asamblea, con acompañamiento de su maestra o maestro, hagan lo siguiente: a) Comenten las características que tienen las construcciones de su localidad. Por ejemplo, el tamaño, el número de niveles, la forma y los materiales. b) Describan las necesidades que se satisfacen con las áreas ocupadas: habitación, almacenaje, etcétera. c) Identifiquen qué recursos naturales se aprovecharon en su construcción. d) Analicen si las construcciones fueron edificadas con la aplicación de tecnologías verdes. Socializamos y aplicamos Luz Fernanda Jacinto Rodero, ciudad de méxico Materiales o Juego de geometría o Tijeras o Pegamento blanco o Lápice s de colores o Pintur a acrílica de diferentes colores",
+        "guiding_questions_verified": [
+          "¿Cómo pueden hacer construcciones respetuosas con el entorno y con las funciones vitales de los seres vivos?"
+        ],
+        "materials_verified": [
+          "Juego de geometría",
+          "Tijeras",
+          "Pegamento blanco",
+          "Lápice s de colores",
+          "Pintur a acrílica de",
+          "diferentes colores",
+          "Materiale s naturales de la",
+          "región (carrizo, madera,",
+          "barro, paja, etcétera)",
+          "Materiale s de reúso",
+          "(papel, cartón, plástico,",
+          "etcétera)",
+          "6º_C-COMPLETO.indb   1166º_C-COMPLETO.indb   116 27/02/24   6:32 p.m.27/02/24   6:32 p.m."
+        ],
+        "materials_source": "pdf_materials_section",
+        "organization_verified": [
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "a)  Escriban una ficha descriptiva que incluya:",
+          "a) Elaboren carteles para explicar sus prototipos y exponer los",
+          "3. Por último, escriban en sus cuadernos los acuerdos asamblearios a"
+        ],
+        "v5_evidence_cleaned_fallback": "a) Escriban una ficha descriptiva que incluya:",
+        "removed_v5_editorial_credits": [
+          "Luz Fernanda Jacinto Rodero, ciudad de méxico"
+        ]
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 4,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 1,
+        "recovered_consigna_lines_count": 3,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase2_multigrade_p1_p2_p3_batch",
+      "activity_id": 1799,
+      "project_id": "F3-LTG-1-AUL-004",
+      "grade": 1,
+      "book": "Proyectos de Aula",
+      "project_name": "Los saberes de mi comunidad",
+      "activity_title": "Vamos y volvemos / Reorientamos",
+      "activity_order": 4,
+      "before_v5": {
+        "page_start": 43,
+        "page_end": 46,
+        "activity_summary": "Momento «Vamos y volvemos / Reorientamos» del proyecto «Los saberes de mi comunidad», delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+        "organization": "Pequeñas comunidades; Comunidad",
+        "materials": "Cartulina Tijeras Lápices Dibujos Liliana Edith Hernández Ramales, ciudad de méxico Título de la exposición Forma de compartir la información: cartel ¿Qué hacen los artesanos? Figuras ¿Cómo lo hacen? Moldean barro b) Agreguen información necesaria, por ejemplo: ❱¿Para qué sirven los objetos artesanales? ❱¿Dónde los...",
+        "guiding_questions": "¿Qué hacen los artesanos? | ¿Cómo lo hacen? | ¿Para qué sirven los objetos artesanales? | ¿Dónde los venden y cuánto cuestan?",
+        "evidence_or_record": "Registro o respuestas en el cuaderno; Dibujo o representación gráfica; Organizador gráfico; Cartel; Exposición o presentación",
+        "product_contribution": "Desarrolla, revisa y ajusta el trabajo que conduce a: Cartel, escenificación o exposición sobre un saber comunitario.",
+        "project_purpose": "Identificar y compartir información sobre los oficios y saberes comunitarios.",
+        "project_central_product": "Cartel, escenificación o exposición sobre un saber comunitario.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_DELIMITADO",
+          "MATERIALS_AUTHOR_CREDIT"
+        ],
+        "project_defects_detected": []
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Proyectos de Aula.pdf",
+        "pdf_sha256_prefix": "f128f6574e32",
+        "pdf_edition": "Segunda edición, 2024",
+        "printed_pages_verified": "43-46",
+        "pdf_pages_verified": "43-46",
+        "page_offset_applied": 0,
+        "extracted_chars_in_slice": 3308,
+        "project_purpose_from_pdf": null,
+        "procedure_excerpt": "Liliana Edith Hernández Ramales, ciudad de méxico Reunidos en equipos, revisen el saber comunitario que eligieron. a) En su cuaderno, escriban una oración que lo describa. ❱ Dibújenlo o recorten y peguen una imagen para ilustrarlo. ❱ Observen los siguientes ejemplos: acción Nos acercamos b) Colaboren con sus compañeros de otros equipos para revisar sus oraciones o ayudarlos a realizarlas. c) Si es necesario, reescriban sus oraciones con apoyo de su maestro. El panadero hace ricos panes. La jardinera cuida el jardín de la calle. 1. Comenten y escriban en sus cuadernos los elementos que necesitan para la exposición. a) Observen el “Organizador de acciones” de la siguiente página. Vamos y volve",
+        "guiding_questions_verified": [
+          "¿Qué hacen los artesanos?",
+          "¿Cómo lo hacen?",
+          "¿Para qué sirven los objetos artesanales?",
+          "¿Dónde los venden y cuánto cuestan?"
+        ],
+        "materials_verified": [
+          "Lápices",
+          "Dibujos",
+          "¿Qué hacen los",
+          "artesanos?",
+          "Figuras ¿Cómo lo hacen?",
+          "Moldean",
+          "barro",
+          "Juan",
+          "Laura",
+          "David",
+          "Rosa",
+          "Reorientamos",
+          "Seguimos"
+        ],
+        "materials_source": "pdf_materials_section",
+        "organization_verified": [
+          "Pequeñas comunidades / Equipos",
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "a) En su cuaderno, escriban una oración",
+          "1. Comenten y escriban en sus cuadernos",
+          "de su maestro, escriban, pinten, dibujen,",
+          "otros equipos compartan su trabajo.",
+          "a) Compartan la información que investigaron."
+        ],
+        "v5_evidence_cleaned_fallback": "Registro o respuestas en el cuaderno; Dibujo o representación gráfica; Organizador gráfico; Cartel; Exposición o presentación",
+        "removed_v5_editorial_credits": [
+          "Dibujos Liliana Edith Hernández Ramales, ciudad de méxico"
+        ]
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 2,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 4,
+        "recovered_consigna_lines_count": 5,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase2_multigrade_p1_p2_p3_batch",
+      "activity_id": 1800,
+      "project_id": "F3-LTG-1-AUL-004",
+      "grade": 1,
+      "book": "Proyectos de Aula",
+      "project_name": "Los saberes de mi comunidad",
+      "activity_title": "Difundimos y consideramos",
+      "activity_order": 5,
+      "before_v5": {
+        "page_start": 46,
+        "page_end": 47,
+        "activity_summary": "Momento «Difundimos y consideramos» del proyecto «Los saberes de mi comunidad», delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+        "organization": null,
+        "materials": null,
+        "guiding_questions": null,
+        "evidence_or_record": null,
+        "product_contribution": "Permite compartir, revisar y recibir retroalimentación sobre: Cartel, escenificación o exposición sobre un saber comunitario.",
+        "project_purpose": "Identificar y compartir información sobre los oficios y saberes comunitarios.",
+        "project_central_product": "Cartel, escenificación o exposición sobre un saber comunitario.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_DELIMITADO",
+          "ORPHAN_NO_SUBSTANCE"
+        ],
+        "project_defects_detected": []
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Proyectos de Aula.pdf",
+        "pdf_sha256_prefix": "f128f6574e32",
+        "pdf_edition": "Segunda edición, 2024",
+        "printed_pages_verified": "46-47",
+        "pdf_pages_verified": "46-47",
+        "page_offset_applied": 0,
+        "extracted_chars_in_slice": 1862,
+        "project_purpose_from_pdf": null,
+        "procedure_excerpt": "Liliana Edith Hernández Ramales, ciudad de méxico En comunidad de aula, retomen el “Organizador de acciones” como guía para explicar su presentación. a) Participen con sugerencias cuando los otros equipos compartan su trabajo. b) Consideren las sugerencias de los demás y revisen si es necesario hacer cambios. intervención Integramos 1. En conjunto, lleven a cabo de manera organizada su exposición final. ¡Ánimo, el público desea escucharlos! Difundimos 2. Recuerden que una exposición es un diálogo entre los expositores y el público. Como expositores: a) Compartan la información que investigaron. b) Asegúrense de que ésta sea correcta. c) Expliquen los temas de más importancia relacionados con",
+        "guiding_questions_verified": [
+          "¿Cómo explicarían a su familia qué es un saber comunitario?",
+          "¿Qué habilidad les gustaría aprender y practicar?",
+          "¿Por qué es interesante hablar en el aula sobre los saberes comunitarios?"
+        ],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [
+          "Pequeñas comunidades / Equipos",
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "otros equipos compartan su trabajo.",
+          "a) Compartan la información que investigaron.",
+          "2. Por último, escriban en sus cuadernos los acuerdos"
+        ],
+        "v5_evidence_cleaned_fallback": null,
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 2,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 3,
+        "recovered_consigna_lines_count": 3,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase2_multigrade_p1_p2_p3_batch",
+      "activity_id": 23,
+      "project_id": "F3-LTG-2-AUL-001",
+      "grade": 2,
+      "book": "Proyectos de Aula",
+      "project_name": "Conozcámonos mejor para hacer equipo",
+      "activity_title": "Nos presentamos y reconocemos al grupo",
+      "activity_order": 1,
+      "before_v5": {
+        "page_start": 10,
+        "page_end": 12,
+        "activity_summary": "Conversar sobre cómo se relacionan con compañeras y compañeros, jugar a nombrarse e identificar rasgos propios mediante dibujos y lectura sobre amistad y tolerancia.",
+        "organization": "Colaboración grupal, círculo, individual y comunidad",
+        "materials": "Cuaderno, hojas, Biblioteca de Aula o Escolar",
+        "guiding_questions": "¿Por qué es importante conocer a los integrantes del grupo? ¿Qué semejanzas y diferencias encontramos?",
+        "evidence_or_record": "Dibujo personal y comentarios sobre semejanzas/diferencias",
+        "product_contribution": "Inicia el reconocimiento de identidades que alimentará el collage",
+        "project_purpose": "Te presentarás y conocerás a tus compañeras y compañeros para reconocer qué tienen en común y qué los hace diferentes. Para ello, elaborarás un collage que compartirás con familiares y otras personas por medio de un periódico mural.",
+        "project_central_product": "Collage personal y periódico mural.",
+        "defects_detected": [
+          "MATERIALS_OCR_BULLETS"
+        ],
+        "project_defects_detected": []
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Proyectos de Aula.pdf",
+        "pdf_sha256_prefix": "7d2dbe241e04",
+        "pdf_edition": "Primera edición, 2024",
+        "printed_pages_verified": "10-12",
+        "pdf_pages_verified": "9-11",
+        "page_offset_applied": -1,
+        "extracted_chars_in_slice": 4581,
+        "project_purpose_from_pdf": null,
+        "procedure_excerpt": "Campo formativo Lenguajes ........................................................ 8 Conozcámonos mejor para hacer equipo ..................................... 10 Nos reinventamos ..................................................................... 20 Jardín del lenguaje .................................................................... 38 Lo que nos gusta y lo que nos disgusta ........................................ 52 Investigamos y creamos mitos y leyendas sobre fenómenos naturales .................................................. 64 El árbol de las campeonas y los campeones ................................. 78 Cantando ando ...........................................................",
+        "guiding_questions_verified": [
+          "¿cómo fue la participación de las y los compañeros?",
+          "¿qué acciones propusieron?",
+          "¿qué se modificó respecto a la asam- blea anterior?",
+          "¿cuál fue la mentalidad colectiva que se cultivó en la asamblea?",
+          "¿cómo se evidenció la relación entre sentimientos y pensamientos durante la sesión?",
+          "¿qué se aprendió hoy?",
+          "¿cómo crees que las compañeras y los compañeros demostrarán lo aprendido?",
+          "¿escuché con atención a los otros?"
+        ],
+        "materials_verified": [
+          "Cuaderno, hojas, Biblioteca de Aula",
+          "Escolar"
+        ],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [],
+        "evidence_and_consigna_lines": [],
+        "v5_evidence_cleaned_fallback": "Dibujo personal y comentarios sobre semejanzas/diferencias",
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 1,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 8,
+        "recovered_consigna_lines_count": 0,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase2_multigrade_p1_p2_p3_batch",
+      "activity_id": 2156,
+      "project_id": "F3-LTG-2-AUL-005",
+      "grade": 2,
+      "book": "Proyectos de Aula",
+      "project_name": "Investigamos y creamos mitos y leyendas sobre fenómenos naturales",
+      "activity_title": "Nos acercamos",
+      "activity_order": 3,
+      "before_v5": {
+        "page_start": 69,
+        "page_end": 70,
+        "activity_summary": "Momento «Nos acercamos» del proyecto «Investigamos y creamos mitos y leyendas sobre fenómenos naturales», verificado en las páginas 69–70 del LTG. Consultarás diferentes fuentes de información para aprender sobre fenómenos naturales y elaborarás una leyenda o un mito para una antología colectiva.",
+        "organization": "Plenaria; Con apoyo del docente",
+        "materials": null,
+        "guiding_questions": null,
+        "evidence_or_record": "Registro o respuestas en el cuaderno",
+        "product_contribution": "Mito o leyenda y antología colectiva para la Biblioteca de Aula.",
+        "project_purpose": "Consultarás diferentes fuentes de información para aprender sobre fenómenos naturales y elaborarás una leyenda o un mito para una antología colectiva.",
+        "project_central_product": "Mito o leyenda y antología colectiva para la Biblioteca de Aula.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_PAGINAS",
+          "LOW_SUBSTANCE_GENERIC_CUADERNO"
+        ],
+        "project_defects_detected": []
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Proyectos de Aula.pdf",
+        "pdf_sha256_prefix": "7d2dbe241e04",
+        "pdf_edition": "Primera edición, 2024",
+        "printed_pages_verified": "69-70",
+        "pdf_pages_verified": "71-72",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 2748,
+        "project_purpose_from_pdf": null,
+        "procedure_excerpt": "Planificador Acciones Lo que necesitan Fechas Buscar leyendas y mitos. Libros y revistas personales o de la Biblioteca Escolar y la Biblioteca de Aula Elegir un mito o leyenda. Llegar a acuerdos con la comunidad de aula Escribir una versión del mito o leyenda para explicar algún fenómeno natural. Hojas, cuaderno, bolígrafos y lápices acción Nos acercamos Mitos y leyendas: La fantasía de la realidad Una leyenda puede tener los siguientes elementos: ❱ Es una historia que puede ser escrita o contada de persona en persona (tradición oral). ❱ Los personajes y hechos responden al lugar y tiempo donde se crea. ❱ Usualmente, las características de los personajes, como la vestimenta, sus atuendos o c",
+        "guiding_questions_verified": [],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [
+          "Individual",
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [],
+        "v5_evidence_cleaned_fallback": "Registro o respuestas en el cuaderno",
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 2,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 0,
+        "recovered_consigna_lines_count": 0,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase2_multigrade_p1_p2_p3_batch",
+      "activity_id": 394,
+      "project_id": "F4-LTG-3-COM-015",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "project_name": "La asamblea escolar",
+      "activity_title": "Presentamos",
+      "activity_order": 1,
+      "before_v5": {
+        "page_start": 208,
+        "page_end": 209,
+        "activity_summary": "Momento «Presentamos» del proyecto «La asamblea escolar», verificado en las páginas 208–209 del LTG. Propósito del proyecto: En esta experiencia de aprendizaje, investigarás formas de organización que han realizado miembros de tu comunidad para responder a diferentes necesidades sociales además, organizarás una asamblea escolar donde se determinarán acciones para contribuir al bienestar de la comunidad escolar. 209 Escenario comunitario Gabriela Ivonne Alire García fue la primera mujer en ingresar al Heroico Cuerpo de Bomberos de Chihuahua.",
+        "organization": "Colectivo; Comunidad",
+        "materials": null,
+        "guiding_questions": null,
+        "evidence_or_record": null,
+        "product_contribution": "investigarás formas de organización que han realizado miembros de tu comunidad para responder a diferentes necesidades sociales además, organizarás una asamblea escolar donde se determinarán acciones para contribuir al bienestar de la comunidad escolar.",
+        "project_purpose": "En esta experiencia de aprendizaje, investigarás formas de organización que han realizado miembros de tu comunidad para responder a diferentes necesidades sociales además, organizarás una asamblea escolar donde se determinarán acciones para contribuir al bienestar de la comunidad escolar. 209 Escenario comunitario Gabriela Ivonne Alire García fue la primera mujer en ingresar al Heroico Cuerpo de Bomberos de Chihuahua.",
+        "project_central_product": "investigarás formas de organización que han realizado miembros de tu comunidad para responder a diferentes necesidades sociales además, organizarás una asamblea escolar donde se determinarán acciones para contribuir al bienestar de la comunidad escolar.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_PAGINAS",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT",
+          "ORPHAN_NO_SUBSTANCE"
+        ],
+        "project_defects_detected": [
+          "PURPOSE_CREDIT"
+        ]
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+        "pdf_sha256_prefix": "f651e5d29a5a",
+        "pdf_edition": "ciclo escolar 2024-2025",
+        "printed_pages_verified": "208-209",
+        "pdf_pages_verified": "210-211",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 1831,
+        "project_purpose_from_pdf": null,
+        "procedure_excerpt": "Autora: Mónica Margarita Pérez Reséndez Maestra normalista y docente en la Escuela Normal Superior Profr. José E. Medrano R. c h i h ua h ua La asamblea escolar Presentamos 1. De manera colectiva y siendo solidarios con los demás, lean el texto. En esta experiencia de aprendizaje, investigarás formas de organización que han realizado miembros de tu comunidad para responder a diferentes necesidades sociales además, organizarás una asamblea escolar donde se determinarán acciones para contribuir al bienestar de la comunidad escolar. 3º_C-.indb   2083º_C-.indb   208 27/03/24   1:14 p.m.27/03/24   1:14 p.m. Gabriela Ivonne Alire García fue la primera mujer en ingresar al Heroico Cuerpo de Bombero",
+        "guiding_questions_verified": [],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [],
+        "evidence_and_consigna_lines": [],
+        "v5_evidence_cleaned_fallback": null,
+        "removed_v5_editorial_credits": [
+          "HEADER_TAIL:209 Escenario comunitario Gabriela Ivonne Alire García fue la primera mujer en ingresar al Heroico Cuerpo de Bomberos de"
+        ]
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 3,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 0,
+        "recovered_consigna_lines_count": 0,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase2_multigrade_p1_p2_p3_batch",
+      "activity_id": 395,
+      "project_id": "F4-LTG-3-COM-015",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "project_name": "La asamblea escolar",
+      "activity_title": "Recolectamos",
+      "activity_order": 2,
+      "before_v5": {
+        "page_start": 210,
+        "page_end": 211,
+        "activity_summary": "Momento «Recolectamos» del proyecto «La asamblea escolar», verificado en las páginas 210–211 del LTG. Propósito del proyecto: En esta experiencia de aprendizaje, investigarás formas de organización que han realizado miembros de tu comunidad para responder a diferentes necesidades sociales además, organizarás una asamblea escolar donde se determinarán acciones para contribuir al bienestar de la comunidad escolar. 209 Escenario comunitario Gabriela Ivonne Alire García fue la primera mujer en ingresar al Heroico Cuerpo de Bomberos de Chihuahua.",
+        "organization": "Asamblea; Comunidad",
+        "materials": null,
+        "guiding_questions": null,
+        "evidence_or_record": null,
+        "product_contribution": "investigarás formas de organización que han realizado miembros de tu comunidad para responder a diferentes necesidades sociales además, organizarás una asamblea escolar donde se determinarán acciones para contribuir al bienestar de la comunidad escolar.",
+        "project_purpose": "En esta experiencia de aprendizaje, investigarás formas de organización que han realizado miembros de tu comunidad para responder a diferentes necesidades sociales además, organizarás una asamblea escolar donde se determinarán acciones para contribuir al bienestar de la comunidad escolar. 209 Escenario comunitario Gabriela Ivonne Alire García fue la primera mujer en ingresar al Heroico Cuerpo de Bomberos de Chihuahua.",
+        "project_central_product": "investigarás formas de organización que han realizado miembros de tu comunidad para responder a diferentes necesidades sociales además, organizarás una asamblea escolar donde se determinarán acciones para contribuir al bienestar de la comunidad escolar.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_PAGINAS",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT",
+          "ORPHAN_NO_SUBSTANCE"
+        ],
+        "project_defects_detected": [
+          "PURPOSE_CREDIT"
+        ]
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+        "pdf_sha256_prefix": "f651e5d29a5a",
+        "pdf_edition": "ciclo escolar 2024-2025",
+        "printed_pages_verified": "210-211",
+        "pdf_pages_verified": "212-213",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 1715,
+        "project_purpose_from_pdf": null,
+        "procedure_excerpt": "3. De forma individual, pero recuperando la información que obtuvieron en comunidades, llena la tabla con los datos que se solicitan. Organización Necesidades que atiende Las organizaciones sociales, por lo general, son creadas por iniciativa de una o varias personas que desean contribuir en la solución de un problema que afecta a la comunidad. Estas personas buscan la mejora de las condiciones de vida de los más vulnerables, mediante actividades como la recolección de bienes o prestación de servicios socialmente necesarios. Recolectamos Entender que todos los integrantes de una comunidad pueden participar en las actividades de cuidado ha transformado las formas de organización social, con l",
+        "guiding_questions_verified": [],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "c) Elaboren un collage pegando en"
+        ],
+        "v5_evidence_cleaned_fallback": null,
+        "removed_v5_editorial_credits": [
+          "HEADER_TAIL:209 Escenario comunitario Gabriela Ivonne Alire García fue la primera mujer en ingresar al Heroico Cuerpo de Bomberos de"
+        ]
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 3,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 0,
+        "recovered_consigna_lines_count": 1,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase2_multigrade_p1_p2_p3_batch",
+      "activity_id": 597,
+      "project_id": "F4-LTG-4-AUL-003",
+      "grade": 4,
+      "book": "Proyectos de Aula",
+      "project_name": "En resumen, ¡actuemos por una alimentación saludable!",
+      "activity_title": "Lo comunicamos",
+      "activity_order": 5,
+      "before_v5": {
+        "page_start": 48,
+        "page_end": 48,
+        "activity_summary": "Momento «Lo comunicamos» del proyecto «En resumen, ¡actuemos por una alimentación saludable!», verificado en las páginas 48–48 del LTG. Propósito del proyecto: En esta aventura de aprendizaje, explorarás y analizarás el contenido de textos informativos. Para resumirlos, identificarás la relación entre el texto escrito y los recuadros, tablas, gráficas o imágenes que lo acompañan.",
+        "organization": null,
+        "materials": null,
+        "guiding_questions": null,
+        "evidence_or_record": null,
+        "product_contribution": "explorarás y analizarás el contenido de textos informativos. Para resumirlos, identificarás la relación entre el texto escrito y",
+        "project_purpose": "En esta aventura de aprendizaje, explorarás y analizarás el contenido de textos informativos. Para resumirlos, identificarás la relación entre el texto escrito y los recuadros, tablas, gráficas o imágenes que lo acompañan.",
+        "project_central_product": "explorarás y analizarás el contenido de textos informativos.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_PAGINAS",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT",
+          "ORPHAN_NO_SUBSTANCE"
+        ],
+        "project_defects_detected": []
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 4º_Proyectos de Aula.pdf",
+        "pdf_sha256_prefix": "70f27ee7ab1c",
+        "pdf_edition": "ciclo escolar 2024-2025",
+        "printed_pages_verified": "48-48",
+        "pdf_pages_verified": "50-50",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 824,
+        "project_purpose_from_pdf": null,
+        "procedure_excerpt": "Dulce Estefanía Mata Medina, ta m au l i pa s 2. Visiten la cooperativa escolar para evaluar si los alimentos que ahí se venden contribuyen a tener una dieta saludable. a) Entreguen una copia de su tríptico a los encargados y, si es necesario, háganles una propuesta sobre alimentos que se podrían incluir o sustituir para contribuir a la buena nutrición. Lo comunicamos 1. Tengan listos los trípticos que van a repartir entre miembros de la familia, escuela o comunidad, según lo definido en el apartado “Nos acercamos”. a) Informen a los destinatarios sobre el propósito del tríptico. b) Expliquen por qué es importante reflexionar sobre el papel de la alimentación para la salud de los seres human",
+        "guiding_questions_verified": [],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [],
+        "evidence_and_consigna_lines": [],
+        "v5_evidence_cleaned_fallback": null,
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 3,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 0,
+        "recovered_consigna_lines_count": 0,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase2_multigrade_p1_p2_p3_batch",
+      "activity_id": 598,
+      "project_id": "F4-LTG-4-AUL-003",
+      "grade": 4,
+      "book": "Proyectos de Aula",
+      "project_name": "En resumen, ¡actuemos por una alimentación saludable!",
+      "activity_title": "Revisamos la experiencia",
+      "activity_order": 6,
+      "before_v5": {
+        "page_start": 49,
+        "page_end": 49,
+        "activity_summary": "Momento «Revisamos la experiencia» del proyecto «En resumen, ¡actuemos por una alimentación saludable!», verificado en las páginas 49–49 del LTG. Propósito del proyecto: En esta aventura de aprendizaje, explorarás y analizarás el contenido de textos informativos. Para resumirlos, identificarás la relación entre el texto escrito y los recuadros, tablas, gráficas o imágenes que lo acompañan.",
+        "organization": "Individual, Asamblea, Comunidad",
+        "materials": null,
+        "guiding_questions": null,
+        "evidence_or_record": "elaboren en su cuaderno una lista de las acciones que podrían llevar a cabo con su familia para",
+        "product_contribution": "explorarás y analizarás el contenido de textos informativos. Para resumirlos, identificarás la relación entre el texto escrito y",
+        "project_purpose": "En esta aventura de aprendizaje, explorarás y analizarás el contenido de textos informativos. Para resumirlos, identificarás la relación entre el texto escrito y los recuadros, tablas, gráficas o imágenes que lo acompañan.",
+        "project_central_product": "explorarás y analizarás el contenido de textos informativos.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_PAGINAS",
+          "EVIDENCE_TRUNCATED",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+        ],
+        "project_defects_detected": []
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 4º_Proyectos de Aula.pdf",
+        "pdf_sha256_prefix": "70f27ee7ab1c",
+        "pdf_edition": "ciclo escolar 2024-2025",
+        "printed_pages_verified": "49-49",
+        "pdf_pages_verified": "51-51",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 955,
+        "project_purpose_from_pdf": null,
+        "procedure_excerpt": "Dulce Estefanía Mata Medina, ta m au l i pa s Dulce Estefanía Mata Medina, ta m au l i pa s 1. De manera individual, sin olvidar que eres parte de una comunidad, redacta en tu cuaderno un texto breve sobre qué otro tema te gustaría investigar para darlo a conocer en un tríptico. 3. Entreguen a sus familiares ejemplares de su tríptico. a) Después de que ellos lo lean, elaboren en su cuaderno una lista de las acciones que podrían llevar a cabo con su familia para mejorar la alimentación en casa. Revisamos la experiencia 2. En asamblea de aula, dialoguen sobre las dificultades y las buenas experiencias que tuvieron al participar con su pequeña comunidad durante esta aventura de aprendizaje. 3.",
+        "guiding_questions_verified": [],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [
+          "Individual",
+          "Comunidad de aula / Asamblea / Plenaria",
+          "Con apoyo familiar"
+        ],
+        "evidence_and_consigna_lines": [
+          "a) Después de que ellos lo lean, elaboren",
+          "3. Por último, escriban en su cuaderno"
+        ],
+        "v5_evidence_cleaned_fallback": "elaboren en su cuaderno una lista de las acciones que podrían llevar a cabo con su familia para",
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 3,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 0,
+        "recovered_consigna_lines_count": 2,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase2_multigrade_p1_p2_p3_batch",
+      "activity_id": 945,
+      "project_id": "F5-LTG-5-AUL-002",
+      "grade": 5,
+      "book": "Proyectos de Aula",
+      "project_name": "Reflexiona, debate y exprésate",
+      "activity_title": "Planificamos",
+      "activity_order": 2,
+      "before_v5": {
+        "page_start": 25,
+        "page_end": 27,
+        "activity_summary": "Momento “Planificamos” del proyecto “Reflexiona, debate y exprésate”, delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+        "organization": "Asamblea",
+        "materials": null,
+        "guiding_questions": null,
+        "evidence_or_record": "En asamblea, a partir del siguiente esquema planeen un cronograma de actividades que tenga como finalidad diseñar y desarrollar un debate acerca de la discrimin",
+        "product_contribution": "Propósito/producto del LTG: En este proyecto, formularás argumentos para sustentar tu postura y exponerla por medio de un debate utilizando nexos de subordinación, con la finalidad de comentar el problema de la desigualdad de género. Asimismo, realizarás un periódico mural para compartir tus argumentos.",
+        "project_purpose": "En este proyecto, formularás argumentos para sustentar tu postura y exponerla por medio de un debate utilizando nexos de subordinación, con la finalidad de comentar el problema de la desigualdad de género. Asimismo, realizarás un periódico mural para compartir tus argumentos.",
+        "project_central_product": "En este proyecto, formularás argumentos para sustentar tu postura y exponerla por medio de un debate utilizando nexos de subordinación, con la finalidad de comentar el problema de la desigualdad de género. Asimismo, realizarás un periódico mural para compartir tus argumentos.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_DELIMITADO",
+          "EVIDENCE_TRUNCATED",
+          "EVIDENCE_REFERENCES_MISSING_VISUAL",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+        ],
+        "project_defects_detected": [
+          "CENTRAL_PRODUCT_DUP_PURPOSE"
+        ]
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 5°_Proyectos de Aula.pdf",
+        "pdf_sha256_prefix": "1edc29208497",
+        "pdf_edition": "Segunda edición, 2024",
+        "printed_pages_verified": "25-27",
+        "pdf_pages_verified": "27-29",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 3845,
+        "project_purpose_from_pdf": "En este proyecto, formularás argumentos para sustentar tu postura y exponerla por medio de un debate utilizando nexos de subordinación, con la finalidad de comentar el problema de la desigualdad de género. Asimismo, realizarás un periódico mural para compartir tus argumentos.",
+        "procedure_excerpt": "2. De manera individual y sin olvidar que eres parte de una comunidad, considerando lo que sabes ahora sobre discriminación de género, investiga entre tus compañeras, compañeros y familiares si han sufrido algún tipo de discriminación de género. Para ello, realiza lo siguiente: a) Considera al menos cuatro personas para hacerles las siguientes preguntas. Escríbelas en tu cuaderno para guiarte en la investigación: c Para ti, ¿qué es la discriminación de género? c ¿Cómo te afecta la discriminación de género? c ¿Cómo la enfrentas? b) Pide que mencionen algún tipo de discriminación de género que hayan sufrido. 3. Reflexiona las respuestas obtenidas para desarrollar una opinión propia sobre el te",
+        "guiding_questions_verified": [
+          "¿qué es la discriminación de género?",
+          "¿Cómo te afecta la discriminación de género?",
+          "¿Cómo la enfrentas?",
+          "¿por qué la discriminación de género afecta más a las mujeres que a los hombres?"
+        ],
+        "materials_verified": [
+          "Fichas de trabajo y bibliográficas",
+          "Hojas blancas",
+          "Hojas de reúso",
+          "Materiales para el periódico mural",
+          "Hojas de colores",
+          "Plumones",
+          "Recortes, fotografías o dibujos",
+          "Engrudo, cinta adhesiva o pegamento",
+          "blanco",
+          "Tijeras"
+        ],
+        "materials_source": "pdf_materials_section",
+        "organization_verified": [
+          "Individual",
+          "Comunidad de aula / Asamblea / Plenaria",
+          "Con apoyo familiar"
+        ],
+        "evidence_and_consigna_lines": [
+          "b) En asamblea, compartan sus opiniones."
+        ],
+        "v5_evidence_cleaned_fallback": "En asamblea, a partir del siguiente esquema planeen un cronograma de actividades que tenga como finalidad diseñar y desarrollar un debate acerca de la discrimin",
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 4,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 4,
+        "recovered_consigna_lines_count": 1,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase2_multigrade_p1_p2_p3_batch",
+      "activity_id": 948,
+      "project_id": "F5-LTG-5-AUL-002",
+      "grade": 5,
+      "book": "Proyectos de Aula",
+      "project_name": "Reflexiona, debate y exprésate",
+      "activity_title": "Difundamos y consideramos",
+      "activity_order": 5,
+      "before_v5": {
+        "page_start": 31,
+        "page_end": 32,
+        "activity_summary": "Momento “Difundamos y consideramos” del proyecto “Reflexiona, debate y exprésate”, delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+        "organization": "Asamblea",
+        "materials": null,
+        "guiding_questions": "Lean los acuerdos y las conclusiones. Luego, respondan las siguientes preguntas: a) ¿Cómo se sintieron expresando sus argumentos?",
+        "evidence_or_record": "A continuación, formen un círculo, reflexionen y escriban en el pizarrón una lista de acuerdos sobre aquellas acciones que podrían realizarse para convivir en i",
+        "product_contribution": "Propósito/producto del LTG: En este proyecto, formularás argumentos para sustentar tu postura y exponerla por medio de un debate utilizando nexos de subordinación, con la finalidad de comentar el problema de la desigualdad de género. Asimismo, realizarás un periódico mural para compartir tus argumentos.",
+        "project_purpose": "En este proyecto, formularás argumentos para sustentar tu postura y exponerla por medio de un debate utilizando nexos de subordinación, con la finalidad de comentar el problema de la desigualdad de género. Asimismo, realizarás un periódico mural para compartir tus argumentos.",
+        "project_central_product": "En este proyecto, formularás argumentos para sustentar tu postura y exponerla por medio de un debate utilizando nexos de subordinación, con la finalidad de comentar el problema de la desigualdad de género. Asimismo, realizarás un periódico mural para compartir tus argumentos.",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_DELIMITADO",
+          "EVIDENCE_TRUNCATED",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+        ],
+        "project_defects_detected": [
+          "CENTRAL_PRODUCT_DUP_PURPOSE"
+        ]
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 5°_Proyectos de Aula.pdf",
+        "pdf_sha256_prefix": "1edc29208497",
+        "pdf_edition": "Segunda edición, 2024",
+        "printed_pages_verified": "31-32",
+        "pdf_pages_verified": "33-34",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 2636,
+        "project_purpose_from_pdf": "En este proyecto, formularás argumentos para sustentar tu postura y exponerla por medio de un debate utilizando nexos de subordinación, con la finalidad de comentar el problema de la desigualdad de género. Asimismo, realizarás un periódico mural para compartir tus argumentos.",
+        "procedure_excerpt": "Reorientamos y seguimos 1. En asamblea, lean el primer borrador de las fichas argumentativas que escribieron. Escuchen y recuperen las sugerencias y comentarios de sus compañeras y compañeros. Considérenlas y apliquen los cambios necesarios. a) Verifiquen los siguientes elementos para las sugerencias y comentarios a sus fichas: c Que estén redactadas en un lenguaje respetuoso. c Que utilicen nexos de subordinación adecuadamente. c Den cuenta de la postura que se defenderá en el debate. c Que provengan de fuentes de información confiables. ¡Es hora de disfrutar lo enriquecedor de un debate! 1. Designen los roles que cada quien ejecutará: a) Moderador. b) Secretario. c) Participantes divididos",
+        "guiding_questions_verified": [
+          "¿Cómo se sintieron expresando sus argumentos?",
+          "¿Qué opiniones cambiaron durante su indagación y la exposición de otros puntos de vista?",
+          "¿Qué argumento o dato expuesto en el debate llamó más su atención?"
+        ],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [
+          "y escriban en el pizarrón una lista de acuerdos"
+        ],
+        "v5_evidence_cleaned_fallback": "A continuación, formen un círculo, reflexionen y escriban en el pizarrón una lista de acuerdos sobre aquellas acciones que podrían realizarse para convivir en i",
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 3,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 3,
+        "recovered_consigna_lines_count": 1,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase2_multigrade_p1_p2_p3_batch",
+      "activity_id": 1362,
+      "project_id": "F5-LTG-6-AUL-002",
+      "grade": 6,
+      "book": "Proyectos de Aula",
+      "project_name": "Antología El ojo crítico",
+      "activity_title": "Planificamos",
+      "activity_order": 2,
+      "before_v5": {
+        "page_start": 27,
+        "page_end": 27,
+        "activity_summary": "Momento “Planificamos” del proyecto “Antología El ojo crítico”, delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+        "organization": "Comunidad",
+        "materials": "o Hojas blancas, de colores o del cuaderno o Tijeras o Pegamento; o Plumones o lápices de colores o Dibujos o recortes",
+        "guiding_questions": null,
+        "evidence_or_record": "a) Coloquen en cada recuadro las actividades y propongan fechas; por ejemplo: planear el contenido, redactar el primer borrador, buscar imágenes en periódicos y revistas, hacer los dibujos, hacer la redacción final, construir la antología, etcétera.",
+        "product_contribution": "Propósito/producto del LTG: En este proyecto, conocerán algunos recursos descriptivos que les permitirán darle lógica a la estructura de diversos tipos de texto. Integrarán la antología El ojo crítico con diversas descripciones que les permitirán detallar las cosas que los rodean, ser perspicaces, observadores, precisos, claros y contundentes.",
+        "project_purpose": "En este proyecto, conocerán algunos recursos descriptivos que les permitirán darle lógica a la estructura de diversos tipos de texto. Integrarán la antología El ojo crítico con diversas descripciones que les permitirán detallar las cosas que los rodean, ser perspicaces, observadores, precisos, claros y contundentes. Hoy la maestra Gaby se reportó enferma y no pudo asistir a dar clase. Nadie conocía al maestro suplente, cuando llegó al aula para impartir su sesión y presentarse, lo hizo de una ma",
+        "project_central_product": "En este proyecto, conocerán algunos recursos descriptivos que les permitirán darle lógica a la estructura de diversos tipos de texto. Integrarán la antología El ojo crítico con diversas descripciones que les permitirán detallar las cosas que los rodean, ser perspicaces, observadores, precisos, claro",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_DELIMITADO",
+          "MATERIALS_OCR_BULLETS",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+        ],
+        "project_defects_detected": [
+          "PURPOSE_TRUNCATED",
+          "CENTRAL_PRODUCT_DUP_PURPOSE",
+          "CENTRAL_PRODUCT_TRUNCATED"
+        ]
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 6°_Proyectos de Aula.pdf",
+        "pdf_sha256_prefix": "85bc8e1639c3",
+        "pdf_edition": "Segunda edición, 2024",
+        "printed_pages_verified": "27-27",
+        "pdf_pages_verified": "29-29",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 1160,
+        "project_purpose_from_pdf": "En este proyecto, conocerán algunos recursos descriptivos que les permitirán darle lógica a la estructura de diversos tipos de texto. Integrarán la antología El ojo crítico con diversas descripciones que les permitirán detallar las cosas que los rodean, ser perspicaces, observadores, precisos, claros y contundentes.",
+        "procedure_excerpt": "4. De manera individual, pero sin olvidar que formas parte de una comunidad, reflexiona y responde las siguientes preguntas: a) ¿En dónde has leído o escuchado descripciones? b) ¿Qué sucede cuando hay textos o conversaciones donde no hay descripciones claras y completas? Planificamos En este proyecto integrarán la antología El ojo crítico, que consiste en una recopilación de descripciones ilustradas sobre animales u objetos en un libro que fabricarán ustedes mismos. Materiales o Hojas blancas, de colores o del cuaderno o Tijeras o Pegamento o Plumone s o lápices de colores o Dibujos o r ecortes Aquí hay un planificador de actividades a manera de sugerencia, en comunidad y con ayuda de su mae",
+        "guiding_questions_verified": [
+          "¿En dónde has leído o escuchado descripciones?",
+          "¿Qué sucede cuando hay textos o conversaciones donde no hay descripciones claras y completas?"
+        ],
+        "materials_verified": [
+          "Hojas blancas, de colores",
+          "del cuaderno",
+          "Tijeras",
+          "Pegamento",
+          "Plumone s o lápices",
+          "de colores",
+          "Dibujos o r ecortes",
+          "Aquí hay un planificador de actividades",
+          "a manera de sugerencia, en comunidad",
+          "y con ayuda de su maestra o maestro,",
+          "organicen las actividades de su proyecto y",
+          "lleguen a acuerdos."
+        ],
+        "materials_source": "pdf_materials_section",
+        "organization_verified": [
+          "Individual",
+          "Comunidad de aula / Asamblea / Plenaria"
+        ],
+        "evidence_and_consigna_lines": [],
+        "v5_evidence_cleaned_fallback": "a) Coloquen en cada recuadro las actividades y propongan fechas; por ejemplo: planear el contenido, redactar el primer borrador, buscar imágenes en periódicos y revistas, hacer los dibujos, hacer la redacción final, construir la antología, etcétera.",
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 3,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 2,
+        "recovered_consigna_lines_count": 0,
+        "ready_for_editorial_summary_review": true
+      }
+    },
+    {
+      "batch": "phase2_multigrade_p1_p2_p3_batch",
+      "activity_id": 1363,
+      "project_id": "F5-LTG-6-AUL-002",
+      "grade": 6,
+      "book": "Proyectos de Aula",
+      "project_name": "Antología El ojo crítico",
+      "activity_title": "Vayamos y volvamos",
+      "activity_order": 3,
+      "before_v5": {
+        "page_start": 28,
+        "page_end": 30,
+        "activity_summary": "Momento “Vayamos y volvamos” del proyecto “Antología El ojo crítico”, delimitado conforme a los encabezados y páginas impresas del Libro de Texto Gratuito.",
+        "organization": "Comunidad",
+        "materials": null,
+        "guiding_questions": null,
+        "evidence_or_record": "d) Escriban su primer borrador recordando lo aprendido:",
+        "product_contribution": "Propósito/producto del LTG: En este proyecto, conocerán algunos recursos descriptivos que les permitirán darle lógica a la estructura de diversos tipos de texto. Integrarán la antología El ojo crítico con diversas descripciones que les permitirán detallar las cosas que los rodean, ser perspicaces, observadores, precisos, claros y contundentes.",
+        "project_purpose": "En este proyecto, conocerán algunos recursos descriptivos que les permitirán darle lógica a la estructura de diversos tipos de texto. Integrarán la antología El ojo crítico con diversas descripciones que les permitirán detallar las cosas que los rodean, ser perspicaces, observadores, precisos, claros y contundentes. Hoy la maestra Gaby se reportó enferma y no pudo asistir a dar clase. Nadie conocía al maestro suplente, cuando llegó al aula para impartir su sesión y presentarse, lo hizo de una ma",
+        "project_central_product": "En este proyecto, conocerán algunos recursos descriptivos que les permitirán darle lógica a la estructura de diversos tipos de texto. Integrarán la antología El ojo crítico con diversas descripciones que les permitirán detallar las cosas que los rodean, ser perspicaces, observadores, precisos, claro",
+        "defects_detected": [
+          "SUMMARY_BOILERPLATE_DELIMITADO",
+          "EVIDENCE_DANGLING_COLON",
+          "PROD_CONTRIB_DUPLICATED_IN_PROJECT"
+        ],
+        "project_defects_detected": [
+          "PURPOSE_TRUNCATED",
+          "CENTRAL_PRODUCT_DUP_PURPOSE",
+          "CENTRAL_PRODUCT_TRUNCATED"
+        ]
+      },
+      "verified_from_original_pdf": {
+        "verification_status": "VERIFIED_AGAINST_ORIGINAL_PDF",
+        "pdf_file": "Copia de 6°_Proyectos de Aula.pdf",
+        "pdf_sha256_prefix": "85bc8e1639c3",
+        "pdf_edition": "Segunda edición, 2024",
+        "printed_pages_verified": "28-30",
+        "pdf_pages_verified": "30-32",
+        "page_offset_applied": 2,
+        "extracted_chars_in_slice": 3894,
+        "project_purpose_from_pdf": "En este proyecto, conocerán algunos recursos descriptivos que les permitirán darle lógica a la estructura de diversos tipos de texto. Integrarán la antología El ojo crítico con diversas descripciones que les permitirán detallar las cosas que los rodean, ser perspicaces, observadores, precisos, claros y contundentes.",
+        "procedure_excerpt": "1. Como parte de esta exploración descriptiva, en comunidades y siendo solidarios, revisen los siguientes ejemplos de textos descriptivos: De un animal Los caballos son animales mamíferos con un gran porte. Su cuello se caracteriza por ser largo y tienen una cabeza alargada con dos orejas levantadas. De un objeto El refrigerador es un aparato térmico que genera frío y permite conservar los alimentos en buen estado. También se le conoce como frigorífico, heladera o nevera y es uno de los artefactos más comunes en las casas. Describir es explicar de manera detallada y ordenada cómo son las personas, animales, lugares y objetos. Al describir, se ubican elementos característicos de lugares, situ",
+        "guiding_questions_verified": [],
+        "materials_verified": [],
+        "materials_source": "cleaned_v5_materials",
+        "organization_verified": [],
+        "evidence_and_consigna_lines": [
+          "ejemplos y escriban la figura literaria a la que hacen referencia."
+        ],
+        "v5_evidence_cleaned_fallback": "d) Escriban su primer borrador recordando lo aprendido:",
+        "removed_v5_editorial_credits": []
+      },
+      "curated_pedagogical_metadata": {
+        "curation_note": "Separación estricta: `verified_from_original_pdf` contiene texto recuperado determinísticamente del PDF original; este bloque documenta la clasificación pedagógica y el uso recomendado sin inventar datos.",
+        "repaired_defects_count": 3,
+        "had_real_pdf_text": true,
+        "recovered_questions_count": 0,
+        "recovered_consigna_lines_count": 1,
+        "ready_for_editorial_summary_review": true
+      }
+    }
+  ]
+}
