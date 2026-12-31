@@ -7,10 +7,12 @@ import {
   assembleDirect,
   DIRECT_CONTRACT_V3,
   DIRECT_CONTRACT_V3_1,
+  DIRECT_CONTRACT_V3_2,
   DIRECT_VALIDATION_POLICY,
   inferTeacherCount,
   allocateSessionTimeBudget,
   buildSessionTimeBudget,
+  buildMissionScheduleText,
   resolveSessionAutonomousSchedule,
   humanizeLtgRefs,
 } from '../lib/consolidation-r1/direct-plan.mjs';
@@ -600,8 +602,61 @@ test('V2.3.1 requiere_directa_previa: continuous by default, explicit dependenci
       { titulo: 'Después de directa', grados: [1, 2], agrupamiento: 'Par', requiere_directa_previa: true, consigna: 'x', materiales: [], inicio_y_continuidad: 'x', evidencia: 'x', extension: 'x', apoyo_rezago: 'x' },
     ],
   };
-  const sched = resolveSessionAutonomousSchedule(threeRotSession, [1, 2, 3], 1);
+  const sched = resolveSessionAutonomousSchedule(threeRotSession, [1, 2, 3], 1, [14, 14, 14]);
   assert.deepEqual(sched.byRotation.get(1).map(x => [x.mission_id, x.grades]), [['M1', [2, 3]]]);
   assert.deepEqual(sched.byRotation.get(2).map(x => [x.mission_id, x.grades]), [['M1', [3]], ['M2', [1]]]);
   assert.deepEqual(sched.byRotation.get(3).map(x => [x.mission_id, x.grades]), [['M2', [1, 2]]]);
+  assert.match(sched.missions[0].horario_efectivo, /rotaciones 1 y 2 \(28 min continuos\)/);
+  assert.match(sched.missions[1].horario_efectivo, /rotaciones 2 y 3 \(28 min continuos\).*después de la atención directa previa/i);
+});
+
+test('V2.3.2 omits redundant inicio_y_continuidad, computes exact horario_efectivo, and flags prose contradictions without hiding them', () => {
+  const sources = makeSources({ grades: [1, 2, 3, 4, 5, 6], sessions: 1, minutes: 60, operations: ['PUNTO_DE_PARTIDA'] });
+  const ctx = directContext(sources, []);
+  const v32 = {
+    titulo: 'Medición escolar V2.3.2',
+    proposito: 'Resolver mediciones reales.',
+    producto: 'Croquis escolar.',
+    destinatarios: 'Comunidad escolar.',
+    valoracion: 'Valoración prevista.',
+    alcance_curricular: [1, 2, 3, 4, 5, 6].map(g => ({ pda: `P${g}`, trabajado_en_proyecto: `T${g}`, continuidad_posterior: `C${g}` })),
+    sesiones: [{
+      momento: 'Punto de partida',
+      meta: 'Medir espacios',
+      recursos: ['Reglas', 'Cinta métrica', 'Cuadernos'],
+      inicio: 'Apertura común.',
+      rotaciones: [[1, 2], [3, 4], [5, 6]].map(group => ({
+        directa: group,
+        docente: `Guía a ${group.join(', ')}`,
+        tareas: group.map(g => makeTask(g, [`P${g}`])),
+      })),
+      trabajo_autonomo: [
+        { titulo: 'Comparar longitudes', grados: [1, 2], agrupamiento: 'Parejas', requiere_directa_previa: false, consigna: 'Comparar objetos con palmos.', materiales: ['Cuadernos'], evidencia: 'Dibujo comparativo.', extension: 'Ordenar tres objetos.', apoyo_rezago: 'Objetos concretos.' },
+        { titulo: 'Estimación de lados', grados: [3, 4], agrupamiento: 'Tríos', requiere_directa_previa: false, consigna: 'Estimar longitudes de mesas.', materiales: ['Reglas'], evidencia: 'Tabla de estimación.', extension: 'Verificar con regla.', apoyo_rezago: 'Ejemplo en pizarrón.' },
+        { titulo: 'Croquis preliminar', grados: [5, 6], agrupamiento: 'Equipos', requiere_directa_previa: false, consigna: 'Elaborar croquis después de la explicación del docente sobre escala.', materiales: ['Hojas'], evidencia: 'Croquis inicial.', extension: 'Anotar unidades.', apoyo_rezago: 'Plantilla cuadriculada.' },
+      ],
+      colaboracion: 'Contraste de medidas.',
+      apoyos: 'Reglas y ejemplo visual.',
+      libros: [],
+      cierre: 'Cierre grupal.',
+      avance: 'Primeras mediciones.',
+      producto_parcial: 'Registros.',
+      prepara_siguiente: 'Cierra.',
+    }],
+    instrumento: {
+      titulo: 'Rúbrica V2.3.2',
+      tipo: 'Rúbrica',
+      criterios: [{ criterio: 'Medición', pda: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'], inicial: 'I', en_desarrollo: 'D', logrado: 'L', destacado: 'S' }],
+    },
+  };
+  const assembled = assembleDirect(ctx, randomUUID(), v32);
+  assert.equal(assembled.traceability.contract_version, DIRECT_CONTRACT_V3_2);
+  const s1 = assembled.teacher_presentation.sessions[0];
+  assert.deepEqual(s1.schedule_matrix.map(r => r.minutes), [8, 14, 14, 14, 10]);
+  assert.equal(s1.autonomous_missions[0].inicio_y_continuidad, undefined);
+  assert.match(s1.autonomous_missions[0].horario_efectivo, /rotaciones 2 y 3 \(28 min continuos\)/);
+  assert.match(s1.autonomous_missions[1].horario_efectivo, /rotación 1 \(14 min\) y continúa en 3 \(14 min\)/);
+  assert.match(s1.autonomous_missions[2].horario_efectivo, /rotaciones 1 y 2 \(28 min continuos\)/);
+  assert.ok(assembled.teacher_presentation.direct.observations.some(o => o.includes('Revisar misión M3')));
+  assert.equal(buildMissionScheduleText({ requiere_directa_previa: false }, [2], [14, 14, 14]), 'Activa en rotación 2 (14 min). Inicia tras la apertura común y se mantiene en los bloques sin atención directa.');
 });
