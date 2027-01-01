@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {DIRECT_CATALOG_V6,DIRECT_CATALOG_V6_REVISION} from '../lib/consolidation-r1/direct-catalog-v6.mjs';
 import {verifyDirectSnapshot} from '../supabase/functions/_shared/direct-snapshot-proof.mjs';
 import {randomUUID,randomBytes} from 'node:crypto';
 import {once} from 'node:events';
@@ -171,6 +172,16 @@ function fixture(){
   if(!user)return ok({},401);
   if(p==='/auth/v1/user')return ok({id:user,aud:'authenticated'});
   if(p==='/rest/v1/plan_runs')return ok([...runs.values()].filter(row=>row.user_id===user&&['run_id','status','request_hash','user_id'].every(key=>!url.searchParams.has(key)||'eq.'+row[key]===url.searchParams.get(key))));
+  if(p==='/rest/v1/rpc/direct_catalog_v6_lookup'){
+   if(state.catalogUnavailable)throw Error('Catalogue unavailable after restart');
+   const request=JSON.parse(init.body);
+   return ok({revision:DIRECT_CATALOG_V6_REVISION,options:(state.v6Options??[]).filter(option=>
+    request.p_pda_ids.includes(option.pda_id)&&(!request.p_choices||request.p_choices.some(c=>c.pda_id===option.pda_id&&c.id===option.id)))});
+  }
+  if(p.endsWith('/evaluate-pda-gemini-lab')){
+   state.curriculumCalls=(state.curriculumCalls??0)+1;
+   return ok({candidatesByGrade:Object.fromEntries(pdas.map(row=>[row.grade,[row]]))});
+  }
   if(p.startsWith('/rest/v1/'))return ok(state.catalogUnavailable?[]:catalog[p.split('/').at(-1)]||[]);
   const body=JSON.parse(init.body);
   if(p.endsWith('/initialize-plan-run-v1')){
@@ -220,8 +231,8 @@ function fixture(){
  }});
  return Object.assign(state,{fetchImpl});
 }
-async function start(t,fx){
- const server=createConsolidatedServer({env,fetchImpl:fx.fetchImpl});
+async function start(t,fx,catalog='v5'){
+ const server=createConsolidatedServer({env:{...env,MULTIPLAN_DIRECT_CATALOG:catalog},fetchImpl:fx.fetchImpl});
  server.listen(0,'127.0.0.1');await once(server,'listening');
  const close=()=>{server.closeAllConnections();server.close();};t.after(close);
  const request=(path,body,id,authorization=jwt)=>fetch('http://127.0.0.1:'+server.address().port+path,{method:body?'POST':'GET',headers:{authorization,'content-type':'application/json',...(id?{'x-multiplan-initialization-id':id}:{})},body:body?JSON.stringify(body):undefined});
@@ -430,6 +441,49 @@ test('resume from durable received only, never repeat authoring or accept change
  receipt.input_hash=original;
  assert.equal((await (await resume()).json()).snapshot_persistence?.status,'PERSISTED');
  assert.equal(fx.calls.length,1);
+});
+test('v6 uses approved options only by chosen pair, records version, and reopens Word after rollback to v5',async t=>{
+ const fx=fixture(),id=randomUUID();
+ fx.v6Options=[{id:'resource:test-reference',pda_id:'p1',grade:1,kind:'REFERENCE',book:'Nuestros saberes',
+  title:'Referencia sintética de prueba',summary:'Consulta específica de prueba',category:'nuestros_saberes',
+  printed_start:37,printed_end:38,pdf_start:39,pdf_end:40,pdf_sha256:'a'.repeat(64),
+  relation_type:'NUESTROS_SABERES',correspondence:'PEDAGOGICALLY_VERIFIED_OFFLINE'}];
+ fx.v6Options.push({...fx.v6Options[0],id:'resource:pending',correspondence:'AUTOMATED_PROPOSAL_PENDING_REVIEW'});
+ fx.answer.sesiones[0].libros=[{ref:'L1',modo:'adaptado',adaptacion:'Apoyo a la tarea del primer grado'},
+  {ref:'L99',modo:'adaptado',adaptacion:'Una referencia no autorizada'}];
+ fx.lost=true;
+ const first=await start(t,fx,'v6');
+ assert.equal((await (await first.request('/health')).json()).directCatalog,DIRECT_CATALOG_V6);
+ const retrieve=await (await first.request('/api/retrieve',input)).json();
+ assert.equal(retrieve.candidatesByGrade[1][0].linked_projects.length,1);
+ assert.match(retrieve.candidatesByGrade[1][0].linked_projects[0].catalog_ltg_label,/Referencia de consulta/);
+ assert.equal(retrieve.candidatesByGrade[2][0].catalog_ltg_state,'none');
+ assert.equal(fx.curriculumCalls,1);
+ const posted={...input,ltg:[{pda_id:'p1',project_id:'resource:test-reference',name:'Páginas inventadas 999'}]};
+ const response=await first.request('/api/gemini-plan',posted,id);
+ assert.equal((await response.json()).code,'DIRECT_TRANSPORT_UNCERTAIN');
+ first.close();
+ fx.catalogUnavailable=true;
+ const {request}=await start(t,fx,'v5');
+ const resume=await request('/api/v0125/unified-plan',{plan_run_mode:'RESUME',run_id:id},id);
+ assert.equal(resume.status,200);
+ const plan=(await resume.json()).plan;
+ assert.equal(plan.curriculum_catalog.version,DIRECT_CATALOG_V6);
+ assert.equal(plan.teacher_count,1);
+ assert.equal(plan.ltg_use.length,1);
+ assert.match(plan.ltg_use[0].usage,/37–38/);
+ assert.equal(fx.calls.length,1);
+ const bytes=Buffer.byteLength(JSON.stringify(fx.calls[0]));
+ assert.doesNotMatch(JSON.stringify(fx.calls[0]),/Páginas inventadas|resource:pending|aaaaaaa/);
+ t.diagnostic('provider body v6 one selected unit: '+bytes+' bytes');
+ const history=await (await request('/api/history/'+id)).json();
+ assert.equal(history.model_output_json.curriculum_catalog.revision,DIRECT_CATALOG_V6_REVISION);
+ const word=await request('/api/export/docx',{plan:history.model_output_json,canonical_plan_hash:history.canonical_plan_hash});
+ assert.equal(word.status,200);
+ const xml=await (await JSZip.loadAsync(await word.arrayBuffer(),{checkCRC32:true})).file('word/document.xml').async('string');
+ assert.match(xml,/Referencia sintética de prueba/);
+ assert.match(xml,/37–38/);
+ assert.doesNotMatch(xml,/L99|Páginas inventadas/);
 });
 test('receipt ACK loss is safely resumed, but a committed dispatch without delivery is never repeated',async t=>{
  const fx=fixture(),id=randomUUID(),{request}=await start(t,fx);

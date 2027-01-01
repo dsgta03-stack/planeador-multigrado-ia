@@ -37,8 +37,12 @@ const ALLOWED_STATUSES = new Set([
   "NO_VERIFIABLE_CORRESPONDENCE",
 ]);
 
-function sha256File(p) {
-  return crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
+function verifyFileSha256(p, expected) {
+  const bytes=fs.readFileSync(p);
+  const hash=value=>crypto.createHash("sha256").update(value).digest("hex");
+  // Published blobs include both line-ending conventions. Keep their original digests.
+  const lf=bytes.toString("utf8").replace(/\r\n/g,"\n");
+  assert.ok([bytes,lf,lf.replace(/\n/g,"\r\n")].some(value=>hash(value)===expected),p);
 }
 
 function loadV5Shards(subdir) {
@@ -70,16 +74,16 @@ test("catalog-v6-manifest.json exists, validates all shard SHA-256 hashes, and r
 
   // Validate schema file hash
   const schemaPath = path.join(__dirname, m.schema_file.file);
-  assert.equal(sha256File(schemaPath), m.schema_file.sha256);
+  verifyFileSha256(schemaPath, m.schema_file.sha256);
 
   // Validate source LTG library manifest hash
   const ltgPath = path.resolve(__dirname, m.source_ltg_library_manifest.file);
-  assert.equal(sha256File(ltgPath), m.source_ltg_library_manifest.sha256);
+  verifyFileSha256(ltgPath, m.source_ltg_library_manifest.sha256);
 
   for (const sh of m.shards) {
     const full = path.join(__dirname, sh.file);
     assert.ok(fs.existsSync(full), `Missing shard ${sh.file}`);
-    assert.equal(sha256File(full), sh.sha256, `SHA mismatch for ${sh.file}`);
+    verifyFileSha256(full, sh.sha256);
     assert.ok(sh.size_bytes < 15 * 1024 * 1024, `Shard too large for GitHub: ${sh.file} (${sh.size_bytes})`);
   }
 });
