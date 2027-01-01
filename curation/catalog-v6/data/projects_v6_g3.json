@@ -1,0 +1,3471 @@
+{
+  "schema_version": "CATALOG-V6-PROJECTS",
+  "grade": 3,
+  "rows": [
+    {
+      "project_id": "F4-LTG-3-AUL-001",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "¡Gotita a gotita, se acaba la agüita!",
+      "pages_printed": {
+        "start": 10,
+        "end": 25
+      },
+      "pages_pdf": {
+        "start": 9,
+        "end": 24
+      },
+      "page_offset_applied": -1,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, realizarás un cartel informativo sobre estrategias para el cuidado del agua en tu comunidad y lo compartirás mediante una exposición. De esta manera, pondrás en práctica las pautas para el diálogo, la argumentación y la toma de acuerdos.",
+        "product_extracted": "realizarás un cartel informativo sobre estrategias para el cuidado del agua en tu comunidad y lo compartirás mediante una exposición.",
+        "opening_questions_extracted": [
+          "¿Qué hace que me mueva?"
+        ],
+        "related_contents_cleaned": [
+          "Diálogo para la toma de acuerdos y el intercambio de puntos de vista."
+        ],
+        "extracted_chars_in_slice": 16756,
+        "removed_editorial_credits": [
+          "Luis Antonio Moreno Aguayo, nayarit",
+          "HEADER_TAIL:11\nEscenario aula\nJuan motiva a su comunidad de aula a cuidar \nel agua de la escuela porque también escasea \ny a menudo ",
+          "Autora:\nMaribel Landois Rubio"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-002",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "Tu historia de transformación",
+      "pages_printed": {
+        "start": 26,
+        "end": 41
+      },
+      "pages_pdf": {
+        "start": 28,
+        "end": 43
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, conocerás historias de distintas culturas que promueven el cuidado de la naturaleza y escribirás una narración que contribuya a concientizar a la comunidad de aula sobre un problema ambiental de tu localidad.",
+        "product_extracted": "conocerás historias de distintas culturas que promueven el cuidado de la naturaleza y escribirás una narración que contribuya a concientizar a la comunidad de aula sobre un problema ambiental de tu",
+        "opening_questions_extracted": [
+          "¿qué es arte?",
+          "¿Para qué crees que sirva el arte?",
+          "¿Crees que pueda ayudar a mejorar un lugar o las formas de pensar?",
+          "¿A qué lenguaje artístico corresponde cada opción que señalaron?"
+        ],
+        "related_contents_cleaned": [
+          "Narración de sucesos del pasado y del presente."
+        ],
+        "extracted_chars_in_slice": 18483,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:29\nEscenario aula\n1. En asamblea, y con ayuda de su maestra o maestro, \nlean en voz alta el siguiente fragmento: \nElena ",
+          "Autora:\nNadia Lorena Sarabia Barraza"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [
+          "PURPOSE_TRUNCATED"
+        ],
+        "defects_repaired": [
+          "PURPOSE_TRUNCATED",
+          "PURPOSE_RECOVERED_FROM_PDF"
+        ],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-003",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "Dime qué comes y te diré quién eres",
+      "pages_printed": {
+        "start": 42,
+        "end": 57
+      },
+      "pages_pdf": {
+        "start": 44,
+        "end": 59
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, realizarás una investigación sobre la alimentación de tus compañeras y compañeros de grupo. Después, buscarás información en diversas fuentes para realizar un cartel y difundir los resultados.",
+        "product_extracted": "realizarás una investigación sobre la alimentación de tus compañeras y compañeros de grupo.",
+        "opening_questions_extracted": [
+          "¿qué significa?",
+          "¿lo que comes influye en tu salud?",
+          "¿lo que comemos se refleja en nuestro cuerpo?",
+          "¿Tu lonche fue preparado en casa o comprado?"
+        ],
+        "related_contents_cleaned": [
+          "Comprensión y producción de textos discontinuos para organizar actividades y ordenar información."
+        ],
+        "extracted_chars_in_slice": 16995,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:45\nEscenario aula\n3. De manera individual, pero sin olvidar \nla opinión de los demás, si notas que \ntu alimentación no e",
+          "Autora:\nMercedes Verónica Andrade Dávila Maestra frente a grupo Escuela Fundadores Mexicanos"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-004",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "¡Viaja a través de la cultura y el arte!",
+      "pages_printed": {
+        "start": 58,
+        "end": 73
+      },
+      "pages_pdf": {
+        "start": 60,
+        "end": 75
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, tendrás la oportunidad de explorar y conocer diferentes manifestaciones culturales y artísticas de tu comunidad o de algún lugar que te interese. A través de la elaboración de un collage de imágenes, demostrarás los aspectos culturales y artísticos que habrás descubierto en tu investigación y que representen a tu comunidad o al lugar que hayas elegido explorar.",
+        "product_extracted": "tendrás la oportunidad de explorar y conocer diferentes manifestaciones culturales y artísticas de tu comunidad o de algún lugar que te interese.",
+        "opening_questions_extracted": [
+          "¿Qué se representa en estas imágenes?",
+          "¿Cuál crees que es el tema de cada imagen?",
+          "¿Qué emociones o sentimientos transmiten las imágenes?",
+          "¿Cómo se relacionan las imágenes con la vida real?"
+        ],
+        "related_contents_cleaned": [
+          "Reconocimiento y reflexión sobre el uso de elementos de los lenguajes artísticos, en manifestaciones culturales y artísticas de la comunidad y del resto del mundo."
+        ],
+        "extracted_chars_in_slice": 12346,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:61\nEscenario aula\nAlgunas personas utilizan lenguajes \nartísticos para expresarse; unas \ncrean figuras tridimensionales ",
+          "Autor:\nHéctor Hideroa García"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-005",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "¡Valora la diversidad! Por el respeto a las diferencias",
+      "pages_printed": {
+        "start": 74,
+        "end": 85
+      },
+      "pages_pdf": {
+        "start": 76,
+        "end": 87
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, aprenderán a realizar exposiciones sobre el tema de la discapacidad auditiva mediante diversos materiales que ayuden a informar y sensibilizar a las personas sobre este tema.",
+        "product_extracted": "aprenderán a realizar exposiciones sobre el tema de la discapacidad auditiva mediante diversos materiales que ayuden a informar y sensibilizar a las personas sobre este tema.",
+        "opening_questions_extracted": [
+          "¿Sobre qué temas pueden desarrollarse las exposiciones?",
+          "¿Qué le corresponde hacer al expositor?",
+          "¿Qué le corresponde hacer a la audiencia?",
+          "¿Qué observan en cada una de las imágenes?"
+        ],
+        "related_contents_cleaned": [
+          "Exposición sobre temas diversos."
+        ],
+        "extracted_chars_in_slice": 11092,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:77\nEscenario aula\na) ¿Qué discapacidad tiene Valeria?\n \nb) ¿Qué actividades realiza?\n \nc) ¿Cómo se comunica con las demá",
+          "Autor:\nFrancisco Vargas Licona"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-006",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "Libros cartoneros para contar historias diferentes",
+      "pages_printed": {
+        "start": 86,
+        "end": 101
+      },
+      "pages_pdf": {
+        "start": 88,
+        "end": 103
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, elaborarás un libro cartonero a partir de la previa selección de textos y la experimentación con distintos materiales como cartón reciclado, telas, así como con el uso de puntos, líneas, texturas, formas, colores e imágenes.",
+        "product_extracted": "elaborarás un libro cartonero a partir de la previa selección de textos y la experimentación con distintos materiales como cartón reciclado, telas, así como con el uso de puntos, líneas, texturas",
+        "opening_questions_extracted": [
+          "¿Les gustaría tener su propio Tendedero de libros?",
+          "¿Qué te llama la atención del libro?",
+          "¿De qué crees que se trate?"
+        ],
+        "related_contents_cleaned": [
+          "Experimentación con elementos visuales y sonoros en producciones colectivas artísticas."
+        ],
+        "extracted_chars_in_slice": 14795,
+        "removed_editorial_credits": [
+          "Lavinia Cabrera Sandoval, tabasco",
+          "Alexander Felipe Hernández Flores, puebla",
+          "HEADER_TAIL:89\nEscenario aula\n2. De manera individual, y sin olvidar que \neres parte de una comunidad, consigue \nmateriales de reúso",
+          "Autor:\nMiguel Alberto Catalán Briones"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-007",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "¿Qué hace que me mueva?",
+      "pages_printed": {
+        "start": 102,
+        "end": 115
+      },
+      "pages_pdf": {
+        "start": 104,
+        "end": 117
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto por indagación, junto con estudiantes de tu comunidad de aula, elaborarás Cartas pictóricas del cuerpo humano con la intención de reconocer algunos movimientos y cómo realizarlos de forma segura.",
+        "product_extracted": "junto con estudiantes de tu comunidad de aula, elaborarás Cartas pictóricas del cuerpo humano con la intención de reconocer algunos movimientos y cómo realizarlos de forma segura.",
+        "opening_questions_extracted": [
+          "¿Qué hace que me mueva?"
+        ],
+        "related_contents_cleaned": [
+          "Estructura y funcionamiento del cuerpo humano: sistemas locomotor y digestivo, así como prácticas para su cuidado, desde su contexto sociocultural."
+        ],
+        "extracted_chars_in_slice": 11518,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:103\nEscenario aula\n2. De manera individual, pero sin olvidar \nque eres parte de una comunidad, haz \nlo que se indica. \na",
+          "Autora:\nMaría Luisa Ibarra Ibarra"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-008",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "Somos diferentes, pero jugamos juntos",
+      "pages_printed": {
+        "start": 116,
+        "end": 131
+      },
+      "pages_pdf": {
+        "start": 118,
+        "end": 133
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto por indagación, con integrantes de tu comunidad de aula, reconocerás las diferencias y similitudes de los órganos sexuales entre niñas y niños, promoviendo el autocuidado. Construirás un Semáforo preventivo para el cuidado mutuo ante situaciones en las que sientas incomodidad con los comportamientos de otras personas.",
+        "product_extracted": "Semáforo preventivo para el cuidado mutuo y el autocuidado ante situaciones incómodas.",
+        "opening_questions_extracted": [
+          "¿qué les parece si para saber cómo se llaman los órganos sexuales externos y el cuidado que deben tener con ellos, realizamos un proyecto con los demás integrantes de la comunidad de aula?",
+          "¿cuál será la diferencia principal entre ellos?"
+        ],
+        "related_contents_cleaned": [
+          "Estructura y funcionamiento del cuerpo humano: sistema sexual; cambios en la pubertad e implicaciones socioculturales."
+        ],
+        "extracted_chars_in_slice": 13344,
+        "removed_editorial_credits": [
+          "Raquel García Aguirre, ciudad de méxico",
+          "HEADER_TAIL:119\nEscenario aula\nb) En asamblea de aula, y con ayuda de su \nmaestra o maestro, elaboren un listado \nde cada una de las",
+          "Autor:\nArturo Edgar Pérez Suasnávar"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-009",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "Creando/preparar alimentos sanos",
+      "pages_printed": {
+        "start": 132,
+        "end": 149
+      },
+      "pages_pdf": {
+        "start": 134,
+        "end": 151
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto por indagación, con tu comunidad de aula, explorarás diversos alimentos de tu localidad y conocerás de qué tipo son. Los ubicarás en el Plato del Bien Comer y escogerás algunos para la elaboración de una Barra nutritiva.",
+        "product_extracted": "con tu comunidad de aula, explorarás diversos alimentos de tu localidad y conocerás de qué tipo son.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Alimentación saludable, con base en el Plato del Bien Comer, así como prácticas culturales y la toma de decisiones encaminadas a favorecer la salud y el medio ambiente y la economía familiar."
+        ],
+        "extracted_chars_in_slice": 13556,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:135\nEscenario aula\nIndagamos\n1. De manera colectiva y solidaria, formen \npequeñas comunidades.\n2. Pónganse de acuerdo pa",
+          "Autora:\nMaría Silva Hernández Domínguez"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-010",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "La fuerza musical en movimiento",
+      "pages_printed": {
+        "start": 150,
+        "end": 163
+      },
+      "pages_pdf": {
+        "start": 152,
+        "end": 165
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto por indagación, con integrantes de tu comunidad de aula, experimentarás el cambio de la posición y la forma de los objetos para construir instrumentos musicales que aprovechen el cambio en las propiedades físicas de los objetos y del movimiento.",
+        "product_extracted": "con integrantes de tu comunidad de aula, experimentarás el cambio de la posición y la forma de los objetos para construir instrumentos musicales que aprovechen el cambio en las propiedades físicas de",
+        "opening_questions_extracted": [
+          "¿Vendrá su grupo musical favorito al aula?"
+        ],
+        "related_contents_cleaned": [
+          "Efectos de la aplicación de fuerzas y del calor sobre los objetos."
+        ],
+        "extracted_chars_in_slice": 13647,
+        "removed_editorial_credits": [
+          "Brenda Flores Ramírez, puebla",
+          "HEADER_TAIL:153\nEscenario aula\nIndagamos \n¿Cómo producir sonidos con el \nmovimiento?\nUn objeto no se mueve por sí solo, es necesario",
+          "Autora:\nSandra Bonilla Meza Especialista en didáctica de la física"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-011",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "¡Un pasado muy dulce que nos une está en peligro!",
+      "pages_printed": {
+        "start": 164,
+        "end": 175
+      },
+      "pages_pdf": {
+        "start": 166,
+        "end": 177
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, conocerás algunas prácticas de crianza, cuidado y protección que los pueblos originarios aún realizan para preservar a la abeja melipona debido a su relevante función polinizadora en la producción de plantas y frutos. Además, participarás en la creación de un Rincón ecológico.",
+        "product_extracted": "Además, participarás en la creación de un Rincón ecológico.",
+        "opening_questions_extracted": [
+          "¿quiénes son los polinizadores?",
+          "¿Por qué creen que don Miguel es el único que tiene mangos en venta?",
+          "¿Qué son los polinizadores y qué importancia tienen en la producción de plantas y frutos como los mangos?"
+        ],
+        "related_contents_cleaned": [
+          "Valoración de los ecosistemas: características del territorio como espacio de vida y las interacciones de la comunidad con los ecosistemas, para su preservación responsable y sustentable."
+        ],
+        "extracted_chars_in_slice": 10969,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:167\nEscenario aula\nLe mencionó un ejemplo que describe muy \nbien estas prácticas: el de la abeja melipona, \ncuya crianza",
+          "Autora:\nNorma Guadalupe Rivero Turriza"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-012",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "Mis primeros pasos en la conservación: el croquis de mi comunidad",
+      "pages_printed": {
+        "start": 176,
+        "end": 185
+      },
+      "pages_pdf": {
+        "start": 178,
+        "end": 187
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, realizarás un mapeo comunitario en tu salón de clases para recuperar la memoria colectiva y los saberes de personas mayores sobre el territorio y las actividades de la comunidad.",
+        "product_extracted": "realizarás un mapeo comunitario en tu salón de clases para recuperar la memoria colectiva y los saberes de personas mayores sobre el territorio y las actividades de la comunidad.",
+        "opening_questions_extracted": [
+          "¿por qué dejaron de tomar agua del pozo?"
+        ],
+        "related_contents_cleaned": [
+          "Representaciones cartográficas de la localidad y/o comunidad; su ubicación dentro de la entidad y del país, con relación al conocimiento, función y cuidados de los ecosistemas como sustento de la vida."
+        ],
+        "extracted_chars_in_slice": 9131,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:177 Escenario aula contaminación del agua de los arroyos, los ríos y del suelo.",
+          "HEADER_TAIL:177\nEscenario aula\ncontaminación del agua de los arroyos, los \nríos y del suelo. Esta situación tiene efectos \ndañinos e",
+          "Autora:\nElsa Antonia Pérez Paredes"
+        ],
+        "purpose_source": "partial_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [
+          "PURPOSE_CREDIT"
+        ],
+        "defects_repaired": [
+          "PURPOSE_CREDIT"
+        ],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-013",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "Mi derecho a un trato digno, sin explotación ni abuso de cualquier tipo",
+      "pages_printed": {
+        "start": 186,
+        "end": 199
+      },
+      "pages_pdf": {
+        "start": 188,
+        "end": 201
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, realizarás un Fanzine de la protección. En él mostrarás algunas situaciones que representan riesgos para tu integridad física y mental.",
+        "product_extracted": "realizarás un Fanzine de la protección.",
+        "opening_questions_extracted": [
+          "¿Qué opinan de los abusos, agresiones y burlas que sufre Florita?",
+          "¿Alguna vez han sido víctimas, como Florita o han sido testigos de abusos y maltrato a otros estudiantes?",
+          "¿Se han burlado y le han puesto apodos a otros estudiantes?",
+          "¿por qué lo han hecho?"
+        ],
+        "related_contents_cleaned": [
+          "El derecho a la protección de la integridad propia y la de todas las personas, reconociendo situaciones de riesgo, como el maltrato, el abuso, bullying o la explotación de tipo sexual y la importancia de su prevención, al conocer las instancias para solicitar ayuda y/o denunciar."
+        ],
+        "extracted_chars_in_slice": 12531,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:189\nEscenario aula\nUna de las habilidades que te será útil para \nprotegerte de cualquier abuso o maltrato es \nidentifica",
+          "Autora:\nYadira Resa Alvarez"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-014",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "Niñas y niños contra los estereotipos de género",
+      "pages_printed": {
+        "start": 200,
+        "end": 211
+      },
+      "pages_pdf": {
+        "start": 202,
+        "end": 213
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, conocerás qué son los estereotipos de género y participarás en la elaboración de la Pared de la igualdad con frases que promuevan una convivencia igualitaria y pacífica.",
+        "product_extracted": "conocerás qué son los estereotipos de género y participarás en la elaboración de la Pared de la igualdad con frases que promuevan una convivencia igualitaria y pacífica.",
+        "opening_questions_extracted": [
+          "¿Los hombres y las mujeres pueden usar las mismas prendas de ropa?",
+          "¿Los hombres y las mujeres pueden realizar las mismas actividades?",
+          "¿A qué se debe que ciertas prendas de ropa, acciones o profesiones se consideran sólo para las mujeres o para los hombres?"
+        ],
+        "related_contents_cleaned": [
+          "Situaciones de discriminación en el aula, la escuela, la comunidad, la entidad y el país, sobre la diversidad de género, cultural, étnica, lingüística, social, así como sobre rasgos físicos, desarrollo cognitivo y barreras de aprendizaje, y participación en ámbitos de convivencia, para la promoción de ambientes igualitarios, de respeto a la dignidad humana y a los derechos de todas las personas."
+        ],
+        "extracted_chars_in_slice": 8967,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:203\nEscenario aula\n1. Reunidos con la comunidad que conformaron, \nobserven el siguiente esquema: \nRecolectamos\nEl sexo e",
+          "Autor:\nAmado Vargas Pérez"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-015",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "Agricultores de la cultura de la paz",
+      "pages_printed": {
+        "start": 212,
+        "end": 219
+      },
+      "pages_pdf": {
+        "start": 214,
+        "end": 221
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, crearás el Árbol de la paz en tu salón de clases para promover la cultura de paz, reconociendo la importancia de la convivencia y participación escolar.",
+        "product_extracted": "crearás el Árbol de la paz en tu salón de clases para promover la cultura de paz, reconociendo la importancia de la convivencia y participación escolar.",
+        "opening_questions_extracted": [
+          "¿Por qué creen que, a veces, los estudiantes no participan en clase?",
+          "¿Cómo creen que participar en el salón de clases ayuda a su desarrollo y aprendizaje?",
+          "¿Qué es participar de manera respetuosa?",
+          "¿Qué es convivir sin violencia?"
+        ],
+        "related_contents_cleaned": [
+          "La construcción colectiva de la paz: situaciones que generan diferencias y conflictos que afectan la convivencia entre las personas y grupos de pertenencia, causas y formas de resolverlo a través del diálogo, la comunicación y la empatía, para contribuir a la convivencia y la resolución de conflictos sin violencia."
+        ],
+        "extracted_chars_in_slice": 6597,
+        "removed_editorial_credits": [
+          "Vanessa Roldán García, estado de méxico",
+          "HEADER_TAIL:215\nEscenario aula\nOrganizamos la experiencia\n2. Escriban sus respuestas. \n \n \n \n \n \n \nÁrbol de la paz\nPara llevar a cab",
+          "Autora:\nEdith Del Angel Hernández"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-016",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "Los símbolos que me dan identidad",
+      "pages_printed": {
+        "start": 220,
+        "end": 233
+      },
+      "pages_pdf": {
+        "start": 222,
+        "end": 235
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, disfrutarás de un Chocolate literario para compartir narraciones sobre las costumbres y tradiciones que vives con tu familia. De esta manera, reconocerás los diferentes símbolos que se manifiestan en ellas y que forman parte de lo que te identifica a ti y a tu comunidad de aula como parte de la comunidad, la entidad y el país.",
+        "product_extracted": "disfrutarás de un Chocolate literario para compartir narraciones sobre las costumbres y tradiciones que vives con tu familia.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Origen histórico de algunos símbolos (territorio, lugares sagrados, figuras y colores, banderas, escudos, himnos, entre otros), que identifican a las comunidades, pueblos, la entidad y a México como país, en tanto referentes que dan sentido de identidad y pertenencia."
+        ],
+        "extracted_chars_in_slice": 12005,
+        "removed_editorial_credits": [
+          "Contreras Godínez, sinaloa",
+          "Angélica Yadira Martínez Bustamante, jalisco",
+          "HEADER_TAIL:223\nEscenario aula\nSe dice que sólo los humanos podemos \ncrear símbolos para comunicarnos; en ellos \nsustentamos la cult",
+          "Autora:\nAlicia Salvador Castillo"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-017",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "¡Uno, dos, tres, por mí y por toda mi familia!",
+      "pages_printed": {
+        "start": 234,
+        "end": 245
+      },
+      "pages_pdf": {
+        "start": 236,
+        "end": 247
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, reconocerás que cada familia es diferente. Además, elaborarás un Tendedero familiar con tu comunidad de aula para valorar la importancia de las familias durante el desarrollo personal.",
+        "product_extracted": "Tendedero familiar para reconocer la diversidad y valorar la importancia de las familias en el desarrollo personal.",
+        "opening_questions_extracted": [
+          "¿Cómo son las familias?",
+          "¿Qué características tienen las familias de las imágenes?",
+          "¿En qué se parece tu familia a las que viste en las imágenes?",
+          "¿en qué es distinta?"
+        ],
+        "related_contents_cleaned": [
+          "Las familias como espacio de protección, cuidado, afecto y sustento para el desarrollo personal."
+        ],
+        "extracted_chars_in_slice": 12696,
+        "removed_editorial_credits": [
+          "Belén Izel Nopal Alvarado, estado de méxico",
+          "HEADER_TAIL:239\nEscenario aula\n\t➦ Para saber más \nsobre los cuidados \nafectivos y los \nvalores, consulta \nNuestros saberes: \nLibro p",
+          "Autora:\nKarina Abigail Chávez González Directora en la Escuela Primaria Confederación Nacional Campesina"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-018",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "Clasificamos, reducimos y reutilizamos",
+      "pages_printed": {
+        "start": 246,
+        "end": 263
+      },
+      "pages_pdf": {
+        "start": 248,
+        "end": 265
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, identificarás que el desmedido consumo de productos ha aumentado la cantidad de basura. Además, junto con tu comunidad de aula, realizarás una Campaña informativa sobre la importancia del consumo responsable.",
+        "product_extracted": "Además, junto con tu comunidad de aula, realizarás una Campaña informativa sobre la importancia del consumo responsable.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Impacto de las actividades humanas en la naturaleza y en la salud.",
+          "La escuela como espacio de convivencia, colaboración y aprendizaje."
+        ],
+        "extracted_chars_in_slice": 15453,
+        "removed_editorial_credits": [
+          "Ricardo Álvarez Gutiérrez, chiapas",
+          "HEADER_TAIL:246 \n\n \nEscenario aula\n247\n2. En tu cuaderno, escribe cuál es el problema \nque se presenta en cada una de las imágenes. ",
+          "Autor:\nJosé Daniel Espinosa Salazar"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-019",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "Libro cartonero para reconocer quiénes somos",
+      "pages_printed": {
+        "start": 264,
+        "end": 279
+      },
+      "pages_pdf": {
+        "start": 266,
+        "end": 281
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, construirás un Libro cartonero que te ayudará a reconocer tus necesidades y características sociales, motrices, cognitivas y afectivas, así como las de tus compañeras y compañeros para generar vínculos afectivos y de identidad. Txin y k’wal.",
+        "product_extracted": "construirás un Libro cartonero que te ayudará a reconocer tus necesidades y características sociales, motrices, cognitivas y afectivas, así como las de tus compañeras y compañeros para generar",
+        "opening_questions_extracted": [
+          "¿Has leído o escuchado alguna de estas palabras?",
+          "¿te gustaría saber sus significados?",
+          "¿qué significan?",
+          "¿Qué similitudes y diferencias encuentras con la vestimenta de las niñas y los niños mames?"
+        ],
+        "related_contents_cleaned": [
+          "Formas de ser, pensar, actuar y relacionarse."
+        ],
+        "extracted_chars_in_slice": 16362,
+        "removed_editorial_credits": [
+          "Elí Fabián López López, guerrero",
+          "HEADER_TAIL:267\nEscenario aula\nIdentificamos necesidades para definir el servicio\nUna vez identificadas las características sociales",
+          "Autor:\nSady Leyvi Pérez López Maestro frente a grupo, Escuela Primaria Niño Artillero c h i a pa s"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-020",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "Decidimos y convivimos",
+      "pages_printed": {
+        "start": 280,
+        "end": 293
+      },
+      "pages_pdf": {
+        "start": 282,
+        "end": 295
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, elaborarás un Manual ilustrado que guiará a tus compañeros y a ti en la toma de decisiones asertivas y en el uso de su pensamiento divergente y estratégico para resolver problemas de su vida diaria en el aula.",
+        "product_extracted": "elaborarás un Manual ilustrado que guiará a tus compañeros y a ti en la toma de decisiones asertivas y en el uso de su pensamiento divergente y estratégico para resolver problemas de su vida diaria",
+        "opening_questions_extracted": [
+          "¿Cuál fue la situación que se presentó entre los personajes?",
+          "¿Qué hicieron para resolver su problema?",
+          "¿Qué harían si estuvieran en una situación similar?",
+          "¿Cómo llegaron a acuerdos entre los integrantes de sus pequeñas comunidades?"
+        ],
+        "related_contents_cleaned": [
+          "Pensamiento lúdico, estratégico y creativo."
+        ],
+        "extracted_chars_in_slice": 15391,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:285\nEscenario aula\n9. Con ayuda de algún adulto de tu familia, \ninvestiga en las bibliotecas de Aula, Escolar, \npública ",
+          "Autora:\nAlejandra Quetzali Heredia Getino Maestra de la Escuela Normal Fronteriza ba ja c a l i f o r n i a"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-021",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "Siento, pienso, decido",
+      "pages_printed": {
+        "start": 294,
+        "end": 311
+      },
+      "pages_pdf": {
+        "start": 296,
+        "end": 313
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, realizarás una Galería de arte en comunidad de aula. Representarás situaciones, sensaciones y expresiones de afecto que agradan y desagradan, así como formas de poner límites ante situaciones incómodas.",
+        "product_extracted": "realizarás una Galería de arte en comunidad de aula.",
+        "opening_questions_extracted": [
+          "¿Todxs sintieron desagrado por los mismos objetos o materiales?",
+          "¿En qué coincidieron casi todxs?",
+          "¿por qué consideran que fue así?",
+          "¿Qué hacen normalmente cuando alguna sensación les desagrada?"
+        ],
+        "related_contents_cleaned": [
+          "Educación Integral en Sexualidad.",
+          "Los afectos y su influencia en el bienestar.",
+          "Reflexión y uso de los lenguajes artísticos, para recrear experiencias estéticas que tienen lugar en la vida cotidiana."
+        ],
+        "extracted_chars_in_slice": 16704,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:297\nEscenario aula\n1. De manera individual, sin olvidar que eres \nparte de una comunidad, escribe algunas \nformas como t",
+          "Autora:\nSara Esther León Togo"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-AUL-022",
+      "grade": 3,
+      "book": "Proyectos de Aula",
+      "book_category": "proyectos_de_aula",
+      "scenario": "Aula",
+      "name": "Hablemos de higiene en el salón de clases",
+      "pages_printed": {
+        "start": 312,
+        "end": 325
+      },
+      "pages_pdf": {
+        "start": 314,
+        "end": 327
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3°_Proyectos de Aula.pdf",
+      "pdf_sha256_prefix": "c83d3a1ae631",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-964-7",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "Durante este proyecto de aprendizaje servicio, conocerás la importancia de contar con buenos hábitos de higiene para cuidar tu salud y elaborarás un Botiquín de higiene para favorecer dichos hábitos en el salón de clases.",
+        "product_extracted": "Botiquín de higiene para favorecer hábitos de higiene y cuidado de la salud en el salón.",
+        "opening_questions_extracted": [
+          "¿Qué acción consideran más importante?",
+          "¿Cuál creen que es la menos importante?",
+          "¿Por qué creen que se enfermaron más estudiantes?",
+          "¿Cómo se pudo haber evitado el contagio?"
+        ],
+        "related_contents_cleaned": [
+          "Higiene para una vida saludable."
+        ],
+        "extracted_chars_in_slice": 15015,
+        "removed_editorial_credits": [
+          "Tania Villanueva López, puebla",
+          "HEADER_TAIL:315\nEscenario aula\nEn el ambiente puede haber bacterias y \nvirus causantes de enfermedades infecciosas \ny contagiosas. L",
+          "Autora:\nLaura Cerro Bata Estudiante de la Licenciatura en Pedagogía e s ta d o d e m é x i c o"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-001",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "¡Descubro las historias de mi comunidad!",
+      "pages_printed": {
+        "start": 10,
+        "end": 19
+      },
+      "pages_pdf": {
+        "start": 9,
+        "end": 18
+      },
+      "page_offset_applied": -1,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, conocerás la función principal y las características de la narración para elaborar un cuento propio con el cual recopilarás las historias de tu comunidad que podrás difundir a través de una tertulia.",
+        "product_extracted": "conocerás la función principal y las características de la narración para elaborar un cuento propio con el cual recopilarás las historias de tu comunidad que podrás difundir a través de una tertulia.",
+        "opening_questions_extracted": [
+          "¿Cómo hacemos ladrillos con residuos?",
+          "¿A dónde pertenezco?"
+        ],
+        "related_contents_cleaned": [
+          "Narración de sucesos del pasado y del presente."
+        ],
+        "extracted_chars_in_slice": 10095,
+        "removed_editorial_credits": [
+          "Autora: Beatriz Angélica Cid Osorio Maestra frente a grupo Escuela Primaria Diego Rivera puebla",
+          "Jodselin Hernández Falcón, estado de méxico",
+          "HEADER_TAIL:11 Escenario comunitario a) ¿Cuáles son las historias que forman parte de su comunidad?",
+          "Idaly Frescas Flores, chihuahua",
+          "HEADER_TAIL:11\nEscenario comunitario\na) ¿Cuáles son las historias que forman parte de su \ncomunidad?\n \nb) ¿Quiénes participan en esa",
+          "Autora:\nBeatriz Angélica Cid Osorio"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [
+          "PURPOSE_CREDIT"
+        ],
+        "defects_repaired": [
+          "PURPOSE_CREDIT"
+        ],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-002",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Una historia extraordinaria",
+      "pages_printed": {
+        "start": 20,
+        "end": 31
+      },
+      "pages_pdf": {
+        "start": 22,
+        "end": 33
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, realizarás un recorrido a través del tiempo y, con ello, escribirás un relato de la historia de tu comunidad para establecer el antes y el después de su transformación. Finalmente, expondrás en un foro escolar la historia de tu comunidad.",
+        "product_extracted": "realizarás un recorrido a través del tiempo y, con ello, escribirás un relato de la historia de tu comunidad para establecer el antes y el después de su transformación.",
+        "opening_questions_extracted": [
+          "¿Alguna vez has explorado la historia de tu comunidad?",
+          "¿Cuáles crees que son las historias y anécdotas que se han transmitido de generación en generación en tu comunidad?"
+        ],
+        "related_contents_cleaned": [
+          "Narración de sucesos del pasado y del presente.",
+          "Sentido de pertenencia, identidad personal y social."
+        ],
+        "extracted_chars_in_slice": 10281,
+        "removed_editorial_credits": [
+          "Debbie Vieyra Laguna, baja california",
+          "HEADER_TAIL:21\nEscenario comunitario\n2. Observen la imagen de la comunidad y comenten en qué \nse parece a la suya.\n3. Con ayuda de s",
+          "Autora:\nNicandra Lagunes Castillo"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-003",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Álbum de mi comunidad",
+      "pages_printed": {
+        "start": 32,
+        "end": 47
+      },
+      "pages_pdf": {
+        "start": 34,
+        "end": 49
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, elaborarás, junto con tus compañeros y compañeras, un álbum para describir a diversas personas que forman parte de tu comunidad.",
+        "product_extracted": "elaborarás, junto con tus compañeros y compañeras, un álbum para describir a diversas personas que forman parte de tu comunidad.",
+        "opening_questions_extracted": [
+          "¿Cómo eres tú?",
+          "¿Cómo son los integrantes de tu familia?",
+          "¿Cómo son quienes habitan en tu barrio o comunidad?",
+          "¿Cómo es el lugar donde vives?"
+        ],
+        "related_contents_cleaned": [
+          "Descripción de personas, lugares, hechos y procesos."
+        ],
+        "extracted_chars_in_slice": 11520,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:35\nEscenario comunitario\nLo que haremos \n1. Ya que has escrito acerca de las peculiaridades de tu \ncomunidad y las perso",
+          "Autor:\nJoaquín Octavio Nájera Utrilla"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-004",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Mi amigo el ajolote",
+      "pages_printed": {
+        "start": 48,
+        "end": 57
+      },
+      "pages_pdf": {
+        "start": 50,
+        "end": 59
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, realizarás una escultura de ajolote y un cartel informativo donde expondrás algunas soluciones y acciones para evitar su extinción. También, participarás en pláticas formales e informales de acuerdo con las reglas propias de la conversación; plantearás y responderás preguntas.",
+        "product_extracted": "realizarás una escultura de ajolote y un cartel informativo donde expondrás algunas soluciones y acciones para evitar su extinción.",
+        "opening_questions_extracted": [
+          "¿El ajolote se parece a un dragón?",
+          "¿El ajolote será un pez?",
+          "¿Cómo describirías a los ajolotes?",
+          "¿Dónde viven los ajolotes?"
+        ],
+        "related_contents_cleaned": [
+          "Comprensión y producción de textos expositivos en los que se planteen: problema-solución, comparación-contraste, causa-consecuencia y enumeración."
+        ],
+        "extracted_chars_in_slice": 9800,
+        "removed_editorial_credits": [
+          "Dulce Juliana Martínez Martínez, estado de méxico",
+          "HEADER_TAIL:51\nEscenario comunitario\nLo que necesitamos saber \n1. De manera individual y sin olvidar que eres parte de una \ncomunida",
+          "Autora:\nPilar Barrón Morales"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-005",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Quiero conocer la historia de mi pueblo",
+      "pages_printed": {
+        "start": 58,
+        "end": 71
+      },
+      "pages_pdf": {
+        "start": 60,
+        "end": 73
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, realizarás un periódico mural para recordar el pasado, mostrar el presente y pensar en el futuro de la comunidad.",
+        "product_extracted": "realizarás un periódico mural para recordar el pasado, mostrar el presente y pensar en el futuro de la comunidad.",
+        "opening_questions_extracted": [
+          "¿Cómo eran las calles de tu comunidad hace 10 años?",
+          "¿Cuáles eran las actividades que realizaban los habitantes de tu comunidad hace 20 años?",
+          "¿Cómo serán las calles de tu comunidad dentro de 30 años?",
+          "¿A qué actividades te quieres dedicar cuando cumplas 25 años?"
+        ],
+        "related_contents_cleaned": [
+          "Descripción de personas, lugares, hechos y procesos."
+        ],
+        "extracted_chars_in_slice": 9816,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:61\nEscenario comunitario\nLo que haremos\n5. En tu cuaderno, dibuja a algunas personas de tu comunidad; por \nejemplo, el s",
+          "Autor:\nMartín Galeana Rodríguez Supervisor de la Zona Escolar Núm"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-006",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Nosotras, nosotros y las cartas",
+      "pages_printed": {
+        "start": 72,
+        "end": 85
+      },
+      "pages_pdf": {
+        "start": 74,
+        "end": 87
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, ampliarás tus conocimientos sobre la forma de escribir e intercambiar cartas; además tendrás oportunidad de comunicarte con estudiantes de otra localidad. María recibe cada mes una carta de su papá que está trabajando lejos de casa.",
+        "product_extracted": "ampliarás tus conocimientos sobre la forma de escribir e intercambiar cartas; además tendrás oportunidad de comunicarte con estudiantes de otra localidad.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Comunicación a distancia con personas y propósitos diversos."
+        ],
+        "extracted_chars_in_slice": 12857,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:73\nEscenario comunitario\nEn nuestro país existen muchas familias \nque se comunican a través de cartas. \n2. Hablen sobre ",
+          "Autora:\nCecilia Matilde Cámara Ulloa"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-007",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Seamos periodistas por un día",
+      "pages_printed": {
+        "start": 86,
+        "end": 101
+      },
+      "pages_pdf": {
+        "start": 88,
+        "end": 103
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, conocerás los elementos básicos de una nota informativa. Además, escribirás y difundirás una sobre hechos que afectan a tu comunidad.",
+        "product_extracted": "Además, escribirás y difundirás una sobre hechos que afectan a tu comunidad.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Indagación, reelaboración y difusión de notas informativas con opiniones sobre hechos que afectan a la escuela y/o a la comunidad."
+        ],
+        "extracted_chars_in_slice": 11761,
+        "removed_editorial_credits": [
+          "Autora:\nRamona Susana Vega Guerrero",
+          "Raúl Saldaña Castelán, hidalgo",
+          "HEADER_TAIL:87\nEscenario comunitario\nPlantan árboles para preservar \nel medio ambiente\nJuan Manuel Villaseñor\nCozumel, Quintana Roo\n"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-008",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "¡Ganar, ganar!",
+      "pages_printed": {
+        "start": 102,
+        "end": 113
+      },
+      "pages_pdf": {
+        "start": 104,
+        "end": 115
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto por indagación, harás un recorrido con integrantes de tu comunidad. Juntos, visitarán distintos comercios para elaborar un control de gastos que les permita reconocer los beneficios de consumir alimentos frescos en comparación con los alimentos procesados y tomar decisiones que les permitan cuidar el gasto familiar.",
+        "product_extracted": "harás un recorrido con integrantes de tu comunidad.",
+        "opening_questions_extracted": [
+          "¿Qué alimentos frescos y qué alimentos procesados se consumen en su casa?",
+          "¿Cómo cambian los precios de los alimentos que consumen en casa si los compran en diferentes comercios de la comunidad?",
+          "¿Cómo calculan de manera cotidiana el costobeneficio de los alimentos?"
+        ],
+        "related_contents_cleaned": [
+          "Alimentación saludable, con base en el Plato del Bien Comer, así como prácticas culturales y la toma de decisiones encaminadas a favorecer la salud y el medio ambiente y la economía familiar."
+        ],
+        "extracted_chars_in_slice": 12748,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:105\nEscenario comunitario\n¿Cómo cambian los precios de los alimentos \nque consumen en casa si los compran en \ndiferentes",
+          "Autora:\nBrenda Carolina Alatorre Jiménez"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-009",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "La vida en movimiento",
+      "pages_printed": {
+        "start": 114,
+        "end": 131
+      },
+      "pages_pdf": {
+        "start": 116,
+        "end": 133
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto por indagación, con integrantes de tu comunidad, recorrerás tu localidad para identificar las formas de desplazamiento de los animales y así diseñar un paso de fauna que logre disminuir los obstáculos que enfrentan los animales.",
+        "product_extracted": "Diseño de un paso de fauna a partir de observar las formas de desplazamiento de los animales y los obstáculos de su entorno.",
+        "opening_questions_extracted": [
+          "¿Cómo la forma de los animales, su tamaño y el tipo de movimiento influyen en su desplazamiento?",
+          "¿Cómo se desplaza?"
+        ],
+        "related_contents_cleaned": [
+          "Interacciones entre plantas, animales y el entorno natural: nutrición y locomoción."
+        ],
+        "extracted_chars_in_slice": 13574,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:117\nEscenario comunitario\nb) ¿Por qué las construcciones humanas o \nbarreras dificultan que los animales se \ndesplacen d",
+          "Autora:\nDaniela Barbosa da Silva Lins"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-010",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Las formas de la naturaleza",
+      "pages_printed": {
+        "start": 132,
+        "end": 143
+      },
+      "pages_pdf": {
+        "start": 134,
+        "end": 145
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto por indagación, con integrantes de tu comunidad, relacionarás el entorno natural con formas en la naturaleza para diseñar artesanías con la intención de reconocer y clasificar algunas figuras geométricas.",
+        "product_extracted": "con integrantes de tu comunidad, relacionarás el entorno natural con formas en la naturaleza para diseñar artesanías con la intención de reconocer y clasificar algunas figuras geométricas.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Figuras geométricas y sus características."
+        ],
+        "extracted_chars_in_slice": 9692,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:133\nEscenario comunitario\nEn Puebla se elaboran azulejos de talavera, \nes decir, piezas para cubrir superficies. Éstas \n",
+          "Autora:\nJennifher Elizabeth Piña Fernández"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-011",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Cuando no está, no se desarrolla",
+      "pages_printed": {
+        "start": 144,
+        "end": 161
+      },
+      "pages_pdf": {
+        "start": 146,
+        "end": 163
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto por indagación, conocerás cómo la ausencia de un factor físico puede intervenir en la germinación y en el desarrollo de las plantas. Asimismo, construirás un microecosistema para identificar factores bióticos y abióticos en los ecosistemas.",
+        "product_extracted": "Asimismo, construirás un microecosistema para identificar factores bióticos y abióticos en los ecosistemas.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Relaciones entre los factores físicos y biológicos que conforman los ecosistemas y favorecen la preservación de la vida."
+        ],
+        "extracted_chars_in_slice": 11033,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:147\nEscenario comunitario\nFactores\nfísicos.\n\n \n148\na) En asamblea, dialoguen cuáles \nson los factores físicos ideales pa",
+          "Autora:\nEunice Diana Longoria Cantú Maestra frente a grupo, Escuela Primaria Alberto Villasana Ortiz"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-012",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "¿Cómo hacemos ladrillos con residuos?",
+      "pages_printed": {
+        "start": 162,
+        "end": 179
+      },
+      "pages_pdf": {
+        "start": 164,
+        "end": 181
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto por indagación, conocerás qué es un ecoladrillo y cómo puedes construirlo. Con ello podrás presentar a la comunidad escolar una alternativa para la construcción de bancas, macetas o cercas en espacios abiertos.",
+        "product_extracted": "conocerás qué es un ecoladrillo y cómo puedes construirlo.",
+        "opening_questions_extracted": [
+          "¿Cómo hacemos ladrillos con residuos?",
+          "¿Qué acciones realizan para evitar que los residuos generen algún problema en la escuela?",
+          "¿Qué tipo de residuos se generan en su escuela?",
+          "¿Qué residuos pueden conformar un ecoladrillo?"
+        ],
+        "related_contents_cleaned": [
+          "Impacto de las actividades humanas en la naturaleza y en la salud."
+        ],
+        "extracted_chars_in_slice": 15242,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:165\nEscenario comunitario\nMateriales (por par de integrantes)\no 3 botellas limpias de plástico transparente \ndel mismo t",
+          "Autora:\nAlma Rosa Argüelles Ortiz"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-013",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Recorrido por nuestro espacio vital",
+      "pages_printed": {
+        "start": 180,
+        "end": 193
+      },
+      "pages_pdf": {
+        "start": 182,
+        "end": 195
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, realizarás un recorrido para reconocer que el territorio donde se encuentra tu comunidad es un espacio vivo. Así, promoverás acciones de preservación del ecosistema.",
+        "product_extracted": "realizarás un recorrido para reconocer que el territorio donde se encuentra tu comunidad es un espacio vivo.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Valoración de los ecosistemas: características del territorio como espacio de vida y las interacciones de la comunidad con los ecosistemas, para su preservación responsable y sustentable."
+        ],
+        "extracted_chars_in_slice": 9947,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:183\nEscenario comunitario\nAl llegar al mar nos quedamos un \nmomento a esperar a que el sol nos \nevapore para reunirnos c",
+          "Autor:\nCrystian Meza Flores"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-014",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Los aportes culturales de mi comunidad",
+      "pages_printed": {
+        "start": 194,
+        "end": 207
+      },
+      "pages_pdf": {
+        "start": 196,
+        "end": 209
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, organizarás y llevarás a cabo una exposición cultural donde compartirás prácticas culturales y lingüísticas de tu comunidad que merecen ser reconocidas, valoradas y conservadas.",
+        "product_extracted": "organizarás y llevarás a cabo una exposición cultural donde compartirás prácticas culturales y lingüísticas de tu comunidad que merecen ser reconocidas, valoradas y conservadas.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Composición sociocultural de la entidad federativa y de México, y su configuración a través de la historia como un país pluricultural, integrado por pueblos originarios, afromexicanos, migrantes y diversas comunidades con características y necesidades, quienes han luchado por el reconocimiento de la igualdad en dignidad y derechos."
+        ],
+        "extracted_chars_in_slice": 9337,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:195\nEscenario comunitario\nLuis preguntó: “¿quiénes fueron \nlos primeros pobladores?”. La \nmaestra respondió que en el \np",
+          "Autora:\nMaría de los Angeles García González"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-015",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "La asamblea escolar",
+      "pages_printed": {
+        "start": 208,
+        "end": 217
+      },
+      "pages_pdf": {
+        "start": 210,
+        "end": 219
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, investigarás formas de organización que han realizado miembros de tu comunidad para responder a diferentes necesidades sociales además, organizarás una asamblea escolar donde se determinarán acciones para contribuir al bienestar de la comunidad escolar.",
+        "product_extracted": "investigarás formas de organización que han realizado miembros de tu comunidad para responder a diferentes necesidades sociales además, organizarás una asamblea escolar donde se determinarán acciones",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Experiencias de organización comunitaria del pasado y del presente, y las acciones de colaboración, reciprocidad, cuidado mutuo y trabajo por el bienestar de la escuela, barrio, comunidad, pueblo y colectivo social, para configurar ambientes seguros e igualitarios, con equidad y justicia."
+        ],
+        "extracted_chars_in_slice": 8440,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:209 Escenario comunitario Gabriela Ivonne Alire García fue la primera mujer en ingresar al Heroico Cuerpo de Bomberos de",
+          "HEADER_TAIL:209\nEscenario comunitario\nGabriela Ivonne Alire García fue la primera \nmujer en ingresar al Heroico Cuerpo de \nBomberos ",
+          "Autora:\nMónica Margarita Pérez Reséndez"
+        ],
+        "purpose_source": "partial_pdf",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [
+          "PURPOSE_CREDIT"
+        ],
+        "defects_repaired": [
+          "PURPOSE_CREDIT"
+        ],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-016",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Nos preparamos ante los desastres",
+      "pages_printed": {
+        "start": 218,
+        "end": 231
+      },
+      "pages_pdf": {
+        "start": 220,
+        "end": 233
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, realizarás una Maqueta de prevención para representar los riesgos de desastre que pueden ser causados por fenómenos naturales en tu comunidad y proponer acciones para actuar desde una cultura de prevención.",
+        "product_extracted": "realizarás una Maqueta de prevención para representar los riesgos de desastre que pueden ser causados por fenómenos naturales en tu comunidad y proponer acciones para actuar desde una cultura de",
+        "opening_questions_extracted": [
+          "¿Qué fenómeno natural piensan que ocurrió?",
+          "¿qué otras emociones se imaginan que sintieron las personas que vivieron ese desastre?"
+        ],
+        "related_contents_cleaned": [
+          "Acciones de prevención ante peligros o amenazas de fenómenos naturales y acciones humanas y la importancia de actuar y participar en la escuela, barrio, pueblo, comunidad, entidad y país; promover la cultura de prevención, autoprotección, empatía y solidaridad con las personas afectadas y el entorno socioambiental."
+        ],
+        "extracted_chars_in_slice": 12265,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:221\nEscenario comunitario\nProponer medidas preventivas de seguridad, antes \nde que el desastre se presente, fomenta una ",
+          "Autora:\nJhoana Analy García Aguilar",
+          "en la ciudad de Tula, Hidalgo"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-017",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Reporteros de la justicia",
+      "pages_printed": {
+        "start": 232,
+        "end": 245
+      },
+      "pages_pdf": {
+        "start": 234,
+        "end": 247
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, serás un Reportero de la justicia. Para ello, armarás un micrófono, entrevistarás a personas de tu comunidad y elaborarás un periódico gigante para dar a conocer diferentes experiencias sobre cómo las personas han vivido algunas reglas, normas, acuerdos y derechos humanos.",
+        "product_extracted": "Para ello, armarás un micrófono, entrevistarás a personas de tu comunidad y elaborarás un periódico gigante para dar a conocer diferentes experiencias sobre cómo las personas han vivido algunas",
+        "opening_questions_extracted": [
+          "¿Qué piensan que sucede en la comunidad de la historia y cuál es la razón?",
+          "¿Cómo se sentirían si vivieran en esa comunidad?",
+          "¿Qué entienden por la frase “manera digna de vivir”?"
+        ],
+        "related_contents_cleaned": [
+          "Democracia en la vida cotidiana: construcción, cumplimiento y aplicación justa de acuerdos, normas y leyes que contribuyen a la protección de los derechos de todas las personas, individuales y colectivos, y a la convivencia conforme a los principios de igualdad, justicia y responsabilidad."
+        ],
+        "extracted_chars_in_slice": 11911,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:235\nEscenario comunitario\n2. De manera individual, considerando lo revisado en colectivo, \nconsulta Nuestros saberes: Li",
+          "Autora:\nCamelia del Carmen Vergara Sánchez"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-018",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Participamos por el bienestar",
+      "pages_printed": {
+        "start": 246,
+        "end": 261
+      },
+      "pages_pdf": {
+        "start": 248,
+        "end": 263
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, representarás alguna de las formas como se llevaba a cabo la asignación de mandos en el México antiguo. La puesta en escena te permitirá representar las transformaciones que ha tenido la participación de las personas en estos procesos de asignación.",
+        "product_extracted": "representarás alguna de las formas como se llevaba a cabo la asignación de mandos en el México antiguo.",
+        "opening_questions_extracted": [
+          "¿Ya nos vamos al parque?",
+          "¿Y es obligación ir a votar?",
+          "¿En otra época, en otro lugar?"
+        ],
+        "related_contents_cleaned": [
+          "La vida cotidiana antes de la primera invasión europea y en el México colonial: personas y grupos sociales que incidieron en la historia de la comunidad, entidad y el país, para reconocer sus aportes en lo social, cultural, político y económico."
+        ],
+        "extracted_chars_in_slice": 11743,
+        "removed_editorial_credits": [
+          "Filomena Tun Cocon, quintana roo",
+          "HEADER_TAIL:249\nEscenario comunitario\n2. Observa las imágenes y responde las preguntas.\na) ¿De qué épocas son estas imágenes?\nb) ¿Qu",
+          "Autor:\nMartín De Jesús Hernández Reyes"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-019",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "¿A dónde pertenezco?",
+      "pages_printed": {
+        "start": 262,
+        "end": 283
+      },
+      "pages_pdf": {
+        "start": 264,
+        "end": 285
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, organizarás un Ciclo de conferencias para difundir los conocimientos, formas de organización y prácticas culturales de tu comunidad. Con ello ayudarás a que las personas conozcan más sobre el lugar donde viven y fortalezcan su sentido de pertenencia e identidad.",
+        "product_extracted": "organizarás un Ciclo de conferencias para difundir los conocimientos, formas de organización y prácticas culturales de tu comunidad.",
+        "opening_questions_extracted": [
+          "¿A dónde pertenezco?"
+        ],
+        "related_contents_cleaned": [
+          "Sentido de pertenencia, identidad personal y social."
+        ],
+        "extracted_chars_in_slice": 18882,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:265\nEscenario comunitario\n2. En asamblea, considerando lo que leyeron y con ayuda \nde su maestra o maestro, comenten lo ",
+          "Autora:\nYazmín Castillo Barrientos Psicóloga orientadora en la"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-020",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Por la igualdad de género",
+      "pages_printed": {
+        "start": 284,
+        "end": 295
+      },
+      "pages_pdf": {
+        "start": 286,
+        "end": 297
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, analizarás las prácticas cotidianas que existen entre mujeres y hombres de tu comunidad y, mediante una Campaña de sensibilización, expondrás la situación actual de la igualdad de género en el lugar donde vives y propondrás algunas formas de practicarla. Katya Echazarreta, primera astronauta mexicana que viaja al espacio en la misión NS-21.",
+        "product_extracted": "analizarás las prácticas cotidianas que existen entre mujeres y hombres de tu comunidad y, mediante una Campaña de sensibilización, expondrás la situación actual de la igualdad de género en el lugar",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Equidad de género en las familias, la escuela y la comunidad."
+        ],
+        "extracted_chars_in_slice": 14021,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:285\nEscenario comunitario\n2. Apartir de las imágenes anteriores, en asamblea, respondan \nlas siguientes preguntas:\na) ¿Q",
+          "Autora:\nCarolina Castañeda Adame"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-021",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Galería de mi comunidad",
+      "pages_printed": {
+        "start": 296,
+        "end": 307
+      },
+      "pages_pdf": {
+        "start": 298,
+        "end": 309
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, montarás una Galería de historia y prácticas socioculturales de tu comunidad y elaborarás un catálogo de lugares con valor histórico, con el objetivo de promover el reconocimiento de su importancia y fortalecer el sentido de pertenencia entre los miembros de tu comunidad.",
+        "product_extracted": "montarás una Galería de historia y prácticas socioculturales de tu comunidad y elaborarás un catálogo de lugares con valor histórico, con el objetivo de promover el reconocimiento de su importancia y",
+        "opening_questions_extracted": [
+          "¿Han participado o visto algún evento parecido en su comunidad?"
+        ],
+        "related_contents_cleaned": [
+          "Sentido de pertenencia, identidad personal y social."
+        ],
+        "extracted_chars_in_slice": 12934,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:299\nEscenario comunitario\n3. De forma individual, considerando lo aprendido \nen colectivo, visita algunos lugares de tu ",
+          "Autora:\nMiriam Guadalupe Caballero Sánchez"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-022",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "¡Participemos en unos Juegos Olímpicos comunitarios!",
+      "pages_printed": {
+        "start": 308,
+        "end": 319
+      },
+      "pages_pdf": {
+        "start": 310,
+        "end": 321
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, organizarás y participarás en unos Juegos Olímpicos comunitarios. Con ello, reconocerás la importancia de la activación física y deportiva para el bienestar y cuidado de la salud.",
+        "product_extracted": "organizarás y participarás en unos Juegos Olímpicos comunitarios.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Estilos de vida activos y saludables."
+        ],
+        "extracted_chars_in_slice": 13138,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:309\nEscenario comunitario\na) ¿Qué actividades físicas o deportivas se están \nrealizando?\nb) ¿Cuáles conoces?\nc) ¿Qué tip",
+          "Autor:\nRicardo Álvarez Gutiérrez"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-023",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Talleres de emociones",
+      "pages_printed": {
+        "start": 320,
+        "end": 337
+      },
+      "pages_pdf": {
+        "start": 322,
+        "end": 339
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, llevarás a cabo Talleres de emociones donde los miembros de tu comunidad reconocerán sus reacciones emocionales y la intensidad de éstas, así como algunas técnicas para regularlas.",
+        "product_extracted": "llevarás a cabo Talleres de emociones donde los miembros de tu comunidad reconocerán sus reacciones emocionales y la intensidad de éstas, así como algunas técnicas para regularlas.",
+        "opening_questions_extracted": [
+          "¿Cómo reaccionarían a una emoción como el miedo si la sintieran con poca intensidad?",
+          "¿Cómo reaccionarían si la experimentaran de manera intensa?",
+          "¿De qué manera regularían la tristeza?",
+          "¿Qué harían para no lastimarse o lastimar a otros cuando sienten enojo?"
+        ],
+        "related_contents_cleaned": [
+          "Los afectos y su influencia en el bienestar."
+        ],
+        "extracted_chars_in_slice": 13341,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:323\nEscenario comunitario\nAl ver un partido de futbol, por ejemplo, la reacción de alegría \npuede ser baja al convivir c",
+          "Autora:\nDaniela López Ortiz Maestra frente a grupo, Instituto Florida"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-COM-024",
+      "grade": 3,
+      "book": "Proyectos Comunitarios",
+      "book_category": "proyectos_comunitarios",
+      "scenario": "Comunitario",
+      "name": "Jornada por la prevención de la violencia",
+      "pages_printed": {
+        "start": 338,
+        "end": 351
+      },
+      "pages_pdf": {
+        "start": 340,
+        "end": 353
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Comunitarios.pdf",
+      "pdf_sha256_prefix": "f651e5d29a5a",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-966-1",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, organizarás junto con tu comunidad una Jornada por la prevención de la violencia, donde especialistas o representantes de instituciones darán conferencias sobre el autocuidado y la prevención de la violencia contra las niñas y los niños.",
+        "product_extracted": "organizarás junto con tu comunidad una Jornada por la prevención de la violencia, donde especialistas o representantes de instituciones darán conferencias sobre el autocuidado y la prevención de la",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Situaciones de riesgo social en la comunidad y región donde vive."
+        ],
+        "extracted_chars_in_slice": 15674,
+        "removed_editorial_credits": [
+          "Fátima Sandra Rubiales Sánchez, estado de méxico",
+          "HEADER_TAIL:339\nEscenario comunitario\n 〉 Carlos y José jugaban basquetbol en las canchas \ndel parque, cuando de pronto Carlos le ave"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-001",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "Mi revista de divulgación científica",
+      "pages_printed": {
+        "start": 10,
+        "end": 25
+      },
+      "pages_pdf": {
+        "start": 9,
+        "end": 24
+      },
+      "page_offset_applied": -1,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, reconocerás las características de la descripción, la comparación y el contraste de la información. También, identificarás un problema, sus soluciones, causas y consecuencias.",
+        "product_extracted": "reconocerás las características de la descripción, la comparación y el contraste de la información.",
+        "opening_questions_extracted": [
+          "¿Cómo conservar nuestros alimentos?",
+          "¿Cómo podemos lograr mantener la temperatura de un objeto?",
+          "¿Cómo convivimos en la escuela?",
+          "¿Qué te dice mi cuerpo?"
+        ],
+        "related_contents_cleaned": [
+          "Descripción de personas, lugares, hechos y procesos."
+        ],
+        "extracted_chars_in_slice": 15046,
+        "removed_editorial_credits": [
+          "Fabricio Vanden Broeck, yucatán",
+          "HEADER_TAIL:11\nEscenario escolar\nNuestro país cuenta con \nlas condiciones climáticas \nideales para su desarrollo, \npor lo que se rep",
+          "Autora:\nJuana Dora María del Pilar Vélez Torres"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-002",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "El placer de aprender a través de un instructivo",
+      "pages_printed": {
+        "start": 26,
+        "end": 39
+      },
+      "pages_pdf": {
+        "start": 28,
+        "end": 41
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, elaborarás instructivos en colaboración con tus compañeras y compañeros para conocer las diferentes características y la importancia de las instrucciones. Vive la experiencia.",
+        "product_extracted": "elaborarás instructivos en colaboración con tus compañeras y compañeros para conocer las diferentes características y la importancia de las instrucciones.",
+        "opening_questions_extracted": [
+          "¿Cómo hacer una gelatina?"
+        ],
+        "related_contents_cleaned": [
+          "Comprensión y producción de textos instructivos para realizar actividades escolares y participar en diversos juegos."
+        ],
+        "extracted_chars_in_slice": 13636,
+        "removed_editorial_credits": [
+          "Claudia Lucía Bautista Parra, jalisco",
+          "HEADER_TAIL:27\nEscenario escolar\n2. Añade una taza \nde agua fría \ny revuelve \nhasta disolver.\n2\n3\nMateriales\no Una hoja de papel tam",
+          "Autora:\nCresencia González Mariano"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-003",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "Reparaciones aquí y allá",
+      "pages_printed": {
+        "start": 40,
+        "end": 59
+      },
+      "pages_pdf": {
+        "start": 42,
+        "end": 61
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, crearás, junto con tus compañeras y compañeros, un Plan de reparaciones escolares y gastos con el objetivo de mejorar las instalaciones de tu escuela y, así, lograr que los espacios sean agradables y adecuados para adquirir saberes y aprendizajes.",
+        "product_extracted": "crearás, junto con tus compañeras y compañeros, un Plan de reparaciones escolares y gastos con el objetivo de mejorar las instalaciones de tu escuela y, así, lograr que los espacios sean agradables y",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Creación de propuestas con intención artística para mejorar la escuela y el resto de la comunidad."
+        ],
+        "extracted_chars_in_slice": 16626,
+        "removed_editorial_credits": [
+          "Autora:\nYuliana Berenice Guerrero",
+          "HEADER_TAIL:41\nEscenario escolar\n2. En asamblea, dialoguen y respondan \nlas siguientes preguntas:\na) ¿Qué le recomendarían a la \nfam"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-004",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "Conozcamos nuestras lenguas",
+      "pages_printed": {
+        "start": 60,
+        "end": 71
+      },
+      "pages_pdf": {
+        "start": 62,
+        "end": 73
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, conocerás la diversidad lingüística de nuestro país y crearás tu propio diccionario.",
+        "product_extracted": "conocerás la diversidad lingüística de nuestro país y crearás tu propio diccionario.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Indagación sobre la diversidad lingüística en su comunidad y el resto del país."
+        ],
+        "extracted_chars_in_slice": 10852,
+        "removed_editorial_credits": [
+          "Estibalis Aranza Sánchez Castillo, ciudad de méxico",
+          "HEADER_TAIL:61 Escenario escolar 2.",
+          "José Daniel Romero Gutiérrez, ciudad de méxico",
+          "HEADER_TAIL:61\nEscenario escolar\n2. De manera colectiva y siendo \nsolidarios con sus compañeras y \ncompañeros, hagan lo siguiente:\na",
+          "Autora:\nViviana Bautista Mariscal Maestra frente a grupo de multigrado"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [
+          "PURPOSE_CREDIT"
+        ],
+        "defects_repaired": [
+          "PURPOSE_CREDIT"
+        ],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-005",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "La ruta para conocer las maravillas de mi localidad",
+      "pages_printed": {
+        "start": 72,
+        "end": 87
+      },
+      "pages_pdf": {
+        "start": 74,
+        "end": 89
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, compartirás y promoverás, mediante un croquis, las trayectorias que se deben seguir para conocer las maravillas de tu localidad.",
+        "product_extracted": "compartirás y promoverás, mediante un croquis, las trayectorias que se deben seguir para conocer las maravillas de tu localidad.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Uso de croquis y mapas para describir trayectos o localizar lugares."
+        ],
+        "extracted_chars_in_slice": 12076,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:73\nEscenario escolar\n2. Reúnanse en pequeñas \ncomunidades y describan, \nde forma oral, el trayecto \ndesde la escuela has",
+          "Autora:\nRosa Herlinda de la Cruz Barrón"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-006",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "Las rimas, como el pan, con todo van",
+      "pages_printed": {
+        "start": 88,
+        "end": 103
+      },
+      "pages_pdf": {
+        "start": 90,
+        "end": 105
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, podrás crear canciones y, a través de ellas, dar a conocer tus vivencias, sentimientos y temas de interés al resto de la comunidad escolar. Para hacerlo, primero identificarás el uso y las características de las rimas en la creación de canciones, poemas y juegos de palabras.",
+        "product_extracted": "podrás crear canciones y, a través de ellas, dar a conocer tus vivencias, sentimientos y temas de interés al resto de la comunidad escolar.",
+        "opening_questions_extracted": [
+          "¿Te ha sucedido que, adondequiera que vas, se escucha la misma canción y que, de tanto oírla, te la aprendiste aunque no te guste o no sepas lo que dice?",
+          "¿Te imaginas qué pasaría si crearas tus propias canciones y las personas las cantaran en su casa o en una fiesta?",
+          "¿te parece si nos acompañas en esta aventura de aprendizaje para darle rienda suelta a tu talento musical?"
+        ],
+        "related_contents_cleaned": [
+          "Lectura y creación de poemas, canciones y juegos de palabras para su disfrute."
+        ],
+        "extracted_chars_in_slice": 17771,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:89\nEscenario escolar\n1. En comunidad y con el apoyo de su maestra \no maestro, hagan en el pizarrón una lista \nde cancion",
+          "Autor:\nJuan Guadalupe Gastelum Morales"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-007",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "Un día en la escuela",
+      "pages_printed": {
+        "start": 104,
+        "end": 121
+      },
+      "pages_pdf": {
+        "start": 106,
+        "end": 123
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta aventura de aprendizaje, reconocerás que un mismo tema como la igualdad entre niñas y niños, inspira distintas historias, usarás tu creatividad e imaginación para escribir tu propio guion teatral, el cual te servirá para dar voz a personajes reales o ficticios.",
+        "product_extracted": "reconocerás que un mismo tema como la igualdad entre niñas y niños, inspira distintas historias, usarás tu creatividad e imaginación para escribir tu propio guion teatral, el cual te servirá para dar",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Lectura dramatizada y representación teatral."
+        ],
+        "extracted_chars_in_slice": 17636,
+        "removed_editorial_credits": [
+          "Carlos Alberto Trujillo Andrade, guanajuato",
+          "HEADER_TAIL:105\nEscenario escolar\nLa lectura dramatizada se refiere a aquella \nrepresentación oral de los textos literarios en \nlos ",
+          "Autora:\nJanet Saavedra Vázquez"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-008",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "¿Cómo conservar nuestros alimentos?",
+      "pages_printed": {
+        "start": 122,
+        "end": 143
+      },
+      "pages_pdf": {
+        "start": 124,
+        "end": 145
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto por indagación, observarás los cambios físicos y los estados de agregación del agua, así como las mezclas de este líquido vital con algunas otras sustancias, para aprovecharlos en la creación de un Refrigerador casero que funciona sin energía eléctrica, y con ello disminuir el desperdicio de alimentos.",
+        "product_extracted": "",
+        "opening_questions_extracted": [
+          "¿Cómo conservar nuestros alimentos?"
+        ],
+        "related_contents_cleaned": [
+          "Formación de mezclas y sus propiedades."
+        ],
+        "extracted_chars_in_slice": 19842,
+        "removed_editorial_credits": [
+          "Karina Eréndira Pérez Olmos, michoacán",
+          "HEADER_TAIL:123\nEscenario escolar\n2. Reunidos en pequeñas \ncomunidades, dialoguen sobre las \nposibles respuestas a las siguientes \np",
+          "Autora:\nBeatriz Alejandra García Zamudio"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "not_distinct_in_source"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [
+          "CENTRAL_PRODUCT_TRUNCATED"
+        ],
+        "defects_repaired": [
+          "CENTRAL_PRODUCT_TRUNCATED"
+        ],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-009",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "Construyamos un carro para la escuela",
+      "pages_printed": {
+        "start": 144,
+        "end": 161
+      },
+      "pages_pdf": {
+        "start": 146,
+        "end": 163
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto por indagación, experimentarán con algunos objetos para conocer las características del movimiento. Con estos conocimientos, diseñarán un carro que les permita transportar distintos objetos dentro de la escuela.",
+        "product_extracted": "experimentarán con algunos objetos para conocer las características del movimiento.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Efectos de la aplicación de fuerzas y del calor sobre los objetos."
+        ],
+        "extracted_chars_in_slice": 17362,
+        "removed_editorial_credits": [
+          "Laura Ángeles Fernández, ciudad de méxico",
+          "HEADER_TAIL:145\nEscenario escolar\n2. De manera individual, y sin olvidar \nla lectura realizada en comunidad, \ncompleta la siguiente ",
+          "Autor:\nEisler Ricardo Chi Cab"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-010",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "¿Cómo podemos lograr mantener la temperatura de un objeto?",
+      "pages_printed": {
+        "start": 162,
+        "end": 173
+      },
+      "pages_pdf": {
+        "start": 164,
+        "end": 175
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto por indagación, con integrantes de tu comunidad escolar, experimentarás los procesos de conducción y convección en la vida cotidiana para diseñar un recipiente aislante térmico (Termo) que aproveche la transferencia de calor.",
+        "product_extracted": "con integrantes de tu comunidad escolar, experimentarás los procesos de conducción y convección en la vida cotidiana para diseñar un recipiente aislante térmico (Termo) que aproveche la transferencia",
+        "opening_questions_extracted": [
+          "¿Cómo podemos lograr mantener la temperatura de un objeto?"
+        ],
+        "related_contents_cleaned": [
+          "Efectos de la aplicación de fuerzas y del calor sobre los objetos."
+        ],
+        "extracted_chars_in_slice": 10983,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:163\nEscenario escolar\nMe puse a pensar entonces, \nsi la botella necesita algo \npara que el agua se \nmantenga fresca.\n¿Me",
+          "Autora:\nAdriana Guadalupe Solís Jiménez"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Sin PDA directo"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-011",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "El jardín del Sol",
+      "pages_printed": {
+        "start": 174,
+        "end": 195
+      },
+      "pages_pdf": {
+        "start": 176,
+        "end": 197
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto por indagación, con integrantes de tu comunidad escolar, reconocerás los conocimientos de los pueblos y las culturas originarias acerca de los componentes del sistema Tierra, Sol y Luna. Además, harás observaciones y mediciones para aprovecharlas en el diseño de un jardín escolar.",
+        "product_extracted": "Además, harás observaciones y mediciones para aprovecharlas en el diseño de un jardín escolar.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Sistema Tierra-Luna-Sol: interacciones, cambios y regularidades; diversas explicaciones acerca del movimiento de estos astros y su relación con algunos fenómenos naturales."
+        ],
+        "extracted_chars_in_slice": 20848,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:175\nEscenario escolar\nla agricultura. Mis bisabuelos le decían que cada \nsiembra tiene su temporada y que era importante",
+          "Autor:\nManuel Flores Leyva"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-012",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "Cómo cuidamos los ecosistemas",
+      "pages_printed": {
+        "start": 196,
+        "end": 209
+      },
+      "pages_pdf": {
+        "start": 198,
+        "end": 211
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, elaborarás un Muro de agua de lluvia que te permitirá colaborar en el aprovechamiento sostenible del agua como uno de los bienes naturales que tú y la comunidad escolar pueden cuidar y conservar.",
+        "product_extracted": "elaborarás un Muro de agua de lluvia que te permitirá colaborar en el aprovechamiento sostenible del agua como uno de los bienes naturales que tú y la comunidad escolar pueden cuidar y conservar.",
+        "opening_questions_extracted": [
+          "¿Te has preguntado cómo hacían los piratas para navegar por el inmenso mar?"
+        ],
+        "related_contents_cleaned": [
+          "Valoración de los ecosistemas: características del territorio como espacio de vida y las interacciones de la comunidad con los ecosistemas, para su preservación responsable y sustentable."
+        ],
+        "extracted_chars_in_slice": 11847,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:197\nEscenario escolar\nPara ver de cerca lo que se \nencontraba a kilómetros de \ndistancia, utilizaban un catalejo. \nTú pu",
+          "Autora:\nLivia Argelia Ramírez Celis"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-013",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "Juego y reconozco mis necesidades y derechos",
+      "pages_printed": {
+        "start": 210,
+        "end": 219
+      },
+      "pages_pdf": {
+        "start": 212,
+        "end": 221
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, crearás un juego de serpientes y escaleras en donde identificarás las necesidades básicas y cómo los estudiantes de la escuela ejercen o no los derechos que las garantizan.",
+        "product_extracted": "crearás un juego de serpientes y escaleras en donde identificarás las necesidades básicas y cómo los estudiantes de la escuela ejercen o no los derechos que las garantizan.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Retos en el reconocimiento y ejercicio de los derechos humanos y la satisfacción de las necesidades básicas, físicas, sociales, de seguridad, emocionales y cognitivas de niñas, niños y adolescentes; así como situaciones injustas en el pasado y el presente, en las que no se respetan los derechos para satisfacer las necesidades básicas de todas las personas."
+        ],
+        "extracted_chars_in_slice": 8612,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:211\nEscenario escolar\n2. En colectivo, comenten las preguntas y escriban \nlas respuestas.\na) ¿Por qué creen que los papá",
+          "Autor:\nCruz Omar Cervantes Gutiérrez"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-014",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "Las personas merecen un trato igualitario",
+      "pages_printed": {
+        "start": 220,
+        "end": 229
+      },
+      "pages_pdf": {
+        "start": 222,
+        "end": 231
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, crearás un Arcoíris de los buenos tratos que te ayudará a generar compromisos para evitar acciones de discriminación en tu comunidad escolar. Esto permitirá que identifiques el derecho a un trato digno e igualitario y a valorar las diferencias.",
+        "product_extracted": "crearás un Arcoíris de los buenos tratos que te ayudará a generar compromisos para evitar acciones de discriminación en tu comunidad escolar.",
+        "opening_questions_extracted": [
+          "¿Por qué lloras, hija?"
+        ],
+        "related_contents_cleaned": [
+          "Situaciones de discriminación en el aula, la escuela, la comunidad, la entidad y el país, sobre la diversidad de género, cultural, étnica, lingüística, social, así como sobre rasgos físicos, desarrollo cognitivo y barreras de aprendizaje, y participación en ámbitos de convivencia, para la promoción de ambientes igualitarios, de respeto a la dignidad humana y a los derechos de todas las personas."
+        ],
+        "extracted_chars_in_slice": 10730,
+        "removed_editorial_credits": [
+          "Omar Torres Jaquez, chihuahua",
+          "HEADER_TAIL:221\nEscenario escolar\n—Mis compañeros se burlaron de mí porque \nmi uniforme está hecho con diferentes telas que \nte sobr",
+          "Autor:\nGerman Walters Meraz"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-015",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "Haz de tu escuela una zona segura",
+      "pages_printed": {
+        "start": 230,
+        "end": 241
+      },
+      "pages_pdf": {
+        "start": 232,
+        "end": 243
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, elaborarás una Guía de repliegue y evacuación para saber cómo ponerte a salvo en la escuela ante los riesgos de desastre asociados a fenómenos naturales. ¡Hola, soy Newén!",
+        "product_extracted": "elaborarás una Guía de repliegue y evacuación para saber cómo ponerte a salvo en la escuela ante los riesgos de desastre asociados a fenómenos naturales.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Acciones de prevención ante peligros o amenazas de fenómenos naturales y acciones humanas y la importancia de actuar y participar en la escuela, barrio, pueblo, comunidad, entidad y país; promover la cultura de prevención, autoprotección, empatía y solidaridad con las personas afectadas y el entorno socioambiental."
+        ],
+        "extracted_chars_in_slice": 11340,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:231\nEscenario escolar\nRecolectamos\nPaíses como México que experimentan un \nsinnúmero de fenómenos naturales, como \nhurac",
+          "Autora:\nPatricia Ruiz Cajas"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-016",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "Prevenimos los riesgos en la escuela para cuidarnos",
+      "pages_printed": {
+        "start": 242,
+        "end": 251
+      },
+      "pages_pdf": {
+        "start": 244,
+        "end": 253
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, realizarás un Mural preventivo para distinguir situaciones cotidianas de riesgo en la escuela. Además, identificarás y usarás los señalamientos para valorar los riesgos del entorno y actuar con responsabilidad en favor del cuidado personal.",
+        "product_extracted": "realizarás un Mural preventivo para distinguir situaciones cotidianas de riesgo en la escuela.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Acciones de prevención ante peligros o amenazas de fenómenos naturales y acciones humanas y la importancia de actuar y participar en la escuela, barrio, pueblo, comunidad, entidad y país; promover la cultura de prevención, autoprotección, empatía y solidaridad con las personas afectadas y el entorno socioambiental."
+        ],
+        "extracted_chars_in_slice": 8305,
+        "removed_editorial_credits": [
+          "Danna Fernanda Trejo Valencia, veracruz",
+          "HEADER_TAIL:243\nEscenario escolar\na) ¿Cómo creen que se pudo prevenir lo que sucedió?\nb) ¿Qué tipo de accidentes han tenido en la es",
+          "Autora:\nAída Segundo López Maestra de educación primaria e s ta d o d e m é x i c o"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-017",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "De dónde venimos y por qué vivimos así",
+      "pages_printed": {
+        "start": 252,
+        "end": 265
+      },
+      "pages_pdf": {
+        "start": 254,
+        "end": 267
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En esta experiencia de aprendizaje, llevarás a cabo una asamblea participativa con tu comunidad escolar para compartir lo que saben acerca de la historia de su comunidad y las prácticas de la vida cotidiana que provienen de los pueblos originarios, además de reconocer las transformaciones que se han vivido. En comunidad, lean el texto y dialoguen a partir de las preguntas.",
+        "product_extracted": "llevarás a cabo una asamblea participativa con tu comunidad escolar para compartir lo que saben acerca de la historia de su comunidad y las prácticas de la vida cotidiana que provienen de los pueblos",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Experiencias de organización comunitaria del pasado y del presente, y las acciones de colaboración, reciprocidad, cuidado mutuo y trabajo por el bienestar de la escuela, barrio, comunidad, pueblo y colectivo social, para configurar ambientes seguros e igualitarios, con equidad y justicia."
+        ],
+        "extracted_chars_in_slice": 12136,
+        "removed_editorial_credits": [
+          "Raymundo Gutiérrez González, tlaxcala",
+          "HEADER_TAIL:253\nEscenario escolar\norgullosamente una moruna \n(machete largo) y sombrero de \npalma. Las mujeres usaban \nvestidos conf",
+          "Autora:\nMaría del Carmen Silva Castañeda"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "verified_pdf"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-018",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "¿Cómo convivimos en la escuela?",
+      "pages_printed": {
+        "start": 266,
+        "end": 277
+      },
+      "pages_pdf": {
+        "start": 268,
+        "end": 279
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, organizarás en tu comunidad escolar una Campaña informativa sobre la importancia de seguir reglas y normas para mejorar la convivencia en la escuela.",
+        "product_extracted": "Campaña informativa sobre reglas y normas para mejorar la convivencia escolar.",
+        "opening_questions_extracted": [
+          "¿Cómo convivimos en la escuela?"
+        ],
+        "related_contents_cleaned": [
+          "Entendimiento mutuo en la escuela."
+        ],
+        "extracted_chars_in_slice": 9744,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:267\nEscenario escolar\nAcción ¿Por qué facilita o dificulta la convivencia pacífica?\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n",
+          "Autora:\nJuana Nieto Alegría Docente en el Jardín de Niños Ernesto Perrusquía q u e r é ta r o"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-019",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "Acordamos reglas para convivir mejor",
+      "pages_printed": {
+        "start": 278,
+        "end": 287
+      },
+      "pages_pdf": {
+        "start": 280,
+        "end": 289
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, escribirás un Reglamento escolar para proponer formas de organización y reglas de convivencia al usar algún espacio del plantel, como las canchas o la biblioteca. De esta manera, contribuirás al bienestar de la comunidad.",
+        "product_extracted": "Reglamento escolar con formas de organización y reglas de convivencia para espacios compartidos.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "La escuela como espacio de convivencia, colaboración y aprendizaje."
+        ],
+        "extracted_chars_in_slice": 9263,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:279\nEscenario escolar\n4. De manera individual, tomando en cuenta lo \ncomentado en la actividad anterior, responde \nlas s",
+          "Autor:\nJosé Rafael Villaseñor Santiago"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-020",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "Aprendo a jugar y jugar me divierte",
+      "pages_printed": {
+        "start": 288,
+        "end": 301
+      },
+      "pages_pdf": {
+        "start": 290,
+        "end": 303
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, organizarás una Feria de juegos de patio en tu escuela para fortalecer tus habilidades motrices, la inclusión y la convivencia a la hora de jugar. ¿A qué te gusta jugar en el patio o el jardín de tu escuela?",
+        "product_extracted": "organizarás una Feria de juegos de patio en tu escuela para fortalecer tus habilidades motrices, la inclusión y la convivencia a la hora de jugar.",
+        "opening_questions_extracted": [
+          "¿A qué te gusta jugar en el patio o el jardín de tu escuela?"
+        ],
+        "related_contents_cleaned": [
+          "Capacidades y habilidades motrices."
+        ],
+        "extracted_chars_in_slice": 15619,
+        "removed_editorial_credits": [
+          "Adriana García Torres, ciudad de méxico",
+          "HEADER_TAIL:289\nEscenario escolar\n3. Al regresar a su salón, reflexionen sobre \nlo siguiente:\na) ¿Qué partes del cuerpo usaron para ",
+          "Autora:\nRaquel Hernández Gorveña"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-021",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "¿Qué te dice mi cuerpo?",
+      "pages_printed": {
+        "start": 302,
+        "end": 319
+      },
+      "pages_pdf": {
+        "start": 304,
+        "end": 321
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio realizarás un rally con tu comunidad, donde utilizarás formas de comunicación no verbal para expresar y otorgar una intención a tus movimientos en acciones o situaciones cotidianas y de juego.",
+        "product_extracted": "realizarás un rally con tu comunidad, donde utilizarás formas de comunicación no verbal para expresar y otorgar una intención a tus movimientos en acciones o situaciones cotidianas y de juego.",
+        "opening_questions_extracted": [
+          "¿Qué te dice mi cuerpo?"
+        ],
+        "related_contents_cleaned": [
+          "Posibilidades cognitivas, expresivas, motrices, creativas y de relación."
+        ],
+        "extracted_chars_in_slice": 16020,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:303\nEscenario escolar\n2. En asamblea, contesten \n las siguientes preguntas: \na) ¿Qué otras señas \ny gestos utilizan de \n",
+          "Autora:\nMiriam Guadalupe Núñez Cardoso"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-022",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "Expo actívate",
+      "pages_printed": {
+        "start": 320,
+        "end": 335
+      },
+      "pages_pdf": {
+        "start": 322,
+        "end": 337
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, llevarás a cabo, en colaboración con tu comunidad y familia, una Exposición de juegos tradicionales de patio con la cual aprenderás a proponer y establecer acuerdos en situaciones de juego. De este modo promoverás la pluralidad, la convivencia y el entendimiento mutuo.",
+        "product_extracted": "llevarás a cabo, en colaboración con tu comunidad y familia, una Exposición de juegos tradicionales de patio con la cual aprenderás a proponer y establecer acuerdos en situaciones de juego.",
+        "opening_questions_extracted": [
+          "¿Vas a salir a jugar?"
+        ],
+        "related_contents_cleaned": [
+          "Interacción motriz."
+        ],
+        "extracted_chars_in_slice": 16115,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:321\nEscenario escolar\n2. En comunidad y con ayuda de su maestra \no maestro, comenten lo siguiente:\na) ¿Qué juegos tradic",
+          "Autora:\nAideé De Alba Núñez"
+        ],
+        "purpose_source": "cleaned_v5",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    },
+    {
+      "project_id": "F4-LTG-3-ESC-023",
+      "grade": 3,
+      "book": "Proyectos Escolares",
+      "book_category": "proyectos_escolares",
+      "scenario": "Escolar",
+      "name": "Un tianguis en mi escuela",
+      "pages_printed": {
+        "start": 336,
+        "end": 351
+      },
+      "pages_pdf": {
+        "start": 338,
+        "end": 353
+      },
+      "page_offset_applied": 2,
+      "offset_source": "exact_project_title_match",
+      "pdf_file": "Copia de 3º_Proyectos Escolares.pdf",
+      "pdf_sha256_prefix": "5879c9e4402c",
+      "pdf_edition": null,
+      "pdf_isbn": "978-607-551-965-4",
+      "verification_status": "VERIFIED_PDF",
+      "extracted_from_pdf": {
+        "purpose_extracted": "En este proyecto de aprendizaje servicio, reconocerás hábitos saludables de alimentación e hidratación y, junto con tu comunidad montarás un Tianguis de platillos saludables para fomentar una dieta sana entre las personas de tu escuela.",
+        "product_extracted": "reconocerás hábitos saludables de alimentación e hidratación y, junto con tu comunidad montarás un Tianguis de platillos saludables para fomentar una dieta sana entre las personas de tu escuela.",
+        "opening_questions_extracted": [],
+        "related_contents_cleaned": [
+          "Hábitos saludables, para promover el bienestar en los seres vivos."
+        ],
+        "extracted_chars_in_slice": 13403,
+        "removed_editorial_credits": [
+          "HEADER_TAIL:337\nEscenario escolar\n2. En asamblea, compartan \nlos resultados del ejercicio anterior \ny respondan lo siguiente:\na) ¿Po",
+          "Autora:\nKarina Guadalupe Regalado Hernández"
+        ],
+        "purpose_source": "verified_pdf",
+        "product_source": "cleaned_v5"
+      },
+      "curated_pedagogical": {
+        "v5_defects_detected": [],
+        "defects_repaired": [],
+        "origin": "deterministic_offline_from_verified_pdf"
+      },
+      "v5_compat": {
+        "active": true,
+        "v5_verification_status": "Verificado"
+      }
+    }
+  ]
+}

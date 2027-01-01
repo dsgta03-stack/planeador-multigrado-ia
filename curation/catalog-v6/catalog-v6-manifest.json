@@ -1,0 +1,358 @@
+{
+  "schema_version": "MULTIPLAN-CATALOG-V6-MANIFEST-V1",
+  "generated_at": "2027-01-01T07:31:23.116Z",
+  "status": "OFFLINE_CANDIDATE_NOT_IMPORTED",
+  "ai_calls": 0,
+  "catalog_v5_modified": false,
+  "supabase_modified": false,
+  "pdfs_committed_to_git": false,
+  "schema_file": {
+    "file": "schema/catalog-v6.schema.json",
+    "sha256": "a1dd1553470cb9afe0850000bfc3497021c737b6fde9520c49d92948a21fc6c1"
+  },
+  "source_ltg_library_manifest": {
+    "file": "../catalog-v5/ltg-library-manifest.json",
+    "sha256": "b7f94556d21c00f4fb15c479dceee67d47d1e5084033cc97f4a5c69e02ccb456",
+    "library_pdfs": 36,
+    "base_vinculacion_pdfs": 3,
+    "total_pages_indexed": 9999
+  },
+  "totals": {
+    "projects_v6": 427,
+    "activities_v6": 2364,
+    "nonproject_resources_v6": 2309,
+    "pdas_total": 1333,
+    "pda_resource_links_v6": 2184,
+    "v5_existing_links_preserved": 1418,
+    "new_v6_links_verified": 618,
+    "new_v6_proposals_pending_review": 53,
+    "explicit_no_correspondence_records": 95,
+    "pdas_with_verified_support": 1233,
+    "pdas_only_proposals_pending_review": 5,
+    "pdas_no_verifiable_correspondence": 95,
+    "total_compact_bytes": 3682691,
+    "max_compact_pda_bytes": 9642
+  },
+  "v6_repairs_summary": {
+    "projects_purpose_repaired": 55,
+    "projects_product_deduplicated": 3,
+    "activities_boilerplate_replaced": 1977,
+    "activities_questions_repaired": 158,
+    "activities_material_credits_removed": 7,
+    "activities_materials_normalized": 49,
+    "activities_evidence_repaired": 347,
+    "activities_substance_recovered": 135,
+    "activities_substance_high": 1882,
+    "activities_substance_medium": 474,
+    "activities_substance_low": 8
+  },
+  "existing_1418_links_audit": {
+    "total_v5_links": 1418,
+    "counts": {
+      "OFFICIAL_SEP_VERIFIED": 884,
+      "CATALOG_V5_VERIFIED_PDF": 534,
+      "NEEDS_PEDAGOGICAL_REVIEW": 0
+    },
+    "grade_mismatches": 0,
+    "missing_refs": 0,
+    "official_sep_verified_pct": 62.3,
+    "verified_total_pct": 100,
+    "needs_review_pct": 0
+  },
+  "unlinked_364_evaluation": {
+    "overall_by_status": {
+      "OFFICIAL_SEP_VERIFIED": 85,
+      "PEDAGOGICALLY_VERIFIED_OFFLINE": 179,
+      "AUTOMATED_PROPOSAL_PENDING_REVIEW": 5,
+      "NO_VERIFIABLE_CORRESPONDENCE": 95
+    },
+    "spc_116_by_status": {
+      "OFFICIAL_SEP_VERIFIED": 20,
+      "PEDAGOGICALLY_VERIFIED_OFFLINE": 82,
+      "AUTOMATED_PROPOSAL_PENDING_REVIEW": 0,
+      "NO_VERIFIABLE_CORRESPONDENCE": 14
+    }
+  },
+  "all_link_records_by_type": {
+    "DIRECT_PROJECT": 1525,
+    "NONE": 95,
+    "COMPLEMENTARY_ACTIVITY": 62,
+    "NUESTROS_SABERES": 392,
+    "TRAZOS_Y_PALABRAS": 21,
+    "MULTIPLES_LENGUAJES": 12,
+    "TRAZOS_Y_NUMEROS": 55,
+    "OTHER_LTG_RESOURCE": 22
+  },
+  "nonproject_resources_by_category": {
+    "multiples_lenguajes": 413,
+    "nuestros_saberes": 1408,
+    "trazos_y_numeros": 100,
+    "trazos_y_palabras": 42,
+    "cartografia": 169,
+    "mexico_grandeza_diversidad": 177
+  },
+  "efficiency_metrics": {
+    "raw_extracted_library_bytes": 14221162,
+    "total_compact_retrieval_bytes": 3682691,
+    "avg_compact_bytes_per_pda": 2763,
+    "max_compact_bytes_per_pda": 9642,
+    "avg_est_tokens_per_pda": 691,
+    "reduction_vs_full_library_pct": 99.9806
+  },
+  "v5_vs_v6_comparison": {
+    "v5_projects": 427,
+    "v6_projects": 427,
+    "v5_activities": 2364,
+    "v6_activities": 2364,
+    "v5_boilerplate_summaries": 1977,
+    "v6_boilerplate_summaries_remaining": 0,
+    "v5_linked_pdas": 969,
+    "v6_pdas_with_verified_support": 1233,
+    "v6_pdas_only_proposals_pending_review": 5,
+    "v6_pdas_no_verifiable_correspondence": 95,
+    "v5_nonproject_resources": 0,
+    "v6_nonproject_resources": 2309
+  },
+  "shards": [
+    {
+      "file": "data/projects_v6_g1.json",
+      "kind": "projects",
+      "grade": 1,
+      "row_count": 69,
+      "size_bytes": 147046,
+      "sha256": "fb5ab3ada96ebb59b99989778600607142ca4fd2329def4f4f8407f6970c69f9"
+    },
+    {
+      "file": "data/activities_v6_g1.json",
+      "kind": "activities",
+      "grade": 1,
+      "row_count": 372,
+      "size_bytes": 1095690,
+      "sha256": "b520672ddbca2d937e506acf634483350577a1d2392f0ac95dcf90b6c7bfc35c"
+    },
+    {
+      "file": "data/nonproject_resources_v6_g1.json",
+      "kind": "nonproject_resources",
+      "grade": 1,
+      "row_count": 258,
+      "size_bytes": 317474,
+      "sha256": "fadb044b19b52701a4dbc60a75bc805bc6f61743b6d124ece23b6c182d6f491c"
+    },
+    {
+      "file": "data/pda_resource_links_v6_g1.json",
+      "kind": "pda_resource_links",
+      "grade": 1,
+      "row_count": 378,
+      "size_bytes": 376405,
+      "sha256": "6e94b768cbae0c32e3aa98adc5e4fc9584ef565851052e440c6c19e09f7c7c59"
+    },
+    {
+      "file": "data/compact_pda_retrieval_v6_g1.json",
+      "kind": "compact_pda_retrieval",
+      "grade": 1,
+      "row_count": 168,
+      "size_bytes": 844012,
+      "sha256": "7011f6220226fa0e5bcfac724339081f9297a8c3ccd09ab4a56a4cc7e9104841"
+    },
+    {
+      "file": "data/projects_v6_g2.json",
+      "kind": "projects",
+      "grade": 2,
+      "row_count": 65,
+      "size_bytes": 141686,
+      "sha256": "709e57bd61ffa0bb2e6f02b00b10520f83da0886063600ba1ec244f40be9b4fb"
+    },
+    {
+      "file": "data/activities_v6_g2.json",
+      "kind": "activities",
+      "grade": 2,
+      "row_count": 353,
+      "size_bytes": 1032269,
+      "sha256": "e32f79ec0e6cdfc1c6a7452bfa53d48c6a75210c30f87b8fd05dedbafaa2b8d9"
+    },
+    {
+      "file": "data/nonproject_resources_v6_g2.json",
+      "kind": "nonproject_resources",
+      "grade": 2,
+      "row_count": 369,
+      "size_bytes": 453807,
+      "sha256": "daff46fe7f6326aa222e2281c184404c15497c92f7128795e1c113e9951b7ccb"
+    },
+    {
+      "file": "data/pda_resource_links_v6_g2.json",
+      "kind": "pda_resource_links",
+      "grade": 2,
+      "row_count": 391,
+      "size_bytes": 398698,
+      "sha256": "cde2ef88f20d61993ce56faec5005079c359ee202f767e4a6db4ff8e7663cc10"
+    },
+    {
+      "file": "data/compact_pda_retrieval_v6_g2.json",
+      "kind": "compact_pda_retrieval",
+      "grade": 2,
+      "row_count": 177,
+      "size_bytes": 830001,
+      "sha256": "01482aef31fa80aed5a34540adc7732731b9d36054ee8d6ad21f71a694c80253"
+    },
+    {
+      "file": "data/projects_v6_g3.json",
+      "kind": "projects",
+      "grade": 3,
+      "row_count": 69,
+      "size_bytes": 154376,
+      "sha256": "fade3fa4d61033c5a0906c8885da3c68ee19d8ccace3a13973de58a76d1f2d96"
+    },
+    {
+      "file": "data/activities_v6_g3.json",
+      "kind": "activities",
+      "grade": 3,
+      "row_count": 395,
+      "size_bytes": 1072997,
+      "sha256": "196081728830043f0d9bea6d6b5e3cbf5eca45f244780d809f649f1238b6c93e"
+    },
+    {
+      "file": "data/nonproject_resources_v6_g3.json",
+      "kind": "nonproject_resources",
+      "grade": 3,
+      "row_count": 302,
+      "size_bytes": 380949,
+      "sha256": "39c04ff6dfc88c4a1d748bf654b9f633308dfe82c9005ee38c515527d83f332a"
+    },
+    {
+      "file": "data/pda_resource_links_v6_g3.json",
+      "kind": "pda_resource_links",
+      "grade": 3,
+      "row_count": 369,
+      "size_bytes": 365163,
+      "sha256": "6b66482ef0e0341fa2aaab7448447ad48cb562bb59b0bb6b9f695772177ced92"
+    },
+    {
+      "file": "data/compact_pda_retrieval_v6_g3.json",
+      "kind": "compact_pda_retrieval",
+      "grade": 3,
+      "row_count": 229,
+      "size_bytes": 807248,
+      "sha256": "49c1e5a3ae2a8671e8ec03e1ce7a0087042cde274cd588131c17c7c5e359e267"
+    },
+    {
+      "file": "data/projects_v6_g4.json",
+      "kind": "projects",
+      "grade": 4,
+      "row_count": 73,
+      "size_bytes": 165784,
+      "sha256": "f71df4c4b0fd14663de4c5c20cb3bc25352dabba19b52afbba945267ada17190"
+    },
+    {
+      "file": "data/activities_v6_g4.json",
+      "kind": "activities",
+      "grade": 4,
+      "row_count": 406,
+      "size_bytes": 1197923,
+      "sha256": "22b7b961aa97133cb848e9a0b20a795667cc8e4a19420f7c1e5ed76a6dfa23a2"
+    },
+    {
+      "file": "data/nonproject_resources_v6_g4.json",
+      "kind": "nonproject_resources",
+      "grade": 4,
+      "row_count": 675,
+      "size_bytes": 851050,
+      "sha256": "978665838f093942dcc3d0cd6dff981d835a823a2d85fb37c93488b96defa07f"
+    },
+    {
+      "file": "data/pda_resource_links_v6_g4.json",
+      "kind": "pda_resource_links",
+      "grade": 4,
+      "row_count": 338,
+      "size_bytes": 357687,
+      "sha256": "a7bdac7cdab8b4cf54c48c20448fb10024c5d6288c147401b4e5488cbc07026e"
+    },
+    {
+      "file": "data/compact_pda_retrieval_v6_g4.json",
+      "kind": "compact_pda_retrieval",
+      "grade": 4,
+      "row_count": 228,
+      "size_bytes": 834525,
+      "sha256": "4b8865d5fb1dfcded6aafb3d2c16baf9bbb8adbac12c89eceeaa77ad6274021d"
+    },
+    {
+      "file": "data/projects_v6_g5.json",
+      "kind": "projects",
+      "grade": 5,
+      "row_count": 75,
+      "size_bytes": 167766,
+      "sha256": "a8887a2dc33e9915c90d2b635257590b262136a6d524c810e1930e71fb1ec3c5"
+    },
+    {
+      "file": "data/activities_v6_g5.json",
+      "kind": "activities",
+      "grade": 5,
+      "row_count": 416,
+      "size_bytes": 1276981,
+      "sha256": "bb34b311ac102ae96bda2cd87d964bc860e0a0ada8331193893b37105e0d549d"
+    },
+    {
+      "file": "data/nonproject_resources_v6_g5.json",
+      "kind": "nonproject_resources",
+      "grade": 5,
+      "row_count": 370,
+      "size_bytes": 475891,
+      "sha256": "c5424f8c33c74d0167edefe0eac57263349655b45c4a7aca5c78b5cba16093b2"
+    },
+    {
+      "file": "data/pda_resource_links_v6_g5.json",
+      "kind": "pda_resource_links",
+      "grade": 5,
+      "row_count": 329,
+      "size_bytes": 324181,
+      "sha256": "be7fa76e129a03c6dc6e617cfdf746ea6c540adf37c6c10a56dc2125d1014c69"
+    },
+    {
+      "file": "data/compact_pda_retrieval_v6_g5.json",
+      "kind": "compact_pda_retrieval",
+      "grade": 5,
+      "row_count": 255,
+      "size_bytes": 867513,
+      "sha256": "f9fdd0e41759897ed6ffa5e77776e887c706747d049f58348d5ad39e2dd8445b"
+    },
+    {
+      "file": "data/projects_v6_g6.json",
+      "kind": "projects",
+      "grade": 6,
+      "row_count": 76,
+      "size_bytes": 169534,
+      "sha256": "542eec883f7c2bf436e25bd037842593ba975e45b0bd5a3c28eceec68e9a8408"
+    },
+    {
+      "file": "data/activities_v6_g6.json",
+      "kind": "activities",
+      "grade": 6,
+      "row_count": 422,
+      "size_bytes": 1307955,
+      "sha256": "5863ae10e881de535702c51b4818a05f4e5998f00676902f3599ffa6ff61b4e3"
+    },
+    {
+      "file": "data/nonproject_resources_v6_g6.json",
+      "kind": "nonproject_resources",
+      "grade": 6,
+      "row_count": 335,
+      "size_bytes": 426479,
+      "sha256": "6c6fb681a13a796f0c5a440861c3a55556f25797deb1028fec8e793df174ec2a"
+    },
+    {
+      "file": "data/pda_resource_links_v6_g6.json",
+      "kind": "pda_resource_links",
+      "grade": 6,
+      "row_count": 379,
+      "size_bytes": 371341,
+      "sha256": "b350c03f76f51ed2a2df4c86fba1b47fea7349fff2c39a1b20983a1711634c0c"
+    },
+    {
+      "file": "data/compact_pda_retrieval_v6_g6.json",
+      "kind": "compact_pda_retrieval",
+      "grade": 6,
+      "row_count": 276,
+      "size_bytes": 958231,
+      "sha256": "b115cee20cded49cfa5642ffcb7a5690993e93ea014f9d0dd848f76d6a255599"
+    }
+  ]
+}

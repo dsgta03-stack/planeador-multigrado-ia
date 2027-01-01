@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://multiplan.local/schemas/catalog-v6.schema.json",
+  "title": "MULTIPLAN Curricular Catalog v6 (Offline Candidate)",
+  "description": "Schema separating verified PDF extraction from curated pedagogical descriptions, supporting 7 LTG resource relation types and strict epistemic correspondence statuses.",
+  "type": "object",
+  "$defs": {
+    "RelationType": {
+      "type": "string",
+      "enum": [
+        "DIRECT_PROJECT",
+        "COMPLEMENTARY_ACTIVITY",
+        "NUESTROS_SABERES",
+        "TRAZOS_Y_NUMEROS",
+        "TRAZOS_Y_PALABRAS",
+        "MULTIPLES_LENGUAJES",
+        "OTHER_LTG_RESOURCE"
+      ]
+    },
+    "CorrespondenceStatus": {
+      "type": "string",
+      "enum": [
+        "OFFICIAL_SEP_VERIFIED",
+        "CATALOG_V5_VERIFIED_PDF",
+        "PEDAGOGICALLY_VERIFIED_OFFLINE",
+        "AUTOMATED_PROPOSAL_PENDING_REVIEW",
+        "NO_VERIFIABLE_CORRESPONDENCE"
+      ]
+    },
+    "PageRange": {
+      "type": "object",
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "type": "integer", "minimum": 1 },
+        "end": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "ProjectV6": {
+      "type": "object",
+      "required": [
+        "project_id",
+        "grade",
+        "book",
+        "book_category",
+        "name",
+        "pages_printed",
+        "pages_pdf",
+        "pdf_file",
+        "pdf_sha256_prefix",
+        "verification_status",
+        "extracted_from_pdf",
+        "curated_pedagogical",
+        "v5_compat"
+      ],
+      "properties": {
+        "project_id": { "type": "string" },
+        "grade": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "book": { "type": "string" },
+        "book_category": {
+          "type": "string",
+          "enum": ["proyectos_de_aula", "proyectos_escolares", "proyectos_comunitarios"]
+        },
+        "pages_printed": { "$ref": "#/$defs/PageRange" },
+        "pages_pdf": { "$ref": "#/$defs/PageRange" },
+        "pdf_sha256_prefix": { "type": "string", "pattern": "^[0-9a-f]{12}$" },
+        "extracted_from_pdf": { "type": "object" },
+        "curated_pedagogical": { "type": "object" },
+        "v5_compat": { "type": "object" }
+      }
+    },
+    "ActivityV6": {
+      "type": "object",
+      "required": [
+        "activity_id",
+        "project_id",
+        "grade",
+        "book",
+        "title",
+        "pages_printed",
+        "pages_pdf",
+        "pdf_sha256_prefix",
+        "extracted_from_pdf",
+        "curated_pedagogical",
+        "v5_compat"
+      ],
+      "properties": {
+        "activity_id": { "type": "integer" },
+        "project_id": { "type": "string" },
+        "grade": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "pages_printed": { "$ref": "#/$defs/PageRange" },
+        "pages_pdf": { "$ref": "#/$defs/PageRange" },
+        "pdf_sha256_prefix": { "type": "string", "pattern": "^[0-9a-f]{12}$" },
+        "extracted_from_pdf": { "type": "object" },
+        "curated_pedagogical": { "type": "object" },
+        "v5_compat": { "type": "object" }
+      }
+    },
+    "NonProjectResourceV6": {
+      "type": "object",
+      "required": [
+        "resource_id",
+        "grade",
+        "book",
+        "book_category",
+        "resource_type",
+        "relation_type",
+        "title",
+        "pages_printed",
+        "pages_pdf",
+        "pdf_sha256_prefix",
+        "extracted_from_pdf"
+      ],
+      "properties": {
+        "resource_id": { "type": "string" },
+        "grade": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "relation_type": { "$ref": "#/$defs/RelationType" },
+        "pages_printed": { "$ref": "#/$defs/PageRange" },
+        "pages_pdf": { "$ref": "#/$defs/PageRange" },
+        "pdf_sha256_prefix": { "type": "string", "pattern": "^[0-9a-f]{12}$" }
+      }
+    },
+    "PdaResourceLinkV6": {
+      "type": "object",
+      "required": ["link_id", "pda_id", "grade", "relation_type", "correspondence_status", "v5_existing"],
+      "properties": {
+        "link_id": { "type": "string" },
+        "pda_id": { "type": "string" },
+        "grade": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "relation_type": {
+          "type": "string",
+          "enum": [
+            "DIRECT_PROJECT",
+            "COMPLEMENTARY_ACTIVITY",
+            "NUESTROS_SABERES",
+            "TRAZOS_Y_NUMEROS",
+            "TRAZOS_Y_PALABRAS",
+            "MULTIPLES_LENGUAJES",
+            "OTHER_LTG_RESOURCE",
+            "NONE"
+          ]
+        },
+        "correspondence_status": { "$ref": "#/$defs/CorrespondenceStatus" },
+        "v5_existing": { "type": "boolean" }
+      }
+    },
+    "CompactPdaRetrievalPackV6": {
+      "type": "object",
+      "required": [
+        "pda_id",
+        "grade",
+        "field",
+        "content_official",
+        "verified_resources",
+        "proposals_pending_review",
+        "has_verified_support"
+      ],
+      "properties": {
+        "pda_id": { "type": "string" },
+        "grade": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "has_verified_support": { "type": "boolean" },
+        "verified_resources": { "type": "array" },
+        "proposals_pending_review": { "type": "array" }
+      }
+    }
+  }
+}
